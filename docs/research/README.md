@@ -30,6 +30,12 @@ Research date: **2026-11-08**. This directory is a reference-backed expansion ma
 | [More references](more-references.md) | Second pass: the G9x flash write, profile formats 1–5, headset EQ, Centurion, G560, G600 |
 | [GitHub search results](github-search.md) | 260 more repos from model and topic searches, unread, with licence and activity |
 | [OMM 2.7.4428](omm/README.md) | Read from the binary: profile layouts of formats 1–10, OMM's read, save and restore, effect parameters; the scripts that extract them |
+| [App device facts](app-device-descriptors.md) | What LGS, G HUB and Options+ know about every device they support: ids, capabilities, lighting, onboard support; the G HUB receivers table. From the installed apps' descriptors (150 G HUB, 191 Options+, 48 LGS) |
+| [Per-device detail](app-device-detail.md) | Per device: analog mm ranges, DPI stage tables, onboard storage route, lighting zones/effects, input/remap surface, headset audio, Options+ pointer/scroll/sensor, programmable CIDs, G-key layout |
+| [LGS device detail](lgs-device-detail.md) | Classic devices (G300/400/500/600/700, G9x, G510/710/110/103/105/11/13/15, MX518): ids, DPI stages, report rate, shift modes/colors and the factory button/G-key bindings from the LGS manifests |
+| [0x8102 tag store](f8102-tag-store.md) | The newest onboard-profile feature: profiles as protobuf `cards.Card`, the analog preset, the device-side tag container (tags keyed by profile_id + tag_id) |
+| [0x1B05 input preset](f1b05-input-preset.md) | The FKC key-remap model: InputPreset, categories, layers, modifiers, G-Shift and the by-id vs embedded layer presets |
+| [Logitech device models](logi-models/README.md) | The device-facing protobuf messages distilled by domain (lighting, mouse, keyboard, macros, audio, device settings, sim-racing, webcam, productivity), from the schemas the agents embed |
 
 The combined map currently contains **136 rows** for products, aliases, variants, components and unresolved backlog groups. That is not a count of supported or independently tested devices.
 
