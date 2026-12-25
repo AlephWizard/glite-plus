@@ -548,3 +548,20 @@ Older gaming devices, from Logitech Gaming Software's plain-XML `Device_Manifest
 | Logitech BRIO 4K Stream Edition | x086B | - |  |  |  |  |  |
 | Logitech 1080p Pro Stream Webcam | x0883 | - |  |  |  |  |  |
 | Logitech G213 Prodigy Gaming Keyboard | xC336 | - |  |  |  |  | 101.0.11 |
+
+## G HUB receivers
+
+The receivers G HUB knows, from its `core/data/receivers` descriptors. Type is the LIGHTSPEED generation (LS1, LS2, LS_HYBRID for a POWERPLAY-style charge pad); interfaces are the USB ids it presents. 10 receivers.
+
+| Receiver | modelId | Type | For | Chargepad | FW depot | Interfaces |
+|---|---|---|---|---|---|---|
+| G304 / G305 | c53f | LS1 | MOUSE |  |  | 046d_c53f, 046d_ab30 |
+| G613 | c53d | LS1 | KEYBOARD |  |  | 046d_c53d |
+| G915 / G913 | c541 | LS2 | KEYBOARD |  | c541_dfu | 046d_c541, 046d_aae9 |
+| G915 / G913 TKL | c545 | LS2 | KEYBOARD |  | c545_dfu | 046d_c545, 046d_ab01 |
+| LIGHTSPEED MOUSE | c539 | LS1 | MOUSE |  |  | 046d_c539 |
+| LIGHTSPEED MOUSE | c547 | LS2 | MOUSE |  | c547_dfu | 046d_c547, 046d_ab06 |
+| LIGHTSPEED MOUSE | c543 | LS2 | MOUSE |  |  | 046d_c543, HID_046d_aafc_ffb00001 |
+| POWERPLAY | c53a | LS_HYBRID | MOUSE | Y | c53a_dfu | 046d_c53a, HID_046d_aaca_ffb00001 |
+| PRO LIGHTSPEED | c54d | LS2 | MOUSE |  | 93bbe5f7-0169-4a81-a97b-01578380d739 | 046d_c54d, 046d_ab24 |
+| PRO LIGHTSPEED | c54f | LSX | MOUSE |  | 5b99c4d3-2b24-488e-9960-216d8805697d | 046d_c54f |
