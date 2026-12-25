@@ -132,6 +132,23 @@ So 0.4 mm -> 40, 2.0 mm -> 200. A rapid-trigger per-key entry is written only wh
 (The live key-travel event path, `Feature1B08AnalogKeys::onKeyTravelChangeEvent`, is unrelated to
 saving: it uses scale 10.0 and formats CID/value as decimal ASCII for a notification.)
 
+## Device-side tag container
+
+On the device a 0x8102 profile is a set of tags, each addressed by `(profile_id, tag_id)` where
+`tag_id` is a 16-bit number and the value is a variable-length byte blob. `Feature8102TagStore::
+loadTagsFromDevice` reads them, logging each as `tag read OK: profileId=%d tag_id=0x%04X (%s)
+size=%zu bytes=[...]` (with a warm/cold cache in front). So the analog ids above (0x120-0x124,
+0x130) are these `tag_id`s; the other categories occupy their own id ranges (not cleanly
+recoverable from the optimised reader without a capture). A blob is either a serialized protobuf
+`Card` (input_preset, lighting, mouse, report_rate, ...) or, for analog, the compact per-key form.
+
+Tag builders, one C++ helper per category (`f8102_tag_management/profile_management_tag_helper_
+<category>.cpp`): `analog_preset`, `input_configuration` (0x1B05 FKC), `macros_library`. The FKC
+device tag is an `F1b05PresetTag`, a macro is a `MacrosTag`; `constructOnboardProfileFile`
+harvests these buffered tags to assemble a legacy-onboard profile for older devices.
+(Caution for future mining: numbers like `0x101`/`0x112` that recur in these functions sit
+between a source-path and a function-name string -- they are logger line numbers, not tag ids.)
+
 ## For G-Lite
 
 Per-key actuation and rapid trigger ARE saved per key, as a map of (key, value) entries. The
@@ -139,7 +156,8 @@ open G515 RAPID gap -- `app/Analog.cs` collapses every key to one global actuati
 by writing one entry per key (per CID in the protobuf card, or per CIDX int16 in the device-tag
 form) instead of only the global value.
 
-Open, needs a real-device dump to pin down: whether a 0x8102 profile in device memory holds the
-protobuf `AnalogPreset` card (float, CID) or the compact tag form (int16, CIDX), and the exact
-sector/tag framing around it. The parser has an unexplained `local_344 != 0x3e` (62) check. A
-captured ANALOG_PRESET tag or a profile sector read would settle it.
+Still needs a real-device dump to pin down: whether a 0x8102 profile in device memory holds the
+protobuf `AnalogPreset` card (float, CID) or the compact tag form (int16, CIDX), and how a tag
+blob is chunked across the 0x8102 HID++ file reports/writes (the transport framing above the
+`(profile_id, tag_id, blob)` model). The parser has an unexplained `local_344 != 0x3e` (62)
+check. A captured ANALOG_PRESET tag or a profile sector read would settle it.
