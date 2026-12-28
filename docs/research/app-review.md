@@ -4,6 +4,8 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 
 ## Fix first
 
+Done on 2026-12-28, untried on real devices, except as said for the equalizer. The Yeti Orb: effects on idle and in use, voice effects on in use, no Voice meter, the muted states left alone; a colour per state isn't built.
+
 | Device | Problem | Fix |
 |---|---|---|
 | Yeti Orb | Its four light clusters are states (idle, in use, muted, soft-muted), not places. `MicProtocol` sets all four alike, which may hide the red mute light, and Voice meter lights them one after the other | A colour and effect per state, no Voice meter, voice effects on "in use" only. The likely order, untried: clusters 0 to 3 are idle, in use, soft-muted, muted (locations 0x81, 0x82, 0x84, 0x83) |
@@ -16,8 +18,8 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 
 - **Angle snapping** (0x2230): the original G502, G502 Proteus Spectrum, G303, G403, G703, G900 and G903. Done (2026-12-28), set and saved on an original G502.
 - **DPI lighting, always on** (0x1300 fn 7): the G502 family, G900, G903, G Pro Wireless and G402. Done (2026-12-28), tried on a G Pro Wireless and an original G502.
-- **Button names** from LGS, whose numbers match our slots on the G502 and G9x:
-  - G502 Proteus Spectrum: as the G502 (`Bindings.Names` lacks it).
+- **Button names** from LGS, whose numbers match our slots on the G502 and G9x. Done on 2026-12-28, untried:
+  - G502 Proteus Spectrum: as the G502.
   - G500, G500s: 4 back, 5 forward, 7 and 8 tilt left and right, 9 and 10 DPI up and down.
   - G700, G700s: 4 back, 5 forward, 8 battery level, 9 DPI down, 10 DPI up, 12 and 13 tilt left and right. 6, 7 and 11 aren't known.
   - G402: 6 DPI shift, 7 DPI down, 8 DPI up. G302, G303: 6 DPI cycle.
@@ -53,7 +55,7 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 
 ## Order
 
-1. The fixes and button names.
+1. The fixes and button names. Done.
 2. Calls known, a device or report at hand: G733 zones, G515 RAPID per-key actuation.
 3. Auto-off on the G535, G933 and G935; lift-off and bunny hopping; G305 X two-colour.
 4. Reports to ask for: G713, G715, PRO X TKL, G522.

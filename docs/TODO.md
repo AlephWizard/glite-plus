@@ -78,7 +78,7 @@ Host mode, if it comes back ([services.md](services.md#host-mode)): the DPI butt
 
 ## Microphones
 
-- Yeti Orb and Yeti GX ([microphones.md](microphones.md), #36): untried. From the reporter: whether the Orb takes 0x8071 fn 1 without software control, which cluster is where (the meter lights them by index), and whether the voice effects feel right (sensitivity window, fall speed).
+- Yeti Orb and Yeti GX ([microphones.md](microphones.md), #36): untried. From the reporter: whether the Orb takes 0x8071 fn 1 without software control, whether its clusters are the light's states (idle, in use, soft-muted, muted) and the mute light stays red with an effect set, then a colour per state; and whether the voice effects feel right (sensitivity window, fall speed).
 - Save to microphone: the Orb's clusters say they can store an effect (byte 6 of fn 0's cluster info is 1). Try flags 0x03 on Save, never on each change.
 - The Yeti GX: a report, for its clusters, its 0x8040 brightness (not on the screen yet) and its 0x8081 LEDs (a finer meter).
 - The Yeti Studio and other Logitech G microphones: a report each.

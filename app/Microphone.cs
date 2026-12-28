@@ -18,6 +18,15 @@ class MicLight
 
     public MicLight Clone() { return (MicLight)MemberwiseClone(); }
 
+    // A Voice meter kept from when the Yeti Orb had one runs as Voice color, the same two colours: a meter needs more than one light.
+    public MicLight For(int lights)
+    {
+        if (Effect != VoiceMeter || lights != 1) return this;
+        var fitting = Clone();
+        fitting.Effect = VoiceColor;
+        return fitting;
+    }
+
     public string ToText()
     {
         return string.Join(",", Effect.ToString("X"), Color.ToString("X6"), Loud.ToString("X6"), Period, Sensitivity);
@@ -55,6 +64,15 @@ class MicState
 {
     // Each cluster's effect ids, in the order of their indexes.
     public List<byte[]> Clusters;
+    // Each cluster's location. The Yeti Orb's clusters are its light's states, not places on it: G HUB lists idle, in use, muted and
+    // soft-muted, taken to be 0x81 to 0x84 in that order (docs/microphones.md, untried).
+    public int[] Locations = new int[0];
+    // The cluster that shows while the microphone is in use; -1 when the clusters are places.
+    public int InUse { get { return Locations.Length > 0 && Locations.All(location => location >= 0x81 && location <= 0x84) ? Array.IndexOf(Locations, 0x82) : -1; } }
+    // The colours the light shows at once.
+    public int Lights { get { return InUse >= 0 ? 1 : Clusters.Count; } }
+    // The muted states stay the microphone's: its red says it's muted.
+    public bool Muted(int cluster) { return InUse >= 0 && Locations[cluster] >= 0x83; }
     // Null without 0x8370.
     public MicSettings Settings;
     // Set once the microphone refused fn 1 with error 5 and software control was taken. Device queue only.
@@ -81,14 +99,17 @@ static class MicProtocol
     }
 
     // The clusters fn 0 `FF FF 00` counts (byte 2): the Yeti Orb answers for clusters past its four too (docs/reports, #36).
-    public static List<byte[]> Clusters(Hidpp hidpp)
+    public static List<byte[]> Clusters(Hidpp hidpp, out int[] locations)
     {
         byte feature = hidpp.FeatureIndex(0x8071);
         int count = hidpp.Call(feature, 0, 0xFF, 0xFF, 0)[2];
         var all = new List<byte[]>();
-        for (int cluster = 0; cluster < Math.Min(8, count); cluster++)
+        locations = new int[Math.Min(8, count)];
+        for (int cluster = 0; cluster < locations.Length; cluster++)
         {
-            int effects = hidpp.Call(feature, 0, (byte)cluster, 0xFF, 0)[4];
+            var info = hidpp.Call(feature, 0, (byte)cluster, 0xFF, 0);
+            locations[cluster] = info[2] << 8 | info[3];
+            int effects = info[4];
             var ids = new List<byte>();
             for (int effectIndex = 0; effectIndex < effects; effectIndex++)
                 ids.Add(hidpp.CallUnlogged(feature, 0, (byte)cluster, (byte)effectIndex, 0)[3]);
@@ -108,25 +129,26 @@ static class MicProtocol
         return parameters;
     }
 
-    // The effect on every cluster that lists it. Flags 01: shown now, not stored.
+    // The effect on every cluster that lists it, but the muted states. Flags 01: shown now, not stored.
     public static void SetEffect(Hidpp hidpp, MicState state, MicLight light)
     {
         var parameters = Parameters(light.Effect, light.Color, light.Period);
         for (int cluster = 0; cluster < state.Clusters.Count; cluster++)
         {
+            if (state.Muted(cluster)) continue;
             int index = Array.IndexOf(state.Clusters[cluster], (byte)light.Effect);
             if (index >= 0) Write(hidpp, state, cluster, index, parameters, false);
         }
     }
 
-    // A voice frame: Static in each cluster's colour, only for the clusters whose colour changed from shown (-1 unknown).
+    // A voice frame: Static in each light's colour (MicState.Lights), only for the ones whose colour changed from shown (-1 unknown).
     public static void SetColors(Hidpp hidpp, MicState state, int[] colors, int[] shown)
     {
-        for (int cluster = 0; cluster < state.Clusters.Count && cluster < colors.Length; cluster++)
+        for (int light = 0; light < state.Lights && light < colors.Length; light++)
         {
-            if (shown != null && cluster < shown.Length && shown[cluster] == colors[cluster]) continue;
-            int index = Array.IndexOf(state.Clusters[cluster], (byte)0x01);
-            if (index >= 0) Write(hidpp, state, cluster, index, Parameters(0x01, colors[cluster], 0), true);
+            if (shown != null && light < shown.Length && shown[light] == colors[light]) continue;
+            int cluster = state.InUse >= 0 ? state.InUse : light, index = Array.IndexOf(state.Clusters[cluster], (byte)0x01);
+            if (index >= 0) Write(hidpp, state, cluster, index, Parameters(0x01, colors[light], 0), true);
         }
     }
 

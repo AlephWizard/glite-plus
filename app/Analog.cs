@@ -15,12 +15,12 @@ class AnalogSettings
 
     public AnalogSettings Clone() { return (AnalogSettings)MemberwiseClone(); }
 
-    // Both values from 0.1 mm to top.
+    // Both values from 0.1 mm, the actuation point to top, the distance to what G HUB offers.
     public AnalogSettings Within(int top)
     {
         var within = Clone();
         within.Actuation = Math.Max(1, Math.Min(top, Actuation));
-        within.Distance = Math.Max(1, Math.Min(top, Distance));
+        within.Distance = Math.Max(1, Math.Min(Analog.DistanceTop(top), Distance));
         return within;
     }
 
@@ -90,6 +90,10 @@ static class Analog
         }
         catch (HidppError) { return DefaultTop; }
     }
+
+    // G HUB's longest Rapid Trigger distance: 1.5 mm on the G515 RAPID, 2.0 mm on the keyboards that go deeper
+    // (docs/research/app-device-detail.md).
+    public static int DistanceTop(int top) { return top <= DefaultTop ? Math.Min(top, 15) : 20; }
 
     // The analog keys: the indexes of the keyboard's 0x1B10 control list that hold a control (OpenLogi; the G515 RAPID's file 0F
     // lists exactly these 102).
@@ -341,8 +345,8 @@ sealed class AnalogSection
         top = Math.Max(1, deepest);
         foreach (var slider in new[] { actuation, distance })
         {
-            slider.Max = top;
-            slider.Stops = Enumerable.Range(1, top).ToArray();
+            slider.Max = slider == distance ? Analog.DistanceTop(top) : top;
+            slider.Stops = Enumerable.Range(1, slider.Max).ToArray();
         }
     }
 
@@ -375,7 +379,13 @@ sealed class AnalogSection
         var before = settings;
         if (deepest != top) SetTop(deepest);
         bool taken = read != null && (read.Entry != settings.Entry || !settings.Edited);
-        if (taken) settings = AnalogSettings.Of(read).Within(top);
+        if (taken)
+        {
+            var fitting = AnalogSettings.Of(read).Within(top);
+            // One saved before the distance had its limit isn't what the view shows.
+            fitting.Edited = read.RapidTrigger && fitting.Distance != read.Distance;
+            settings = fitting;
+        }
         else if (read != null)
         {
             var current = settings.Within(top);

@@ -263,10 +263,14 @@ static class Bindings
 
     // The G502 HERO (USB C08B) has the G502 LIGHTSPEED's slots (g502-hub's docs/hardware-notes.md, from its button spy), and so has
     // the original G502 (C07D): its factory bindings are the HERO's (docs/reports/g502-c07d.txt), and g502-profile-manager (MIT)
-    // gives every G502 one button map.
+    // gives every G502 one button map. The Proteus Spectrum (C332) too, in LGS's manifests (docs/research/lgs-device-detail.md), which the
+    // names of the G302, G303, G402, G500, G500s, G700 and G700s come from: their factory functions by button number, untried.
     public static string[] Names(FoundDevice found, int count)
     {
-        int wpid = found.Models.Contains("C08B") || found.IsOriginalG502 ? 0x407F : found.WirelessId;
+        // By the USB path too: the original G502, as old as the G302, G303 and G402, gives no model id.
+        Func<string, bool> hasUsbId = id => found.Models.Contains(id)
+            || (found.Path ?? "").IndexOf("PID_" + id, StringComparison.OrdinalIgnoreCase) >= 0;
+        int wpid = found.Models.Contains("C08B") || hasUsbId("C332") || found.IsOriginalG502 ? 0x407F : found.WirelessId;
         var known = found.IsG600
                 // libratbag's and g600prog's order: G4 and G5 tilt the wheel, G6 is under the ring finger, G7 and G8 are behind the
                 // wheel, G9 to G20 the thumb's keypad.
@@ -294,7 +298,16 @@ static class Bindings
             // g305xsuperlight-40bb.txt, g705-409d-20261207-1222.txt): Back, Forward and DPI cycle, the two thumb buttons and the one
             // behind the wheel.
             : wpid == 0x4074 || wpid == 0x40BB || wpid == 0x409D || found.Models.Contains("B046")
+                || hasUsbId("C07F") || hasUsbId("C080")
                 ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "DPI button" }
+            : hasUsbId("C07E")
+                ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "Sniper", "DPI down", "DPI up" }
+            : found.IsG700
+                ? new[]
+                {
+                    "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "Button 6", "Button 7", "Battery button",
+                    "DPI down", "DPI up", "Button 11", "Wheel tilt left", "Wheel tilt right"
+                }
             : wpid == 0x4079
                 ? new[]
                 {
@@ -311,7 +324,7 @@ static class Bindings
                 }
             // The G9x's slots, from the bindings LGS restores (docs/G9x.md): Back, Forward, Off, Scroll left and right, DPI up and down.
             // The G9's ten are the same (docs/reports/g9-c048-20261215-0741.txt).
-            : found.IsG9x || found.IsG9
+            : found.IsG9x || found.IsG9 || found.IsG500
                 ? new[]
                 {
                     "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "Button 6", "Wheel tilt left",

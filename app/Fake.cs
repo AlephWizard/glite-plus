@@ -461,7 +461,7 @@ class FakeLight : Hidpp
 }
 
 // The Yeti Orb from its report (#36): four clusters with Off, Static, Breathe and Cycle, answering fn 0 for clusters past them too.
-// The Yeti GX from yeti-gx-linux: 0x8370's fields; its clusters aren't known, so it gets the Orb's, and takes fn 1 only under
+// The Yeti GX from yeti-gx-linux: 0x8370's fields; its clusters aren't known, so it gets the Orb's effects at other locations, and takes fn 1 only under
 // software control, as the keyboards do.
 class FakeMicrophone : Hidpp
 {
@@ -499,7 +499,7 @@ class FakeMicrophone : Hidpp
                 reply[0] = parameters[0];
                 reply[1] = parameters[1];
                 if (parameters[0] == 0xFF) reply[2] = 4;
-                else if (parameters[1] == 0xFF) { reply[3] = 0x81; reply[4] = 4; reply[6] = 1; }
+                else if (parameters[1] == 0xFF) { reply[3] = (NeedsControl ? new byte[] { 1, 2, 3, 4 } : new byte[] { 0x81, 0x82, 0x84, 0x83 })[Math.Min(3, (int)parameters[0])]; reply[4] = 4; reply[6] = 1; }
                 else if (parameters[1] < ids.Length) reply[3] = ids[parameters[1]];
             }
             else if (fn == 1)
@@ -1374,7 +1374,7 @@ class FakeMouse : Hidpp
     // to 5 as the factory one with a CRC, the factory one without, and the wheel. Running profile 1 at its default stage, 2000.
     public static FakeMouse G604()
     {
-        var mouse = new FakeMouse { Info = "0103010501101000FF0A04", Wheel = true, ZoneCount = 1, Dpi = 2000, Stage = 1 };
+        var mouse = new FakeMouse { Info = "0103010501101000FF0A04", Wheel = true, ZoneCount = 1, LedStartup = true, Dpi = 2000, Stage = 1 };
         var directory = FakeHidpp.Hex("00010100000201FF000300FF000400FF000500FF").Concat(Enumerable.Repeat((byte)0xFF, 235)).ToArray();
         MouseProtocol.WriteChecksum(directory);
         mouse.Sectors[0x0000] = directory;

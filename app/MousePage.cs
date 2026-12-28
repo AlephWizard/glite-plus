@@ -560,6 +560,8 @@ class MousePage : DevicePage
             shown.Stage = preset.Stage;
             shown.Dpi = current.StageDpi(preset.Stage, state.Stages[preset.Stage]);
         }
+        // A G604's preset from when its light was offered holds one.
+        if (state != null && !state.HasLight) shown.Light = preset.Light;
         if (preset.ShiftStage < 0) shown.ShiftStage = -1;
         if (preset.ShiftDpi < 0) shown.ShiftDpi = -1;
         // A rate this mouse doesn't offer wasn't applied (ApplyPreset).
@@ -2087,7 +2089,8 @@ class MousePage : DevicePage
         {
             read = mouse.Read(hidpp);
             NoRateOverBluetooth(read);
-            try { powerOnRead = StartupEffect.Read(hidpp, found); }
+            // The G604 lists one for the zone HidppMouse.NoLight leaves out.
+            try { if (!found.IsG604) powerOnRead = StartupEffect.Read(hidpp, found); }
             catch (HidppError) { }
             catch (NotSupportedException) { }
             catch (TimeoutException) { }

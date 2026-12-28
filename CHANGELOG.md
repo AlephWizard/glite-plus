@@ -8,6 +8,17 @@
 - G413, G512, G513, G PRO keyboard, K380, K780 and MX Keys: **F1–F12 as media keys**, on those that have it. Not tried yet.
 - **G602**: DPI stages, DPI Shift, report rate and bindings, saved to the mouse, with backups. It was listed as "Wireless", with a Speed slider that did nothing. Tried on a real one.
 
+### Changed
+
+- Bindings: the buttons of the G502 Proteus Spectrum, G302, G303, G402, G500, G500s, G700 and G700s have names, where they were numbered. Not tried yet.
+
+### Fixed
+
+- Yeti Orb: an effect no longer changes the light that shows it's muted, and voice effects show while the microphone is in use. Voice meter is gone there: its lights are states, not side by side. Not tried yet.
+- G604: no lighting section. Its one light shows the battery, the DPI and the connection, which an effect could hide. Not tried yet.
+- MX518 HERO: opens on the mouse screen. Not tried yet.
+- G515 RAPID TKL, PRO X TKL RAPID and G512 X: Rapid Trigger's distance goes up to 1.5 mm (G515) or 2.0 mm, as in G HUB. Not tried yet.
+
 ## [0.1.25-beta] - 2026-12-24
 
 ### Added

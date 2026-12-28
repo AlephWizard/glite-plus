@@ -1399,6 +1399,7 @@ static class SelfTest
         Check(FoundDevice.LooksG("G515 LIGHTSPEED TKL") && FoundDevice.LooksG("G Pro Wireless Gaming Mouse")
             && FoundDevice.LooksG("PRO X Wireless Gaming Headset")
             && FoundDevice.LooksG("G502 X PLUS")
+            && FoundDevice.LooksG("MX518 Gaming Mouse") && FoundDevice.LooksG("G MX518 Gaming Mouse") && !FoundDevice.LooksG("MX5000")
             && !FoundDevice.LooksG("MX KEYS S") && !FoundDevice.LooksG("Logitech USB Receiver") && !FoundDevice.LooksG(""),
             "G devices are told from other Logitech devices");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.ShortName == "G Pro Wireless"
@@ -1442,6 +1443,11 @@ static class SelfTest
             && Bindings.Describe(Hex("90000000")) == "Disabled" && Bindings.Find(Bindings.KeyboardActions, Hex("9000FF00")) >= 0
             && Bindings.Names(new FoundDevice { Models = "USB C08B" }, 11)[5] == "Sniper"
             && Bindings.Names(new FoundDevice { WirelessId = 0x40BB }, 6)[5] == "DPI button"
+            && Bindings.Names(new FoundDevice { Models = "USB C332" }, 11)[9] == "Wheel tilt right"
+            && Bindings.Names(new FoundDevice { Models = "USB C080" }, 6)[5] == "DPI button"
+            && Bindings.Names(new FoundDevice { Path = @"\\?\hid#vid_046d&pid_c07e" }, 8)[7] == "DPI up"
+            && Bindings.Names(new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c24e" }, 13)[8] == "DPI up"
+            && Bindings.Names(new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c07c" }, 13)[8] == "DPI down"
             && Bindings.Names(new FoundDevice { Models = "Bluetooth B046" }, 6)[3] == "Thumb, back"
             && Bindings.Names(new FoundDevice { WirelessId = 0x4074 }, 6)[4] == "Thumb, front",
             "factory special bindings (90 xx FF FF) are named, the G502 HERO gets the G502's button names, and the G305 and G305 X "
@@ -1995,6 +2001,19 @@ static class SelfTest
         Check(BitConverter.ToString(MicProtocol.Parameters(0x0A, 0x102030, 1000)) == "10-20-30-03-E8-00-64-00-00-00"
             && BitConverter.ToString(MicProtocol.Parameters(0x03, 0, 8000)) == "00-00-00-00-00-1F-40-64-00-00",
             "a microphone's Breathe and Cycle as lumen sends them");
+        var orb = FakeMicrophone.YetiOrb();
+        var orbState = new MicState();
+        orbState.Clusters = MicProtocol.Clusters(orb, out orbState.Locations);
+        MicProtocol.SetEffect(orb, orbState, new MicLight { Effect = 0x01, Color = 0x102030 });
+        Check(orb.Effects[0] != null && orb.Effects[1] != null && orb.Effects[2] == null && orb.Effects[3] == null,
+            "a Yeti Orb's idle and in-use lights are set, its muted ones left alone");
+        MicProtocol.SetColors(orb, orbState, new[] { 0x405060 }, null);
+        Check(orb.Effects[0][2] == 0x10 && orb.Effects[1][2] == 0x40 && orbState.Lights == 1, "a voice effect shows on a Yeti Orb's in-use light only");
+        var meter = new MicLight { Effect = MicLight.VoiceMeter };
+        Check(meter.For(1).Effect == MicLight.VoiceColor && meter.For(4).Effect == MicLight.VoiceMeter, "a kept Voice meter runs as Voice color on one light");
+        Check(new AnalogSettings { Actuation = 40, Distance = 40 }.Within(25).Distance == 15
+            && new AnalogSettings { Actuation = 40, Distance = 40 }.Within(40).Distance == 20
+            && new AnalogSettings { Actuation = 40, Distance = 40 }.Within(40).Actuation == 40, "Rapid Trigger's distance stays within G HUB's");
         Check(MicLight.FromText(new MicLight { Effect = MicLight.VoiceColor, Color = 0x123456 }.ToText()).Color == 0x123456
             && MicLight.FromText("101,123456,FF2020,5000,50").Effect == MicLight.VoiceColor && MicLight.FromText("1,2") == null,
             "a microphone's light is kept as text");

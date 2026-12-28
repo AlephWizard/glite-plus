@@ -1511,7 +1511,7 @@ static class Traces
             script.Menu("More preset actions", "Save as new preset…");
             script.Type("Calm");
             script.Press("Save");
-            script.Pick("Effect", "Voice meter");
+            script.Pick("Effect", "Voice color");
             script.Press("Loud color 30D050");
             script.Slide("Sensitivity", 70);
             script.Pick("G-Lite preset", "–");

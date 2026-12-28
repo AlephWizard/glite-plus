@@ -197,7 +197,7 @@ class MicPage : DevicePage
     {
         var next = MicLight.FromText(text);
         if (next == null || state == null) return;
-        light = next;
+        light = next.For(state.Lights);
         lightChosen = true;
         sequence++;
         Edited();
@@ -344,7 +344,7 @@ class MicPage : DevicePage
         if (step == voiceSent && !refresh) return;
         if (refresh) { voiceRefresh = DateTime.UtcNow.AddSeconds(2); shownColors = null; }
         voiceSent = step;
-        var frame = MicProtocol.Frame(want, step / 50.0, deviceState.Clusters.Count);
+        var frame = MicProtocol.Frame(want, step / 50.0, deviceState.Lights);
         picture.Display(frame);
         var shown = shownColors;
         framing = true;
@@ -370,7 +370,7 @@ class MicPage : DevicePage
     int[] PictureColors()
     {
         if (!ready || state == null || !lightChosen) return null;
-        int count = state.Clusters.Count;
+        int count = state.Lights;
         if (light.Voice) return MicProtocol.Frame(light, Math.Max(voiceSent, 0) / 50.0, count);
         return Enumerable.Range(0, count).Select(cluster =>
             light.Effect == 0x01 || light.Effect == 0x0A ? light.Color
@@ -433,9 +433,10 @@ class MicPage : DevicePage
     }
 
     // The microphone's own effects, those of every cluster in the order the first lists them, then the voice effects, which need
-    // Static (and two clusters for the meter).
-    static List<int> EffectsOf(List<byte[]> clusters)
+    // Static (and two lights at once for the meter).
+    static List<int> EffectsOf(MicState microphone)
     {
+        var clusters = microphone.Clusters;
         var ids = new List<int>();
         foreach (var cluster in clusters)
             foreach (var id in cluster)
@@ -444,7 +445,7 @@ class MicPage : DevicePage
         {
             ids.Add(MicLight.VoiceBrightness);
             ids.Add(MicLight.VoiceColor);
-            if (clusters.Count > 1) ids.Add(MicLight.VoiceMeter);
+            if (microphone.Lights > 1) ids.Add(MicLight.VoiceMeter);
         }
         return ids;
     }
@@ -461,7 +462,9 @@ class MicPage : DevicePage
         bool lighting = hasLight, micSettings = hasSettings;
         RunOnDevice(hidpp =>
         {
-            read = new MicState { Clusters = lighting ? MicProtocol.Clusters(hidpp) : new List<byte[]>() };
+            read = new MicState { Clusters = new List<byte[]>() };
+            if (lighting) read.Clusters = MicProtocol.Clusters(hidpp, out read.Locations);
+            if (remembered != null) remembered = remembered.For(read.Lights);
             if (micSettings)
             {
                 readFeature = hidpp.FeatureIndex(0x8370);
@@ -475,7 +478,7 @@ class MicPage : DevicePage
             state = read;
             micFeature = readFeature;
             settings = KeepGain(read.Settings, gainEditsAtStart);
-            effectIds = EffectsOf(read.Clusters);
+            effectIds = EffectsOf(read);
             bool unsent = startedAt != sequence;
             if (!unsent && remembered != null && effectIds.Contains(remembered.Effect)) { light = remembered; lightChosen = true; }
             shownColors = null;

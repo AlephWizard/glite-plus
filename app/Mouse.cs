@@ -229,6 +229,9 @@ class HidppMouse : IMouse
 {
     // The last profile format and factory profile count read: formats 6 to 8 have their own layout.
     int format, factoryProfiles = -1;
+    // The G604 lists an 0x8070 zone, but G HUB offers it no lighting: its one LED shows the battery, the DPI and the connection, which
+    // an effect may hide. Not shown nor written, so its profiles keep their LED records.
+    public bool NoLight;
     bool Wide { get { return MouseProtocol.State.WideFormat(format); } }
 
     public EffectInfo[] Effects { get { return MouseProtocol.Effects; } }
@@ -237,6 +240,7 @@ class HidppMouse : IMouse
     public MouseProtocol.State Read(Hidpp hidpp)
     {
         var state = MouseProtocol.Read(hidpp);
+        if (NoLight) { state.Zones.Clear(); state.Light = null; }
         format = state.Format;
         factoryProfiles = state.FactoryProfiles;
         return state;

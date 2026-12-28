@@ -11,7 +11,7 @@ From @LordWaffles42's report (#36, [reports/yetiorb-0ad5-20261205-1420.txt](repo
 - USB 046D:0AD5, firmware CMI 02.65. 0x0005 names it by its part number, 888-000535, so the scan takes its USB product name instead (`Devices`).
 - Features: 0x0001, 0x0003, 0x0005, 0x8071 v3, 0x0011, 0x1807. No 0x8040 and no 0x8370: nothing but the light can be set over HID++.
 - 0x8071 fn 0 `FF FF 00` answers `FF FF 04`: byte 2 counts 4 clusters. Fn 0 answers for clusters 4 to 7 too, repeating cluster 3, so G-Lite reads only as many as byte 2 says (`MicProtocol.Clusters`, and the report).
-- The clusters' locations are 0x0081, 0x0082, 0x0084 and 0x0083. Where each one is on the microphone isn't known, so the meter lights them in the order of their indexes, and the picture draws them as a ring in that order.
+- The clusters' locations are 0x0081, 0x0082, 0x0084 and 0x0083. They're probably the light's states, not places on it: G HUB lists its zones as idle, in use, muted and soft-muted ([research/app-device-detail.md](research/app-device-detail.md)), taken to be 0x81 to 0x84 in that order, untried. So since 2026-12-28 effects go to idle (cluster 0) and in use (1), voice effects to in use only, and the two muted states (soft-muted 2, muted 3) are left to the microphone (`MicState.InUse`, `Muted`, `Lights`). No Voice meter: it needs lights side by side.
 - Each cluster lists four effects: 0x00 Off, 0x01 Static, 0x0A Breathe (default period 1000 ms) and 0x03 Cycle (8000 ms). Byte 6 of each cluster's info is 1: the clusters may store an effect (flags 0x03), which the G815's can't. Not tried.
 - 0x8071 fn 5 `00 00 00`, fn 7 and fn 8 had no answer in the report.
 - Logitech's product page: mute always shows red and can't be changed; G HUB sets the light's power-on and active states.
@@ -24,11 +24,11 @@ From [hicham-bouchikhi/yeti-gx-linux](https://github.com/hicham-bouchikhi/yeti-g
 - 0x8370, microphone settings: fn 2 `00 <field>` reads a field, answering `00 <field> <type> <value>`; fn 3 `00 <field> <value>` writes one. Field 0 is mute (0 muted, 1 not), 1 the gain (0 to 100), 2 Smart Audio Lock read (0 off, 1 on), 5 Smart Audio Lock written (06 off, 07 on). Fields 3 and 4 answer an error.
 - The mute button sends fn 2 with software id 0, the field at byte 5 and its value at byte 6 (`MicPage.Heard`, from `MainWindow.Heard`). A write sends no event, so G-Lite reads the fields again after one.
 - Blue VO!CE runs in G HUB's audio driver: G HUB only sets the gain and Smart Audio Lock for it.
-- Its clusters aren't known; the fake uses the Orb's.
+- Its clusters aren't known; the fake uses the Orb's effects at other locations.
 
 ## Lighting
 
-- The microphone's own effects go to every cluster that lists them: 0x8071 fn 1 `<cluster> <effect index> <10 parameters> 01` (flags 01: shown now, not stored). Static is the colour; Breathe the colour, the period big endian at 3 and the intensity at 6; Cycle the period at 5 and the intensity at 7. As [orhunakkan/lumen](https://github.com/orhunakkan/lumen) (MIT) sends them to a Yeti Orb.
+- The microphone's own effects go to every cluster that lists them, but the Orb's muted states: 0x8071 fn 1 `<cluster> <effect index> <10 parameters> 01` (flags 01: shown now, not stored). Static is the colour; Breathe the colour, the period big endian at 3 and the intensity at 6; Cycle the period at 5 and the intensity at 7. As [orhunakkan/lumen](https://github.com/orhunakkan/lumen) (MIT) sends them to a Yeti Orb.
 - A microphone that answers fn 1 with error 5 gets software control first, fn 5 `01 03 04`, then fn 1 again (lumen does this on error 5; the keyboards need it). It isn't given back.
 - G-Lite keeps the light as `lighting.<device>` and sets it again when the screen loads, at a scan too (`SendsAgain`).
 
@@ -38,13 +38,13 @@ G-Lite draws them from the microphone's own sound, marked Stream in the Effect l
 
 - **Voice brightness**: the colour, as bright as the voice is loud.
 - **Voice color**: the quiet colour turning into the loud one.
-- **Voice meter**: the clusters lit one after the other, from the quiet colour to the loud one (two clusters or more).
+- **Voice meter**: the clusters lit one after the other, from the quiet colour to the loud one (two clusters or more, not on the Orb).
 
 The microphone is opened through waveIn by its name in Windows (`MicrophoneCapture.Find`, 48 kHz mono, four 50 ms buffers); when Windows doesn't list it by name, the default microphone, and the Sensitivity row says so. Every 50 ms, the loudest buffer's RMS in dB maps to a level through a 30 dB window (-45 to -15 dB at sensitivity 50, 20 dB lower at 100); the level rises at once and falls at 2.5 a second, and a frame goes out only when it moves a 2% step, all of it every 2 s, as Static on the clusters whose colour changed (`MicProtocol.Frame`, checked in SelfTest). Windows shows the microphone in use while one runs. A frame that times out drops the connection; the next ticks read the microphone again, at most every 3 s, and the effect goes on.
 
 ## To try on a real one
 
 - Whether the Orb needs software control for fn 1, and whether fn 5 works on it (it didn't answer fn 5 `00 00 00`).
-- Which cluster is where, and whether the meter's order looks right.
+- On the Orb, whether the clusters are the states above: the light idle, in use (an app recording) and muted, with an effect set; the mute light should stay red. On the GX, which cluster is where.
 - Whether flags 0x03 stores an effect (byte 6), for a Save to microphone.
 - The GX's clusters and its 0x8040 and 0x8081.

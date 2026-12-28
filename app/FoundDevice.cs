@@ -63,6 +63,10 @@ class FoundDevice
                     || WirelessId == 0x1023 || WirelessId == 0x102A);
         }
     }
+    public bool IsG700
+    {
+        get { return IsG500 && (WirelessId == 0x1023 || WirelessId == 0x102A || Regex.IsMatch(Path, @"PID_(C06B|C07C)", RegexOptions.IgnoreCase)); }
+    }
     public bool IsG5 { get { return Hidpp10 && Path != null && Regex.IsMatch(Path, @"PID_(C041|C049)", RegexOptions.IgnoreCase); } }
     // The G600 doesn't speak HID++: its settings are feature reports on its vendor collection (G600.cs).
     public bool IsG600
@@ -200,7 +204,7 @@ class FoundDevice
     public static bool LooksG(string name)
     {
         return Regex.IsMatch(name ?? "",
-            @"^(Logitech\s+)?" + GamingFirst + @"?(G\s?\d|G\s+PRO|PRO\b|ASTRO|A\d0\b)", RegexOptions.IgnoreCase);
+            @"^(Logitech\s+)?" + GamingFirst + @"?(G\s?\d|G\s+PRO|PRO\b|ASTRO|A\d0\b|(G\s+)?MX\s?518\b)", RegexOptions.IgnoreCase);
     }
 
     public static string FirmwareText(byte[] info)
