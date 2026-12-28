@@ -151,10 +151,11 @@ between a source-path and a function-name string -- they are logger line numbers
 
 ## For G-Lite
 
-Per-key actuation and rapid trigger ARE saved per key, as a map of (key, value) entries. The
-open G515 RAPID gap -- `app/Analog.cs` collapses every key to one global actuation -- is closed
-by writing one entry per key (per CID in the protobuf card, or per CIDX int16 in the device-tag
-form) instead of only the global value.
+On a 0x8102 keyboard (the PRO X2 RAPID) per-key actuation and rapid trigger are saved per key, as a
+map of (key, value) entries: per CIDX int16 in the device-tag form. This says nothing about the G515
+RAPID, which has 0x8101 files instead: their per-key format was already known
+([`../G515-RAPID.md`](../G515-RAPID.md)), and `app/Analog.cs` writing one actuation for every key is
+work left to do, not a missing fact.
 
 Still needs a real-device dump to pin down: whether a 0x8102 profile in device memory holds the
 protobuf `AnalogPreset` card (float, CID) or the compact tag form (int16, CIDX), and how a tag

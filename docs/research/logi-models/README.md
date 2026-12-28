@@ -3,7 +3,9 @@
 G HUB's and Options+'s backends (`lghub_agent.exe`, `logioptionsplus_agent.exe`) carry the full
 device model as protobuf, and both embed every `logi/protocol/*.proto` schema in the binary as a
 serialized `FileDescriptorProto`. Decoding those gives the exact message field names, numbers and
-types -- which, for anything stored on a device or in a profile card, is the byte layout.
+types. This is the model G HUB's parts pass to each other and keep in their cards, **not** the bytes
+a device is sent or stores: those are built in the agent, feature by feature (some are in
+[`../ghub-calls.md`](../ghub-calls.md)), and enum numbers here aren't the devices' effect ids.
 
 These notes distil the device-facing models: lighting, mouse, keyboard, macros, audio, device
 settings, sim-racing and the Options+ productivity features. Facts only, in our own words; no app

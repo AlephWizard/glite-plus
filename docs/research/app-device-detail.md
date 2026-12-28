@@ -72,7 +72,7 @@ Most mice report DPI info at runtime; these ship an override in the descriptor.
 
 ## Onboard storage route
 
-Devices whose `onboardProfiles` sets more than `supportsOnboardMode`. `useFileSystem` marks the 0x8101/0x8102 file-system route (vs fixed 0x8100 sectors); `profilesAlwaysActive`+`prioritizeSoftwareDefaults` mark the RAPID keyboards.
+Devices whose `onboardProfiles` sets more than `supportsOnboardMode`. `useFileSystem` marks the 0x8101/0x8102 file-system route (vs fixed 0x8100 sectors); `profilesAlwaysActive` is set on the RAPID keyboards, and also on the G915 X, G512 X, PRO X 60, G316, G600 and G602.
 
 | Device | modelId | useFileSystem | alwaysActive | prioritizeSwDefaults | noNaming |
 |---|---|---|---|---|---|

@@ -35,6 +35,8 @@ Research date: **2026-11-08**. This directory is a reference-backed expansion ma
 | [LGS device detail](lgs-device-detail.md) | Classic devices (G300/400/500/600/700, G9x, G510/710/110/103/105/11/13/15, MX518): ids, DPI stages, report rate, shift modes/colors and the factory button/G-key bindings from the LGS manifests |
 | [0x8102 tag store](f8102-tag-store.md) | The newest onboard-profile feature: profiles as protobuf `cards.Card`, the analog preset, the device-side tag container (tags keyed by profile_id + tag_id) |
 | [0x1B05 input preset](f1b05-input-preset.md) | The FKC key-remap model: InputPreset, categories, layers, modifiers, G-Shift and the by-id vs embedded layer presets |
+| [App review](app-review.md) | What the G HUB, Options+ and LGS facts change for G-Lite, by device group: fixes, additions, order |
+| [G HUB's calls](ghub-calls.md) | HID++ calls read from G HUB's agent: angle snapping, DPI light mode, F1-F12 swap, auto-off, equalizer mode, bunny hopping, lift-off |
 | [Logitech device models](logi-models/README.md) | The device-facing protobuf messages distilled by domain (lighting, mouse, keyboard, macros, audio, device settings, sim-racing, webcam, productivity), from the schemas the agents embed |
 
 The combined map currently contains **136 rows** for products, aliases, variants, components and unresolved backlog groups. That is not a count of supported or independently tested devices.
