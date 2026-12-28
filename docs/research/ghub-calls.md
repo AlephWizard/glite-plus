@@ -2,11 +2,11 @@
 
 Read on 2026-12-28 from the installed `lghub_agent.exe`, decompiled with Ghidra. G HUB has a small wrapper class for each HID++ feature, and each wrapper shows the function number, the parameter bytes and how it reads the reply. Facts only, in our own words: no Logitech code is copied here.
 
-What this proves: these are the bytes G HUB's code sends. What it doesn't: that a given device accepts them, or keeps the setting after a replug. **Nothing here was tried on a device by us**, unless a line says so. Names in quotes are G HUB's own.
+What this proves: these are the bytes G HUB's code sends. What it doesn't: that a given device accepts them, or keeps the setting after a replug. **Nothing here was tried on a device by us**, unless a line says so. G-Lite uses 0x2230, 0x1300 fn 6 and 7 and 0x40A2 since 2026-12-28. Names in quotes are G HUB's own.
 
 Parameters are in `< >`, `r0`, `r1`... are the reply's bytes after the header. Look up feature indexes at runtime, as always.
 
-## Calls G-Lite doesn't use yet
+## Calls
 
 ### 0x2230 angle snapping
 
@@ -15,7 +15,7 @@ Parameters are in `< >`, `r0`, `r1`... are the reply's bytes after the header. L
 | 0 | read | `r0`: 1 on |
 | 1 | `<0 or 1>` set | |
 
-Listed by the reports of the original G502 (C07D), the G502 Proteus Spectrum (C332) and the G903 (4067). G HUB's descriptors flag angle snapping on those, the G303, G403 (wired and wireless), G703 and G900, not on the HERO models. Whether it lasts after a power cycle, and how it relates to angle snapping in the onboard profile (0x22 on formats 6 to 8), isn't known.
+Listed by the reports of the original G502 (C07D), the G502 Proteus Spectrum (C332) and the G903 (4067). G HUB's descriptors flag angle snapping on those, the G303, G403 (wired and wireless), G703 and G900, not on the HERO models. Set on an original G502 (2026-12-28), it was gone after a power cycle: the onboard profile has its own (0x11 on formats 1 to 5, 0x22 on 6 to 8).
 
 ### 0x1300 LED control: the DPI lights' stored mode
 
@@ -33,6 +33,7 @@ Listed by the reports of the original G502 (C07D), the G502 Proteus Spectrum (C3
 - Types: 1 "Battery", 2 "DPI", 3 "Profile", 4 "Logo", 5 "Cosmetic".
 - Stored modes: 0 "None", 1 "AlwaysOff", 2 "AlwaysOn", 4 "OnThenOff". `r5` of fn 1 has them as bits.
 - Our reports fit this: the DPI LED takes all three (`07`) on the G502 HERO and Proteus Spectrum (LED 0), and on the G903 and G Pro Wireless (LED 1). Battery and profile LEDs take none (`00`), and so does the G604's only LED, a battery one.
+- Read on a real G Pro Wireless (4079, firmware 15.02, 2026-12-28): fn 6 answers `01 04` for its DPI LED (OnThenOff) and `00 00` for the battery one. fn 7 sets it there and on an original G502, and it stays after a power cycle.
 - So G HUB's "DPI lighting: Always on" is most likely fn 7 `<DPI LED> 02`, and off fn 7 `<DPI LED> 04`. G HUB's LED controller keeps a flag that's set when a DPI LED's stored modes include both 2 and 4, which fits a switch between those two. The code calling fn 7 itself wasn't traced.
 
 ### 0x40A2 F1-F12 swap
@@ -67,7 +68,7 @@ fn 0 to 3 are as in [../protocol.md](../protocol.md). Two more aren't in our not
 | 4 | read a mode | `r0` |
 | 5 | `<0 or 1>` set it | |
 
-G HUB's wrapper refuses a value above 1. What the mode does isn't known. It's a lead for the PRO X Wireless and G733, which store an equalizer that isn't heard: read fn 4 on one first.
+G HUB's wrapper refuses a value above 1. What the mode does isn't known. A real PRO X Wireless (0ABA, U1 12.01, 2026-12-28) doesn't have it: fn 4 answers error 07, no such function. So it doesn't explain the equalizer that's stored but not heard there. The G733 hasn't been asked.
 
 ### 0x80E0 bunny hopping
 

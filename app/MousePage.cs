@@ -132,15 +132,15 @@ class MousePage : DevicePage
     MouseSettings savedSettings;
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
         ledRelease = new Timer { Interval = 1000 }, follow = new Timer { Interval = 1000 };
-    readonly Toggle invert, startupToggle, demoToggle, shutdownToggle, rampDownToggle;
+    readonly Toggle snapping, invert, startupToggle, demoToggle, shutdownToggle, rampDownToggle;
     // The power-on settings the mouse has, as read (StartupEffect), a setting null when the mouse wouldn't say; null before. Kept on
     // the mouse, apart from Save to mouse.
     Dictionary<int, bool?> powerOn;
-    readonly SegmentedPicker viewPick;
+    readonly SegmentedPicker viewPick, dpiLights;
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
     readonly RoundedBox sensitivity, clicks, lighting, power, buttonsBox;
-    readonly int stageRow, stageSliderRow, dpiRow, shiftDpiRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow, shutdownRow, rampDownRow;
+    readonly int stageRow, stageSliderRow, dpiRow, shiftDpiRow, rateRow, snappingRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, dpiLightsRow, startupRow, demoRow, shutdownRow, rampDownRow;
     readonly RowText stageText, shiftDpiText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
     // The SUPERSTRIKE's left and right click (State.AnalogButtons): which the rows set, 0 both, 1 left, 2 right, and a row per setting.
     int clickTarget;
@@ -279,6 +279,10 @@ class MousePage : DevicePage
             current.Rate = state.Rates[index];
             Changed(true);
         };
+        snappingRow = layout.Row(sensitivity);
+        Rows.Row(sensitivity, snappingRow, "Angle snapping", "Straightens the pointer's path");
+        snapping = Rows.Toggle(sensitivity, snappingRow, "Angle snapping");
+        snapping.Changed += () => { current.AngleSnapping = snapping.Checked; Changed(true); };
         invertRow = layout.Row(sensitivity);
         Rows.Row(sensitivity, invertRow, "Invert scrolling", "");
         invert = Rows.Toggle(sensitivity, invertRow, "Invert scrolling");
@@ -350,6 +354,10 @@ class MousePage : DevicePage
             edited.Period = SpeedScale.Period(speed.Value, effect.MinPeriod, effect.MaxPeriod);
             Changed(false);
         };
+        dpiLightsRow = layout.Row(lighting);
+        Rows.Row(lighting, dpiLightsRow, "DPI lights", "");
+        dpiLights = Rows.Picker(lighting, dpiLightsRow, "DPI lights", new[] { "–" }, PickerWidth);
+        dpiLights.Picked += index => SetDpiLights(state.DpiLightModes[index]);
         startupRow = layout.Row(lighting);
         Rows.Row(lighting, startupRow, "Startup effect", "");
         startupToggle = Rows.Toggle(lighting, startupRow, "Startup effect");
@@ -641,6 +649,7 @@ class MousePage : DevicePage
         settings.StageDpis = stageDpis == null ? null : (int[])stageDpis.Clone();
         // A preset from another mouse or link (0 from before presets had one): the rate stays where this one doesn't offer it.
         if (state != null && !state.Rates.Contains(settings.Rate)) settings.Rate = current.Rate;
+        settings.AngleSnapping = current.AngleSnapping;
         settings.Sleep = current.Sleep;
         settings.PowerOff = current.PowerOff;
         // A preset's DPI shift on a mouse that has one where it can go and be saved; else the one shown stays.
@@ -698,7 +707,7 @@ class MousePage : DevicePage
         bool color = known && effect.Color, hasSpeed = known && effect.Speed,
             hasBrightness = known && light.Effect != 0x00 && !MouseProtocol.IsFactoryEffect(light.Effect) && !state.SaveOnly;
         bool hasStages = ready && state.Stages.Length > 0;
-        // Before the mouse is read every row it may have shows, but Invert scrolling, which few have.
+        // Before the mouse is read every row it may have shows, but Angle snapping, Invert scrolling and DPI lights, which few have.
         bool unsupported = ready && !lit && found.Has(0x8071), lightRows = !ready || lit;
         int stage = !hasStages ? -1
             : !state.Writable ? Array.IndexOf(state.Stages, current.Dpi)
@@ -711,17 +720,26 @@ class MousePage : DevicePage
         layout.ShowRow(sensitivity, dpiRow, ready && !editsStage);
         layout.ShowRow(sensitivity, shiftDpiRow, ready && state.ShiftDpi >= 0 && current.ShiftDpi >= 0);
         layout.ShowRow(sensitivity, rateRow, !ready || state.Rates.Length > 0);
+        layout.ShowRow(sensitivity, snappingRow, ready && state.AngleSnapping != null);
         layout.ShowRow(sensitivity, invertRow, ready && state.CanInvert);
         bool hasClicks = ready && state.AnalogButtons != null && current.AnalogButtons != null;
         layout.ShowSection(clicks, hasClicks);
         if (hasClicks) ShowClicks(live);
-        layout.ShowSection(lighting, lightRows || unsupported || (ready && powerOn != null && powerOn.Count > 0));
+        layout.ShowSection(lighting, lightRows || unsupported || state.DpiLed >= 0 || (powerOn != null && powerOn.Count > 0));
         layout.ShowRow(lighting, noteRow, unsupported);
         foreach (int row in new[] { effectRowY, speedRow }) layout.ShowRow(lighting, row, lightRows);
         layout.ShowRow(lighting, ledRow, ready && state.Leds.Length > 0 && light != null && light.Effect == MouseProtocol.EachLed);
         layout.ShowRow(lighting, colorRow, lightRows && (!ready || Effects.Any(info => info.Color)));
         // The G300 and G600 (SaveOnly) have no brightness at all.
         layout.ShowRow(lighting, brightRow, lightRows && !(ready && state.SaveOnly));
+        layout.ShowRow(lighting, dpiLightsRow, ready && state.DpiLed >= 0);
+        if (ready && state.DpiLed >= 0)
+        {
+            dpiLights.Items = state.DpiLightModes.Select(mode => mode == MouseProtocol.DpiLightsOn ? "Always on"
+                : mode == MouseProtocol.DpiLightsOff ? "Off" : "After a change").ToArray();
+            dpiLights.Index = Array.IndexOf(state.DpiLightModes, state.DpiLightMode);
+            dpiLights.Invalidate();
+        }
         ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
         ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
         ShowPowerOn(StartupEffect.Shutdown, shutdownRow, shutdownToggle);
@@ -811,6 +829,7 @@ class MousePage : DevicePage
         rateText.Hint.Text = ready && state.Onboard && state.Savable ? "Must be saved to take effect"
             : ready && state.Onboard && !state.ReadOnly ? "From the profile"
             : "";
+        snapping.Checked = ready && current.AngleSnapping == true;
         invert.Checked = ready && state.Inverted;
         viewPick.Visible = canBind;
         viewPick.Index = showingButtons ? 1 : 0;
@@ -1330,8 +1349,12 @@ class MousePage : DevicePage
                     if (want.AnalogButtons[button].SequenceEqual(before)) continue;
                     // A refused setting goes back to what the mouse has, so a save can't write it.
                     try { MouseProtocol.SetAnalogButton(hidpp, button, want.AnalogButtons[button]); }
-                    catch (HidppError ex) { want.AnalogButtons[button] = (byte[])before.Clone(); refused = ex.Message; }
+                    catch (HidppError ex) { want.AnalogButtons[button] = (byte[])before.Clone(); refused = "that click setting (" + ex.Message; }
                 }
+            bool? snappingBefore = sent != null ? sent.AngleSnapping : deviceState.AngleSnapping;
+            if (want.AngleSnapping != null && want.AngleSnapping != snappingBefore)
+                try { MouseProtocol.SetAngleSnapping(hidpp, want.AngleSnapping == true); }
+                catch (HidppError ex) { want.AngleSnapping = snappingBefore; refused = "angle snapping (" + ex.Message; }
             sent = want;
         }, () =>
         {
@@ -1340,8 +1363,9 @@ class MousePage : DevicePage
             if (refused != null)
             {
                 current.AnalogButtons = Bindings.Copy(want.AnalogButtons);
+                current.AngleSnapping = want.AngleSnapping;
                 RefreshControls();
-                ShowStatus("The mouse refused that click setting (" + refused + ")", true);
+                ShowStatus("The mouse refused " + refused + ")", true);
                 return;
             }
             if (LiveOnly && want.Light != null) Keep(want.Light);
@@ -1779,11 +1803,23 @@ class MousePage : DevicePage
             // A load queued before the set may have replaced powerOn by now, without this setting or without any.
             if (powerOn != null && powerOn.ContainsKey(setting) && powerOn[setting] != null) powerOn[setting] = on;
             RefreshControls();
-        }, message =>
-        {
-            ShowStatus("The mouse didn't take " + name + ": " + message, true);
-            RefreshControls();
-        });
+        }, message => Refused(name, message));
+    }
+
+    // Kept by the mouse at once, like the power-on settings: Save to mouse has nothing to do with it.
+    void SetDpiLights(int mode)
+    {
+        if (loading || state == null) return;
+        int led = state.DpiLed;
+        LogUserAction("DPI lights " + dpiLights.Items[dpiLights.Index]);
+        RunOnDevice(hidpp => MouseProtocol.SetDpiLights(hidpp, led, mode), () => { state.DpiLightMode = mode; RefreshControls(); },
+            message => Refused("DPI lights", message));
+    }
+
+    void Refused(string name, string message)
+    {
+        ShowStatus("The mouse didn't take " + name + ": " + message, true);
+        RefreshControls();
     }
 
     void SetInvert(bool on)
@@ -1954,7 +1990,7 @@ class MousePage : DevicePage
                     : stored.StageDpis != null && current.StageDpis.SequenceEqual(stored.StageDpis))
                 && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff
                 && current.ShiftStage == stored.ShiftStage && current.ShiftDpi == stored.ShiftDpi && Bindings.Same(current.AllButtons, stored.AllButtons)
-                && Bindings.Same(current.AnalogButtons, stored.AnalogButtons);
+                && Bindings.Same(current.AnalogButtons, stored.AnalogButtons) && current.AngleSnapping == stored.AngleSnapping;
         }
     }
 
@@ -2043,7 +2079,7 @@ class MousePage : DevicePage
                 Buttons = Bindings.Copy(read.Buttons), ShiftButtons = Bindings.Copy(read.ShiftButtons),
                 ShiftWheelAt = read.ShiftButtons != null && Bindings.WheelAt(found) == read.ButtonCount && read.ShiftButtons.Length >= read.ButtonCount + 2
                     ? read.ButtonCount : -1,
-                AnalogButtons = MouseProtocol.SavedAnalogButtons(read)
+                AnalogButtons = MouseProtocol.SavedAnalogButtons(read), AngleSnapping = read.SavedAngleSnapping ?? read.AngleSnapping
             };
             // Stage edits made during the read were for the stages it had.
             if (!keepEdits && previous != null && previous.Stages.Length != read.Stages.Length)
@@ -2084,6 +2120,7 @@ class MousePage : DevicePage
                 current.ShiftButtons = Bindings.Copy(read.ShiftButtons);
                 current.ShiftWheelAt = stored.ShiftWheelAt;
                 current.AnalogButtons = Bindings.Copy(read.AnalogButtons);
+                current.AngleSnapping = read.AngleSnapping;
                 buttonRows.Recording = -1;
                 if (!lightSet || current.Light == null)
                 {
@@ -2091,8 +2128,8 @@ class MousePage : DevicePage
                     current.LightPicked = false;
                 }
                 if (!lightSet) dirty = false;
-                // Clicks set live but not saved (by G-Lite before a reconnect, or by G HUB) show as a change to save.
-                if (!Bindings.Same(current.AnalogButtons, stored.AnalogButtons)) dirty = true;
+                // Clicks and angle snapping set live but not saved (by G-Lite before a reconnect, or by G HUB) show as a change to save.
+                if (!Bindings.Same(current.AnalogButtons, stored.AnalogButtons) || current.AngleSnapping != stored.AngleSnapping) dirty = true;
                 if (kept != null) current.Light = kept;
                 // G-Lite kept this mouse's light itself (a format 4 one until 0.1.3, a format 6 to 8 one until 0.1.8); now the profile
                 // keeps it, so the kept one comes back once, unsaved. Not while the profile can't be saved: the key would go with
@@ -2109,7 +2146,7 @@ class MousePage : DevicePage
                 {
                     Dpi = read.Dpi, Stage = start,
                     Light = lightSet && current.Light != null ? current.Light.Clone() : read.Light, LightPicked = current.LightPicked,
-                    AnalogButtons = Bindings.Copy(read.AnalogButtons)
+                    AnalogButtons = Bindings.Copy(read.AnalogButtons), AngleSnapping = read.AngleSnapping
                 };
                 if (kept != null || unsaved != null) Send(unsaved == null);
             }

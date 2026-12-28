@@ -1,6 +1,6 @@
 # What the G HUB, Options+ and LGS facts change for G-Lite
 
-A review of 2026-12-28, by device group: what to fix and what to add. The facts are in [app-device-descriptors.md](app-device-descriptors.md), [app-device-detail.md](app-device-detail.md) and [lgs-device-detail.md](lgs-device-detail.md), the calls in [ghub-calls.md](ghub-calls.md). No code was changed and nothing was tried on a device. An app listing a feature for a device doesn't prove the device takes the call.
+A review of 2026-12-28, by device group: what to fix and what to add. The facts are in [app-device-descriptors.md](app-device-descriptors.md), [app-device-detail.md](app-device-detail.md) and [lgs-device-detail.md](lgs-device-detail.md), the calls in [ghub-calls.md](ghub-calls.md). Nothing was tried on a device for it. An app listing a feature for a device doesn't prove the device takes the call.
 
 ## Fix first
 
@@ -10,12 +10,12 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 | G604 | G HUB gives it no lighting, only a DPI light | Hide lighting, or at least never save it |
 | MX518 HERO (C08E) | `FoundDevice.LooksG` doesn't match "MX518", so it probably opens on the other-devices screen. The name it reports isn't known; "MX518", "MX518 Gaming Mouse" and "G MX518 Gaming Mouse" all fail | Recognise it as a gaming mouse |
 | Rapid Trigger distance | `AnalogSettings.Within` caps it at the actuation maximum (2.5 or 4.0 mm) | 1.5 mm on the G515 RAPID; 2.0 mm on the G512 X 75 and 98, PRO X TKL RAPID, PRO X2 RAPID and G316 X RAPID |
-| PRO X Wireless, G733 | G HUB doesn't flag an onboard equalizer on them, and ours is stored but not heard | Read 0x8310 fn 4 on one first ([ghub-calls.md](ghub-calls.md)). If that leads nowhere, remove the equalizer there |
+| PRO X Wireless, G733 | G HUB doesn't flag an onboard equalizer on them, and ours is stored but not heard | The PRO X Wireless has no 0x8310 fn 4 (error 07, read on a real one on 2026-12-28, [ghub-calls.md](ghub-calls.md)), so nothing is left to try there: remove its equalizer. The G733 hasn't been asked |
 
 ## Mice
 
-- **Angle snapping** (0x2230): the original G502, G502 Proteus Spectrum, G303, G403, G703, G900 and G903. Calls known.
-- **DPI lighting, always on** (0x1300 fn 7): the G502 family, G900, G903, G Pro Wireless and G402. Calls known.
+- **Angle snapping** (0x2230): the original G502, G502 Proteus Spectrum, G303, G403, G703, G900 and G903. Done (2026-12-28), set and saved on an original G502.
+- **DPI lighting, always on** (0x1300 fn 7): the G502 family, G900, G903, G Pro Wireless and G402. Done (2026-12-28), tried on a G Pro Wireless and an original G502.
 - **Button names** from LGS, whose numbers match our slots on the G502 and G9x:
   - G502 Proteus Spectrum: as the G502 (`Bindings.Names` lacks it).
   - G500, G500s: 4 back, 5 forward, 7 and 8 tilt left and right, 9 and 10 DPI up and down.
@@ -30,7 +30,7 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 ## Keyboards
 
 - **G713, G715, PRO X TKL**: the biggest addition. G HUB marks them onboard without the file system flag, like the G915 TKL, so saving, profiles and G keys could probably reuse its 0x8100 code. One report each first.
-- **G413, G512 SE, G513, G PRO**: F1-F12 swap (0x40A2). Calls known. The same work covers the K380 and K780.
+- **G413, G512 SE, G513, G PRO**: F1-F12 swap (0x40A2). Done (2026-12-28), on the K380, K780 and MX Keys too, untried.
 - **G515 RAPID**: per-key actuation, in the file format already known. No key priority: G HUB doesn't support it there.
 - **G915 X, G512 X, PRO X 60**: "profiles always active", like the RAPIDs, which G-Lite never puts in host mode. This may explain the host mode TODO. To try on a real one.
 - **PRO X2 RAPID**: needs a capture. **G316 family, G517**: need reports. The G316 X RAPID's actuation is 0.2 to 3.4 mm.
@@ -54,6 +54,6 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 ## Order
 
 1. The fixes and button names.
-2. Calls known, a device or report at hand: F1-F12 swap (G413), angle snapping and DPI lighting (G502, G903, G Pro Wireless), G733 zones, G515 RAPID per-key actuation.
+2. Calls known, a device or report at hand: G733 zones, G515 RAPID per-key actuation.
 3. Auto-off on the G535, G933 and G935; lift-off and bunny hopping; G305 X two-colour.
 4. Reports to ask for: G713, G715, PRO X TKL, G522.

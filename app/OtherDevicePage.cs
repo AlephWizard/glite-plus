@@ -128,7 +128,7 @@ class OtherDevicePage : DevicePage
         if (found.Has(0x1B04) && found.Kind == "mouse") Buttons();
         if (found.Has(0x1982)) Backlight();
         if (found.Has(0x4600)) Crown();
-        if (found.Has(0x40A3) || found.Has(0x4521) || found.Has(0x4531)) KeySettings();
+        if (found.Has(0x40A2) || found.Has(0x40A3) || found.Has(0x4521) || found.Has(0x4531)) KeySettings();
         if (found.Has(0x1C00))
         {
             KeyAssignments();
@@ -368,7 +368,7 @@ class OtherDevicePage : DevicePage
             platform = Rows.Picker(keysBox, y, "Layout", new string[0], WidePickerWidth);
             platform.Picked += picked => Change(OtherSettings.Platform, picked);
         }
-        if (found.Has(0x40A3))
+        if (found.Has(0x40A2) || found.Has(0x40A3))
         {
             int y = mediaKeysRow = rows.Row(keysBox);
             Rows.Row(keysBox, y, "F1–F12 as media keys", "Fn and Esc switch it too");

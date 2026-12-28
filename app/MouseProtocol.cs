@@ -95,6 +95,13 @@ static class MouseProtocol
         public int[] Profiles = new int[0], OffProfiles = new int[0];
         // A mouse without 0x8070 whose 0x1300 has a logo LED that breathes: its index, or -1.
         public int LedLogo = -1;
+        // The DPI lights, on a mouse whose 0x1300 has a DPI LED that keeps a mode: the LED or -1, the modes it can keep and the one
+        // it keeps (DpiLightsOn...).
+        public int DpiLed = -1, DpiLightMode;
+        public int[] DpiLightModes = new int[0];
+        // 0x2230, live, and what the profile holds (AngleSnappingAt), which the mouse goes back to at power-on; null on a mouse
+        // without it.
+        public bool? AngleSnapping, SavedAngleSnapping;
         // A mouse whose lights are 0x8071 (the G203 LIGHTSYNC, the G502 X PLUS): each cluster's effect ids, by effect index; and
         // 0x8081's LED ids, which take a colour each (Each LED).
         public List<byte[]> Clusters = new List<byte[]>();
@@ -309,6 +316,10 @@ static class MouseProtocol
     // (OMM's builders write them big-endian); FFFF, as on a G Pro Wireless and a PRO X SUPERLIGHT, leaves the mouse's own.
     public const int TimeoutsAt = 0x1C, DefaultTimeout = 0xFFFF;
 
+    // Angle snapping on formats 1 to 5, 1 on (libratbag, g502-hub). A G502 set with 0x2230 alone lost it at a power cycle
+    // (2026-12-28), its profile holding 0 (docs/reports/g502-c07d.txt).
+    public const int AngleSnappingAt = 0x11;
+
     // The DPI shift stage, an index into the stages: byte 2 on formats 1 to 5, 3 on 6 to 8 (OMM, omm.py, lomm-web, OpenGMice). Every
     // report's profiles hold one, 0 on the factory ones (docs/dpi-shift.md). 0x8100 fn 0 byte 9 bits 2-3 at 1: no DPI shift
     // (libratbag's has_dpi_shift).
@@ -491,6 +502,8 @@ static class MouseProtocol
         if (want.Rate > 0 && want.Rate <= 1000) built[ReportIntervalAt] = (byte)(1000 / want.Rate);
         if (want.Buttons != null) CopyButtons(built, want.Buttons, ButtonsAt);
         if (want.ShiftButtons != null) WriteLayer(built, want.ShiftButtons, want.ShiftWheelAt, false);
+        if (want.AngleSnapping != null && want.AngleSnapping != (built[AngleSnappingAt] == 1))
+            built[AngleSnappingAt] = (byte)(want.AngleSnapping == true ? 1 : 0);
         int[] timeouts = { want.Sleep, want.PowerOff };
         for (int j = 0; j < 2; j++)
             if (timeouts[j] > 0)
@@ -1126,23 +1139,10 @@ static class MouseProtocol
             catch (NotSupportedException) { state.Clusters.Clear(); }
             catch (HidppError) { state.Clusters.Clear(); }
         }
-        // 0x1300 fn 1: the LED, its type (4 the logo) and the modes it takes (big-endian bits, 0x80 breathing), per libratbag's hidpp20.h.
-        if (state.Zones.Count == 0 && state.Clusters.Count == 0)
-        {
-            try
-            {
-                byte ledFeature = hidpp.FeatureIndex(0x1300);
-                int count = Math.Min(8, (int)hidpp.Call(ledFeature, 0)[0]);
-                for (int led = 0; led < count; led++)
-                {
-                    var info = hidpp.Call(ledFeature, 1, (byte)led);
-                    if (info[1] == 4 && (ReadUInt16BigEndian(info, 3) & 0x80) != 0) state.LedLogo = led;
-                }
-                if (state.LedLogo >= 0) state.Effects = LogoEffects;
-            }
-            catch (NotSupportedException) { }
-            catch (HidppError) { state.LedLogo = -1; }
-        }
+        ReadLeds(hidpp, state);
+        try { state.AngleSnapping = hidpp.Call(hidpp.FeatureIndex(0x2230), 0)[0] == 1; }
+        catch (NotSupportedException) { }
+        catch (HidppError) { }
         try
         {
             byte wheelFeature = hidpp.FeatureIndex(0x2121);
@@ -1215,6 +1215,9 @@ static class MouseProtocol
                         if (info[2] == 1) state.Macros = global::Macros.Read(hidpp, ProfileButtons(state.Profile, state, false), state.SectorSize);
                         if (State.ClassicFormat(state.Format) && state.ProfileOk)
                             state.ShiftStage = ShiftStageOf(info, state.Profile[ShiftStageAt], state.Stages.Length);
+                        if (state.AngleSnapping != null && State.ClassicFormat(state.Format) && state.ProfileOk
+                            && state.Profile[AngleSnappingAt] <= 1)
+                            state.SavedAngleSnapping = state.Profile[AngleSnappingAt] == 1;
                         if (State.ClassicFormat(state.Format) && state.ProfileOk && UsesTimeouts(hidpp, profilesFeature, state))
                         {
                             state.Sleep = state.Profile[TimeoutsAt] | state.Profile[TimeoutsAt + 1] << 8;
@@ -1277,6 +1280,38 @@ static class MouseProtocol
         try { hidpp.Call(feature, 6, 0, high, low, both ? high : (byte)0, both ? low : (byte)0, lift); }
         catch (HidppError) { throw new RefusedException("The mouse refused this DPI. It may only take its saved DPI stages."); }
     }
+
+    // 0x1300 fn 1: the LED, its type (2 the DPI lights, 4 the logo), the modes it takes (big-endian bits, 0x80 breathing), per
+    // libratbag's hidpp20.h, and at 5 the modes it can keep; fn 6 the one it keeps (docs/research/ghub-calls.md).
+    static void ReadLeds(Hidpp hidpp, State state)
+    {
+        try
+        {
+            byte ledFeature = hidpp.FeatureIndex(0x1300);
+            int count = Math.Min(8, (int)hidpp.Call(ledFeature, 0)[0]);
+            for (int led = 0; led < count; led++)
+            {
+                var info = hidpp.Call(ledFeature, 1, (byte)led);
+                if (info[1] == 4 && (ReadUInt16BigEndian(info, 3) & 0x80) != 0 && state.Zones.Count == 0 && state.Clusters.Count == 0)
+                    state.LedLogo = led;
+                if (info[1] != 2 || info[5] == 0 || state.DpiLed >= 0) continue;
+                try { state.DpiLightMode = hidpp.Call(ledFeature, 6, (byte)led)[1]; }
+                catch (HidppError) { continue; }
+                state.DpiLed = led;
+                state.DpiLightModes = new[] { DpiLightsOn, DpiLightsAfterChange, DpiLightsOff }.Where(mode => (info[5] & mode) != 0).ToArray();
+            }
+            if (state.LedLogo >= 0) state.Effects = LogoEffects;
+        }
+        catch (NotSupportedException) { }
+        catch (HidppError) { state.LedLogo = state.DpiLed = -1; }
+    }
+
+    // The modes a DPI LED keeps, as G HUB's agent numbers them.
+    public const int DpiLightsOff = 1, DpiLightsOn = 2, DpiLightsAfterChange = 4;
+
+    public static void SetDpiLights(Hidpp hidpp, int led, int mode) { hidpp.Call(hidpp.FeatureIndex(0x1300), 7, (byte)led, (byte)mode); }
+
+    public static void SetAngleSnapping(Hidpp hidpp, bool on) { hidpp.Call(hidpp.FeatureIndex(0x2230), 1, (byte)(on ? 1 : 0)); }
 
     public static void SetInvert(Hidpp hidpp, bool on)
     {

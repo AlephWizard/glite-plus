@@ -1103,6 +1103,11 @@ static class KeyboardCalls
     // 0x4540 fn 0 b0 (KeyLayout.IsIso).
     public static int LayoutCode(Hidpp hidpp) { return hidpp.Call(hidpp.FeatureIndex(0x4540), 0)[0]; }
 
+    // 0x40A2, F1–F12 as media keys (docs/research/ghub-calls.md): fn 0 b0 is 1 when they are, fn 1 sets it.
+    public static bool MediaKeys(Hidpp hidpp) { return hidpp.Call(hidpp.FeatureIndex(0x40A2), 0)[0] == 1; }
+
+    public static void SetMediaKeys(Hidpp hidpp, bool on) { hidpp.Call(hidpp.FeatureIndex(0x40A2), 1, (byte)(on ? 1 : 0)); }
+
     // 0x1004 fn 1: b0 the level, b2 charging.
     public static void Battery(Hidpp hidpp, out int level, out bool charging)
     {

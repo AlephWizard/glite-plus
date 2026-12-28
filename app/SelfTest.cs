@@ -1072,6 +1072,19 @@ static class SelfTest
 
         var proteus = FakeMouse.ProteusCore();
         var proteusState = MouseProtocol.Read(proteus);
+        Check(proteusState.LedLogo == 2 && proteusState.DpiLed == 0 && proteusState.DpiLightMode == MouseProtocol.DpiLightsAfterChange
+            && proteusState.DpiLightModes.Length == 3 && proteusState.AngleSnapping == false,
+            "the original G502's logo, DPI lights and angle snapping are read");
+        MouseProtocol.SetAngleSnapping(proteus, true);
+        var snappingLive = MouseProtocol.Read(proteus);
+        var snappingBuilt = MouseProtocol.Build(snappingLive.Profile, new MouseSettings { Dpi = 2400, Stage = 1, AngleSnapping = true }, 0);
+        MouseProtocol.SetAngleSnapping(proteus, false);
+        Check(snappingLive.AngleSnapping == true && snappingLive.SavedAngleSnapping == false && snappingBuilt[0x11] == 1 && MouseProtocol.Valid(snappingBuilt)
+            && Enumerable.Range(0, 254).All(i => i == 0x11 || snappingBuilt[i] == snappingLive.Profile[i]),
+            "angle snapping set live isn't in the profile until a save, which writes only byte 0x11 for it");
+        var gproLeds = MouseProtocol.Read(FakeMouse.ProWireless());
+        Check(gproLeds.LedLogo == -1 && gproLeds.DpiLed == 1 && gproLeds.AngleSnapping == null,
+            "a mouse with 0x8070 zones gets its DPI lights from 0x1300, not its logo");
         var proteusBefore = (byte[])proteus.Sectors[0x0001].Clone();
         var proteusWant = new MouseSettings { Dpi = 2800, Stage = 1, Rate = 500 };
         MouseProtocol.Store(proteus, proteusState, MouseProtocol.Build(proteusState.Profile, proteusWant, 0));
@@ -2845,6 +2858,8 @@ static class SelfTest
             "HeadsetPage");
         Check(headsetReport.Contains("sidetone=1E") && headsetReport.Contains("auto-off=1E") && headsetReport.Contains("%, 3926 mV"),
             "the headset report reads sidetone, auto-off and the battery");
+        Check(!Report.IsRead(0x1300, 7, new byte[] { 1, 2 }) && !Report.IsRead(0x2230, 1, new byte[] { 0 })
+            && !Report.IsRead(0x40A2, 1, new byte[] { 0 }), "the report never sets the DPI lights, angle snapping or F1–F12");
         Check(!Report.Reads[0x8100].Intersect(new[] { 1, 3, 6, 7, 8, 0xC }).Any()
             && !Report.Reads[0x8101].Intersect(new[] { 2, 3, 6, 7 }).Any()
             && !Report.Reads[0x8071].Contains(1) && !Report.Reads[0x8070].Contains(3)

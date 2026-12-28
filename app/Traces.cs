@@ -952,6 +952,7 @@ static class Traces
             script.Slide("Speed", 80);
             script.Pick("Effect", "Audio");
             script.Pick("Effect", "Off");
+            script.Press("F1–F12 as media keys");
             script.Pick("View", "Game");
             script.Click("K");
             script.Click("W");
@@ -1885,6 +1886,22 @@ static class Traces
         finally { OtherDevicePage.OptionsPlusStopped = () => false; }
     }
 
+    // The original K380: its F1–F12 are on 0x40A2, one state for every computer (Solaar's dump), not the K380s's 0x40A3.
+    static string K380()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|k380", Name = "K380 Multi-Device Keyboard", Kind = "keyboard", Link = "Bluetooth", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x40A2 }
+        };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeOther.For(found))))
+        {
+            script.Press("F1–F12 as media keys");
+            script.Press("Revert changes");
+            return script.Text;
+        }
+    }
+
     static string Keypad()
     {
         var found = new FoundDevice
@@ -2581,6 +2598,8 @@ static class Traces
             script.Pick("Effect", "Off");
             script.Pick("DPI stage", "3200");
             script.Slide("DPI", 40);
+            script.Press("Angle snapping");
+            script.Pick("DPI lights", "Always on");
             script.Pick("Report rate", "500");
             script.Press("Save to P1");
             script.Pick("Onboard profile", "P3");
@@ -3454,6 +3473,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("mxmechanical", MxMechanical);
         yield return new KeyValuePair<string, Func<string>>("m650", M650);
         yield return new KeyValuePair<string, Func<string>>("k380s", K380s);
+        yield return new KeyValuePair<string, Func<string>>("k380", K380);
         yield return new KeyValuePair<string, Func<string>>("keypad", Keypad);
     }
 

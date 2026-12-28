@@ -14,6 +14,11 @@ open
   8070 fn2  01 01 FF
   8070 fn2  01 02 FF
   8070 fn2  01 03 FF
+  1300 fn0
+  1300 fn1
+  1300 fn1  01
+  1300 fn6  01
+  1300 fn1  02
   8100 fn2
   8100 fn0
   8100 fn4
@@ -54,7 +59,7 @@ open
   8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) DPI lights=After a change Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
 press Onboard macros
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -232,17 +237,17 @@ press Onboard macros
   8100 fn5  00 05 00 D0
   8100 fn5  00 05 00 E0
   8100 fn5  00 05 00 EF
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings [New] Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Back] [Unbind] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings [New] Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) DPI lights=After a change Onboard profile=P1 [Back] [Unbind] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind]
 press New macro
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings [New] Type=Once Use standard delays=on Show key down and up=off [Record] [+ Delay] DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Back] [Delete] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind (off)]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings [New] Type=Once Use standard delays=on Show key down and up=off [Record] [+ Delay] DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) DPI lights=After a change Onboard profile=P1 [Back] [Delete] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind (off)]
 press Record
-  = status "Matches the mouse" [Report (off)] [Backups (off)] [Onboard macros (off)] G-Lite preset=– (off) [New… (off)] [… (off)] View=Settings (off) [New (off)] Type=Once (off) Use standard delays=on (off) Show key down and up=off (off) [Stop] [+ Delay (off)] DPI stage=2000 (off) (marked 400) Report rate=1k (off) Effect=Static (off) <Color FFFFFF> Brightness=50 (off) Speed=0 (off) Onboard profile=P1 (off) [Back (off)] [Delete (off)] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind (off)]
+  = status "Matches the mouse" [Report (off)] [Backups (off)] [Onboard macros (off)] G-Lite preset=– (off) [New… (off)] [… (off)] View=Settings (off) [New (off)] Type=Once (off) Use standard delays=on (off) Show key down and up=off (off) [Stop] [+ Delay (off)] DPI stage=2000 (off) (marked 400) Report rate=1k (off) Effect=Static (off) <Color FFFFFF> Brightness=50 (off) Speed=0 (off) DPI lights=After a change (off) Onboard profile=P1 (off) [Back (off)] [Delete (off)] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind (off)]
 type keys A, Shift+S, D
-  = status "Matches the mouse" [Report (off)] [Backups (off)] [Onboard macros (off)] G-Lite preset=– (off) [New… (off)] [… (off)] View=Settings (off) [New (off)] Type=Once (off) Use standard delays=on (off) Show key down and up=off (off) [Stop] [+ Delay (off)] DPI stage=2000 (off) (marked 400) Report rate=1k (off) Effect=Static (off) <Color FFFFFF> Brightness=50 (off) Speed=0 (off) Onboard profile=P1 (off) [Back (off)] [Delete (off)] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind (off)]
+  = status "Matches the mouse" [Report (off)] [Backups (off)] [Onboard macros (off)] G-Lite preset=– (off) [New… (off)] [… (off)] View=Settings (off) [New (off)] Type=Once (off) Use standard delays=on (off) Show key down and up=off (off) [Stop] [+ Delay (off)] DPI stage=2000 (off) (marked 400) Report rate=1k (off) Effect=Static (off) <Color FFFFFF> Brightness=50 (off) Speed=0 (off) DPI lights=After a change (off) Onboard profile=P1 (off) [Back (off)] [Delete (off)] [Revert (off)] [Revert (off)] [Save to P1 (off)] [Bind (off)]
 press Stop
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings [New] Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Back] [Delete] [Revert (off)] [Revert] [Save to P1 (off)] [Bind]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings [New] Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) DPI lights=After a change Onboard profile=P1 [Back] [Delete] [Revert (off)] [Revert] [Save to P1 (off)] [Bind]
 press Onboard macros
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 (marked 400) Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) DPI lights=After a change Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
 pick View Bindings
   = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings G-Shift layer=off Left button=Left click Right button=Right click Wheel click=Macro: A Left side, front=Forward Left side, back=Back DPI, underneath=DPI cycle Right side, front=Forward Right side, back=Back Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
 pick Left side, back Macros > Macro 2
@@ -481,6 +486,11 @@ press Save to P1
   8070 fn2  01 01 FF
   8070 fn2  01 02 FF
   8070 fn2  01 03 FF
+  1300 fn0
+  1300 fn1
+  1300 fn1  01
+  1300 fn6  01
+  1300 fn1  02
   8100 fn2
   8100 fn0
   8100 fn4

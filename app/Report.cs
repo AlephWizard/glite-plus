@@ -15,7 +15,7 @@ static class Report
         { 0x0001, new[] { 0, 1 } },
         { 0x0003, new[] { 0, 1 } },
         // Read on the original G502 (docs/G502.md): the count, each LED's info and state, and who controls them.
-        { 0x1300, new[] { 0, 1, 2, 4 } },
+        { 0x1300, new[] { 0, 1, 2, 4, 6 } },
         { 0x1990, new[] { 0, 2, 3, 7, 8 } },
         { 0x1814, new[] { 0 } },
         { 0x1815, new[] { 0, 1 } },
@@ -42,6 +42,9 @@ static class Report
         { 0x2100, new[] { 0 } },
         { 0x2201, new[] { 0, 1, 2 } },
         { 0x2202, new[] { 0, 1, 2, 3, 4, 5 } },
+        // 0x2230 angle snapping and 0x40A2 F1–F12: fn 1 sets them. 0x1300 fn 6: the mode an LED keeps (docs/research/ghub-calls.md).
+        { 0x2230, new[] { 0 } },
+        { 0x40A2, new[] { 0 } },
         { 0x40A3, new[] { 0 } },
         { 0x4521, new[] { 0, 1 } },
         { 0x4531, new[] { 0, 1, 2 } },
@@ -105,7 +108,7 @@ static class Report
         { 0x2110, "SmartShift" }, { 0x2111, "SmartShift" }, { 0x2121, "scroll wheel" }, { 0x2130, "scroll wheel, low resolution" },
         { 0x2150, "thumb wheel" }, { 0x2250, "XY stats" }, { 0x4220, "lock keys" },
         { 0x2201, "DPI" }, { 0x2202, "DPI, X and Y" }, { 0x8061, "report rate, to 8 kHz" }, { 0x4540, "keyboard layout" },
-        { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" }, { 0x4522, "Game mode keys" }, { 0x4523, "Game mode keys" },
+        { 0x2230, "angle snapping" }, { 0x40A2, "F1–F12" }, { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" }, { 0x4522, "Game mode keys" }, { 0x4523, "Game mode keys" },
         { 0x4531, "layout for each computer" }, { 0x4600, "crown" },
         { 0x1C00, "key assignments" }, { 0x2100, "vertical scrolling" }, { 0x6501, "gestures" },
         { 0x8010, "G keys" }, { 0x8020, "M keys" }, { 0x8030, "MR key" }, { 0x8040, "brightness" }, { 0x8060, "report rate" },
@@ -496,6 +499,8 @@ static class Report
                 reader.Show("now, wireless", id, 2, 1);
                 break;
             case 0x4540: reader.Show("layout", id, 0); break;
+            case 0x2230:
+            case 0x40A2: reader.Show("now", id, 0); break;
             case 0x40A3:
                 // Each Easy-Switch computer's: FF, "the one in use", reads 00 on an MX Keys S whatever it has (docs/other-devices.md).
                 reader.Show("this computer", id, 0, 0xFF);
@@ -542,6 +547,7 @@ static class Report
                     {
                         reader.Show("LED " + led, id, 1, (byte)led);
                         reader.Show("LED " + led + " state", id, 4, (byte)led);
+                        reader.Show("LED " + led + " keeps", id, 6, (byte)led);
                     }
                     reader.Show("control", id, 2);
                     break;

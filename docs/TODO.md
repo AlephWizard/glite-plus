@@ -74,7 +74,6 @@ Facts in [research/g602.md](research/g602.md). No report, no G602 here.
 
 G HUB has these for the G Pro Wireless (4079, firmware 15.2.26) and G-Lite doesn't yet. Which HID++ feature holds each is still to find: the report's features first ([reports/gprowireless-4079.txt](reports/gprowireless-4079.txt)), then libratbag, Solaar and OMM.
 
-- DPI lighting: Always on (a checkbox). Most likely 0x1300 fn 7 `<DPI LED> 02` ([research/ghub-calls.md](research/ghub-calls.md)), untried.
 - Low battery mode: Auto (on or off), then Breathing red, Breathing red (primary only), Fixed red or Off. Probably drawn by G HUB while it runs: no call for it was found in its agent.
 
 G HUB's screen also shows Button layout (which side buttons are fitted, four pictures) and "Restore all profile slots to default".
@@ -94,7 +93,7 @@ Solaar's `docs/devices` has 131 dumps of real devices; [research/solaar-feature-
 
 1. An inventory of the non-G dumps, like the G one: model, ids, features, and what the other devices' screen would show for each. It picks the devices for 2 and 3.
 2. Features common there that the screen doesn't have:
-   - 0x40A2, F1–F12 swap (9 dumps: the original K380, K780, MX Keys…). G-Lite has 0x40A0 and 0x40A3, not this one, so the K380, which gets the K380s's picture, has no F1–F12 row. The K380's dump shows it working. fn 0 reads it, fn 1 sets it ([research/ghub-calls.md](research/ghub-calls.md)); the G413, G512 SE, G513 and G PRO keyboard have it too.
+   - 0x40A2, F1–F12 as media keys, is in the app, untried (the G413, the original K380): whether on means media keys, and whether it lasts after a replug.
    - 0x2205, pointer speed (7 mice whose speed isn't a DPI list).
    - 0x2120, high-resolution scrolling (9), and 0x4520, keyboard layout (8): older versions of features G-Lite has.
    - 0x1B00 and 0x1B03: older 0x1B04s, which G-Lite doesn't read.

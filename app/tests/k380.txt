@@ -1,0 +1,9 @@
+open
+  40A2 fn0
+  = status "" [Report] G-Lite preset=– [New…] […] F1–F12 as media keys=on [Revert (off)]
+press F1–F12 as media keys
+  40A2 fn1
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] F1–F12 as media keys=off [Revert]
+press Revert changes
+  40A2 fn1  01
+  = status "" [Report] G-Lite preset=– [New…] […] F1–F12 as media keys=on [Revert (off)]

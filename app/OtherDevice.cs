@@ -7,7 +7,7 @@ using System.Text;
 class OtherSettings
 {
     // Away, Near and Powered are the backlight's fade delays in seconds: hands away from the keys, hands near them, on external power.
-    // Effect is a 0x1982 effect id, Saver the backlight's battery saving, MediaKeys 0x40A3's state (1: F1–F12 are media keys) and
+    // Effect is a 0x1982 effect id, Saver the backlight's battery saving, MediaKeys 0x40A3's or 0x40A2's state (1: F1–F12 are media keys) and
     // Disabled 0x4521's bits (1 Caps Lock, 2 Num Lock, 4 Scroll Lock, 8 Insert, 16 Windows). Crown is 1 for the crown's ratchet, 0 for
     // free spin, and Platform the layout 0x4531 has for this computer (an index into State.PlatformNames). WheelMode is 1 for the
     // wheel's ratchet, 0 for free spin, and Natural 0x6501's natural scrolling (the thumb wheel's direction).
@@ -95,7 +95,7 @@ class OtherSettings
 static class OtherDevice
 {
     // 0x1814 alone doesn't get the screen: a device with only Easy-Switch has nothing else to set.
-    public static readonly int[] Features = { 0x8040, 0x2201, 0x2110, 0x2111, 0x2121, 0x2150, 0x1982, 0x40A3, 0x4521, 0x4600, 0x4531 };
+    public static readonly int[] Features = { 0x8040, 0x2201, 0x2110, 0x2111, 0x2121, 0x2150, 0x1982, 0x40A2, 0x40A3, 0x4521, 0x4600, 0x4531 };
 
     // The MX Master's 0x1B04 controls (docs/reports/mxmaster-4069.txt) and the Craft's 0x1C00 keys (docs/reports/craft-4066.txt), named
     // after what they do, from Solaar's table of control ids and its dump of a Craft.
@@ -160,6 +160,8 @@ static class OtherDevice
         public int LevelNow = -1;
         // The computer 0x40A3 is read and set for: this one's Easy-Switch index, read before any switch.
         public byte FnKeysHost = 0xFF;
+        // F1–F12 are on 0x40A2, which has one state for every computer, not 0x40A3.
+        public bool FnKeysForAll;
         public int[] Dpis = new int[0];
         public string[] Names = new string[0];
         public bool[] Paired = new bool[0];
@@ -390,6 +392,12 @@ static class OtherDevice
             var fnKeys = Try(device, 0x40A3, 0, state.FnKeysHost, 0, 0);
             if (fnKeys != null) set[OtherSettings.MediaKeys] = fnKeys[1] & 1;
         }
+        // The one for every computer, on the K380, K780 and MX Keys.
+        else if (found.Has(0x40A2))
+        {
+            var fnKeys = Try(device, 0x40A2, 0);
+            if (fnKeys != null) { state.FnKeysForAll = true; set[OtherSettings.MediaKeys] = fnKeys[0] & 1; }
+        }
         if (found.Has(0x1C00))
         {
             state.KeysHost = state.Host >= 0 ? (byte)state.Host : (byte)0xFF;
@@ -529,7 +537,11 @@ static class OtherDevice
             var now = device.Call(device.FeatureIndex(0x2150), 1);
             device.Call(device.FeatureIndex(0x2150), 2, now[0], (byte)want[OtherSettings.Thumb], 0);
         });
-        send(OtherSettings.MediaKeys, () => device.Call(device.FeatureIndex(0x40A3), 1, state.FnKeysHost, (byte)want[OtherSettings.MediaKeys], 0));
+        send(OtherSettings.MediaKeys, () =>
+        {
+            if (state.FnKeysForAll) KeyboardCalls.SetMediaKeys(device, want[OtherSettings.MediaKeys] == 1);
+            else device.Call(device.FeatureIndex(0x40A3), 1, state.FnKeysHost, (byte)want[OtherSettings.MediaKeys], 0);
+        });
         send(OtherSettings.Disabled, () => device.Call(device.FeatureIndex(0x4521), 2, (byte)want[OtherSettings.Disabled]));
         // 0 in a byte leaves it, so only the ratchet changes, not how the crown reports.
         send(OtherSettings.Crown, () => device.Call(device.FeatureIndex(0x4600), 2, 0, (byte)(want[OtherSettings.Crown] == 1 ? 2 : 1), 0, 0, 0));

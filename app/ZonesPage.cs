@@ -165,7 +165,10 @@ class ZonesPage : DevicePage
     readonly ColorRow colors;
     readonly Slider speed, bright, boost, rate;
     readonly ScreenPreview preview;
-    readonly Toggle smoothToggle, lockToggle, startupToggle, demoToggle;
+    readonly Toggle smoothToggle, lockToggle, startupToggle, demoToggle, mediaKeysToggle;
+    // F1–F12 as media keys (0x40A2), kept on the keyboard; null before the read and on a device without it.
+    bool? mediaKeys;
+    readonly RoundedBox keys;
     // The power-on settings the device has, as read (StartupEffect), a setting null when the device wouldn't say; null before. Kept
     // on the device, in the Saving section.
     Dictionary<int, bool?> powerOn;
@@ -342,6 +345,12 @@ class ZonesPage : DevicePage
         Rows.Row(saving, demoRow, "Demo at startup", "Plays from power-on until an effect is set; kept on the " + noun);
         demoToggle = Rows.Toggle(saving, demoRow, "Demo at startup");
         demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
+
+        keys = rows.Section("Keys", out heading);
+        int mediaKeysRow = rows.Row(keys);
+        Rows.Row(keys, mediaKeysRow, "F1–F12 as media keys", "");
+        mediaKeysToggle = Rows.Toggle(keys, mediaKeysRow, "F1–F12 as media keys");
+        mediaKeysToggle.Changed += () => SetMediaKeys(mediaKeysToggle.Checked);
 
         if (keyboard && picture != null && !zonesModel && found.Has(0x4522))
         {
@@ -826,6 +835,8 @@ class ZonesPage : DevicePage
         rows.ShowRow(lighting, pauseRow, speakerSet);
         ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
         ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
+        rows.ShowSection(keys, mediaKeys != null);
+        mediaKeysToggle.Checked = mediaKeys == true;
         rows.ShowRow(lighting, colorRow, !monochrome);
         rows.ShowRow(lighting, directionRow, listed == null
             || ZoneLighting.Effects.Any(info => info.Direction && listed.Any(zone => zone.ContainsKey(info.Id))));
@@ -1105,6 +1116,17 @@ class ZonesPage : DevicePage
         });
     }
 
+    void SetMediaKeys(bool on)
+    {
+        if (loading || mediaKeys == null) return;
+        LogUserAction("F1–F12 as media keys" + (on ? " on" : " off"));
+        RunOnDevice(hidpp => KeyboardCalls.SetMediaKeys(hidpp, on), () => { mediaKeys = on; RefreshControls(); }, message =>
+        {
+            ShowStatus("The " + noun + " didn't take F1–F12 as media keys: " + message, true);
+            RefreshControls();
+        });
+    }
+
     public override void Load()
     {
         debounce.Stop();
@@ -1113,6 +1135,7 @@ class ZonesPage : DevicePage
         ShowStatus("Reading the " + noun + "…");
         List<Dictionary<int, int>> read = null;
         Dictionary<int, bool?> powerOnRead = null;
+        bool? mediaKeysRead = null;
         var want = current == null || screening ? null
             : current.Select(zoneLight => zoneLight == null ? null : zoneLight.Clone()).ToArray();
         RunOnDevice(hidpp =>
@@ -1123,6 +1146,9 @@ class ZonesPage : DevicePage
             catch (HidppError) { }
             catch (NotSupportedException) { }
             catch (TimeoutException) { }
+            if (found.Has(0x40A2))
+                try { mediaKeysRead = KeyboardCalls.MediaKeys(hidpp); }
+                catch (HidppError) { }
             monochrome = oneColor;
             if (picture != null && layout < 0 && found.Has(0x4540))
                 try { layout = KeyboardCalls.LayoutCode(hidpp); } catch (HidppError) { layout = 0; }
@@ -1135,6 +1161,7 @@ class ZonesPage : DevicePage
             bool unsent = zones == null && startedAt != sequence;
             zones = zonesRead = read;
             powerOn = powerOnRead;
+            mediaKeys = mediaKeysRead;
             framed = null;
             if (picture != null) keyZones = KeyZones();
             if (!speakerSet)

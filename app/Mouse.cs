@@ -64,6 +64,8 @@ class MouseSettings
     // The stage a DPI shift button switches to while held (MouseProtocol.State.ShiftStage), or on the G300 and G600 the DPI it
     // switches to, 0 off (State.ShiftDpi); -1 on a mouse without it.
     public int ShiftStage = -1, ShiftDpi = -1;
+    // 0x2230 (MouseProtocol.State.AngleSnapping); null on a mouse without it. Not in presets.
+    public bool? AngleSnapping;
     public MouseLight Light;
     // Whether the light was set on the screen, even to the one shown: a second zone can have another, which only a pick replaces. Not in
     // presets.
@@ -92,6 +94,7 @@ class MouseSettings
         return new MouseSettings
         {
             Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff, ShiftStage = ShiftStage, ShiftDpi = ShiftDpi,
+            AngleSnapping = AngleSnapping,
             StageDpis = StageDpis == null ? null : (int[])StageDpis.Clone(),
             Light = Light == null ? null : Light.Clone(), LightPicked = LightPicked,
             Buttons = Bindings.Copy(Buttons), ShiftButtons = Bindings.Copy(ShiftButtons), ShiftWheelAt = ShiftWheelAt,

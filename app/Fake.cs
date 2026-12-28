@@ -194,7 +194,7 @@ class FakeSpeaker : Hidpp
 {
     static readonly Dictionary<int, byte> Index = new Dictionary<int, byte>
     {
-        { 0x8070, 4 }, { 0x8040, 8 }, { 0x4540, 9 }, { 0x4522, 10 }, { 0x8080, 11 }
+        { 0x8070, 4 }, { 0x8040, 8 }, { 0x4540, 9 }, { 0x4522, 10 }, { 0x8080, 11 }, { 0x40A2, 12 }
     };
     static readonly byte[] Effects = { 0x00, 0x01, 0x03, 0x07, 0x0A };
     public readonly byte[][] Live = new byte[6][];
@@ -202,6 +202,8 @@ class FakeSpeaker : Hidpp
     public bool G213, G413, PerKey, Mat;
     // The G413's startup effect (its fn 0 advertises it): fn 4 reads it, fn 5 sets it, 1 on, 2 off (docs/G413.md).
     public byte StartupState = 1;
+    // 0x40A2 on the G413: F1–F12 as media keys.
+    public bool MediaKeys;
     public readonly SortedSet<int> GameKeys = new SortedSet<int>();
     // 0x8080: colours by USB usage as fn 3 left them, and the frames fn 5 showed.
     public readonly Dictionary<int, int> KeyColors = new Dictionary<int, int>();
@@ -286,6 +288,11 @@ class FakeSpeaker : Hidpp
         {
             if (fn == 1) foreach (var usage in parameters.TakeWhile(usage => usage != 0)) GameKeys.Add(usage);
             if (fn == 3) GameKeys.Clear();
+        }
+        else if (featureIndex == Index[0x40A2] && G413)
+        {
+            if (fn == 1) MediaKeys = parameters[0] == 1;
+            reply[0] = (byte)(MediaKeys ? 1 : 0);
         }
         else if (featureIndex != Index[0x8040]) throw new HidppError(2, "invalid argument");
         return reply;
@@ -922,8 +929,12 @@ class FakeMouse : Hidpp
     public bool Wheel, Wide, HiddenLight;
     // Profile writes answered with an error.
     public bool RefuseWrites;
-    // The original G502's 0x1300: its three LEDs' info replies, the software control and the logo's state as set last.
-    public bool Leds;
+    // 0x1300: its LEDs' info replies (the original G502's and the G Pro Wireless's, each with a DPI LED that keeps DpiLightMode), the
+    // software control and the logo's state as set last.
+    public string[] Leds;
+    public byte DpiLightMode = 4;
+    // 0x2230, on the original G502.
+    public bool? AngleSnapping;
     public byte LedControl;
     public byte[] LogoState = FakeHidpp.Hex("02800000FF");
     public byte WheelMode;
@@ -1270,7 +1281,8 @@ class FakeMouse : Hidpp
     // reply, the directory, the profiles and the factory profile are from docs/reports/gprowireless-4079.txt.
     public static FakeMouse ProWireless()
     {
-        var mouse = new FakeMouse { Info = "0103010501081000FF0A04", Dpi = 2000, Stage = 2 };
+        var mouse = new FakeMouse { Info = "0103010501081000FF0A04", Dpi = 2000, Stage = 2,
+            Leds = new[] { "000103000300", "010203000307", "020303000300" } };
         mouse.Sectors[0x0000] = FakeHidpp.Hex("000101FF000200FF000300FF000400FF000500FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF4037");
         mouse.Sectors[0x0001] = FakeHidpp.Hex("01020090012003D007800C0019FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010900500008001000880010010FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF440065006600610075006C00740000000000000000000000000000000000000000000000000000000000000000000000017F7F7F00000000000000017F7F7F00000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF30BA");
         for (int sector = 2; sector <= 5; sector++)
@@ -1292,7 +1304,8 @@ class FakeMouse : Hidpp
     // docs/reports/g502-c07d.txt.
     public static FakeMouse ProteusCore()
     {
-        var mouse = new FakeMouse { Info = "01010103030B1001000A01", ZoneCount = 0, Dpi = 2400, Stage = 1, Leds = true };
+        var mouse = new FakeMouse { Info = "01010103030B1001000A01", ZoneCount = 0, Dpi = 2400, Stage = 1,
+            Leds = new[] { "000203000307", "010303000300", "020401008000" }, AngleSnapping = false };
         mouse.Sectors[0x0000] = FakeHidpp.Hex("000101000002010000030100FFFF0000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDA84");
         mouse.Sectors[0x0001] = FakeHidpp.Hex("010100B0046009800C00190000FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF80010001800100028001000480010008800100109007FFFF9004FFFF9003FFFF900AFFFF9002FFFF9001FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF80010001800100028001000480010008800100109007FFFF9004FFFF9003FFFF900AFFFF9002FFFF9001FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF500072006F00660069006C00200031000000000000000000000000000000000000000000000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC775");
         mouse.Sectors[0x0002] = FakeHidpp.Hex("01020090012003400660090000FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF80010001800100028001000480010008800100109007FFFF9004FFFF9003FFFF900AFFFF9002FFFF9001FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF80010001800100028001000480010008800100109007FFFF9004FFFF9003FFFF900AFFFF9002FFFF9001FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF500072006F00660069006C00200032000000000000000000000000000000000000000000000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD6F");
@@ -1456,7 +1469,7 @@ class FakeMouse : Hidpp
             case 0:
                 int id = readUInt16(0);
                 reply[0] = (byte)(id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
-                    : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds ? 10 : id == 0x8071 && Rgb ? 11
+                    : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds != null ? 10 : id == 0x2230 && AngleSnapping != null ? 14 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
                 if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11
                     : id == 0x1B0C && AnalogButtons != null ? 13 : 0);
@@ -1483,11 +1496,15 @@ class FakeMouse : Hidpp
                 if (fn == 3) throw new HidppError(5, "HID++ error 0x05");
                 break;
             case 10:
-                if (fn == 0) reply[0] = 3;
-                if (fn == 1)
+                if (fn == 0) reply[0] = (byte)Leds.Length;
+                if (fn == 1 || fn == 6 || fn == 7)
                 {
-                    if (parameters[0] > 2) throw new HidppError(2, "HID++ error 0x02");
-                    FakeHidpp.Hex(new[] { "000203000307", "010303000300", "020401008000" }[parameters[0]]).CopyTo(reply, 0);
+                    if (parameters[0] >= Leds.Length) throw new HidppError(2, "HID++ error 0x02");
+                    var info = FakeHidpp.Hex(Leds[parameters[0]]);
+                    if (fn == 1) info.CopyTo(reply, 0);
+                    if (fn == 7 && (info[5] & parameters[1]) == 0) throw new HidppError(2, "HID++ error 0x02");
+                    if (fn == 7) DpiLightMode = parameters[1];
+                    if (fn != 1) { reply[0] = parameters[0]; reply[1] = info[5] == 0 ? (byte)0 : DpiLightMode; }
                 }
                 if (fn == 2) reply[0] = LedControl;
                 if (fn == 3) LedControl = parameters[0];
@@ -1497,6 +1514,10 @@ class FakeMouse : Hidpp
                         throw new HidppError(2, "HID++ error 0x02");
                     LogoState = parameters.Take(7).ToArray();
                 }
+                break;
+            case 14:
+                if (fn == 1) AngleSnapping = parameters[0] == 1;
+                reply[0] = (byte)(AngleSnapping == true ? 1 : 0);
                 break;
             case 1:
                 if (fn == 1) FakeHidpp.Hex(DpiRange).CopyTo(reply, 0);
@@ -1568,6 +1589,7 @@ class FakeMouse : Hidpp
                     Rate = prof[0];
                     Stage = prof[Wide ? MouseProtocol.WideDefaultStageAt : MouseProtocol.DefaultStageAt];
                     Dpi = Stages[Stage];
+                    if (AngleSnapping != null) AngleSnapping = prof[MouseProtocol.AngleSnappingAt] == 1;
                     Zones[0] = new byte[] { 0, 0 }.Concat(prof.Skip(0xD1).Take(10)).ToArray();
                     Zones[1] = new byte[] { 1, 0 }.Concat(prof.Skip(0xDC).Take(10)).ToArray();
                     if (AnalogButtons != null)
@@ -2215,7 +2237,7 @@ class FakeOther : Hidpp
     static readonly Dictionary<int, byte> Index = new Dictionary<int, byte>
     {
         { 0x8040, 2 }, { 0x2201, 3 }, { 0x2110, 4 }, { 0x2121, 5 }, { 0x2150, 6 }, { 0x1982, 7 }, { 0x1814, 8 }, { 0x1815, 9 }, { 0x4540, 10 }, { 0x40A3, 11 },
-        { 0x4521, 12 }, { 0x1B04, 13 }, { 0x4600, 14 }, { 0x4531, 15 }, { 0x6501, 16 }, { 0x1C00, 17 }
+        { 0x4521, 12 }, { 0x1B04, 13 }, { 0x4600, 14 }, { 0x4531, 15 }, { 0x6501, 16 }, { 0x1C00, 17 }, { 0x40A2, 18 }
     };
     // 0x1B04's fn 1 rows: five of the MX Mechanical Mini's controls (docs/mx-key-bindings.md), as Logi Options+ left them: F1
     // (Easy-Switch, not divertable), F4, F5, Vol- and Page Up, with F4, Vol- and Page Up diverted. Remaps holds what fn 3 remapped
@@ -2446,6 +2468,10 @@ class FakeOther : Hidpp
                 break;
             case 0x4540:
                 if (fn == 0) reply[0] = LayoutCode;
+                break;
+            case 0x40A2:
+                if (fn == 1) MediaKeys = parameters[0];
+                reply[0] = (byte)MediaKeys; reply[1] = 1;
                 break;
             case 0x40A3:
                 if (fn == 1) MediaKeys = parameters[1];
