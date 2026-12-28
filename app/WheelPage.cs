@@ -159,7 +159,7 @@ class WheelPage : DevicePage
     readonly SegmentedPicker viewPick;
     readonly List<Control>[] viewParts = { new List<Control>(), new List<Control>(), new List<Control>() };
     readonly int[] viewHeights = new int[3];
-    readonly RowText rangeText, springText, forceText, lightsText, resetText, newText, backText;
+    readonly RowText rangeText, springText, forceText, lightsText;
     readonly Slider range, force;
     readonly Toggle springToggle;
     readonly Label rangeValue, forceValue;
@@ -254,7 +254,6 @@ class WheelPage : DevicePage
             KeepButtons();
             LogUserAction(WheelState.Names[button] + ": " + (binding.SequenceEqual(G510Keys.Unbound) ? "Default" : Bindings.Describe(binding)));
         };
-        resetText = Rows.Row(buttonsBox, count * rowHeight, "All buttons", "Back to Default");
         resetButton = Rows.Button(buttonsBox, count * rowHeight, "Reset", "Reset the buttons");
         resetButton.Click += (s, e) =>
         {
@@ -267,7 +266,7 @@ class WheelPage : DevicePage
         viewHeights[BindingsView] = top;
 
         top = 0;
-        var axes = Rows.Section(sheet, "Pedals and steering", ref top, new RoundedBox(), (WheelState.Axes + 2) * rowHeight, out heading);
+        var axes = Rows.Section(sheet, "Pedals and steering", ref top, new RoundedBox(), (WheelState.Axes + 1) * rowHeight, out heading);
         for (int axis = 0; axis < WheelState.Axes; axis++)
         {
             Rows.Row(axes, axis * rowHeight, WheelState.AxisNames[axis], "");
@@ -276,11 +275,10 @@ class WheelPage : DevicePage
             axisValues[axis].Size = new Size(300, 20);
             axisValues[axis].TextAlign = ContentAlignment.TopRight;
         }
-        newText = Rows.Row(axes, WheelState.Axes * rowHeight, "New calibration", "");
-        calibrateButton = Rows.Button(axes, WheelState.Axes * rowHeight, "Start", "Calibrate");
+        calibrateButton = Rows.Button(axes, WheelState.Axes * rowHeight, "Calibrate", "Calibrate");
         calibrateButton.Click += (s, e) => { if (measuring == null) StartMeasuring(); else SaveMeasured(); };
-        backText = Rows.Row(axes, (WheelState.Axes + 1) * rowHeight, "", "");
-        backButton = Rows.Button(axes, (WheelState.Axes + 1) * rowHeight, "Reset", "Calibration back");
+        backButton = Rows.Button(axes, WheelState.Axes * rowHeight, "Reset", "Calibration back");
+        backButton.Left -= Rows.ButtonWidth + 8;
         backButton.Click += (s, e) => { if (measuring != null) StopMeasuring(); else ResetCalibration(); };
         viewParts[CalibrationView].AddRange(new Control[] { heading, axes });
         var pedals = Rows.Section(sheet, "Pedal sensitivity", ref top, new RoundedBox(), WheelPicture.Pedals.Length * rowHeight, out heading);
@@ -424,6 +422,8 @@ class WheelPage : DevicePage
         buttonRows.Recording = -1;
         StopMeasuring();
         RefreshControls();
+        if (view == CalibrationView && ready && calibrated.All(axis => axis == null))
+            ShowStatus("Windows didn't give its calibration of this wheel (see Logs)", true);
     }
 
     void Edit(WheelSettings newSettings, bool dragging)
@@ -575,7 +575,7 @@ class WheelPage : DevicePage
         int down = heard ? displayedDown : 0;
         buttonRows.Pressed = down == 0 ? -1 : WheelState.Order.First(button => (down >> button & 1) != 0);
         buttonRows.Show(WheelState.Names, buttons.Bound, true,
-            "Sent by G-Lite while it runs, along with the wheel's own button", WheelState.Order);
+            "", WheelState.Order);
     }
 
     void RefreshControls()
@@ -629,14 +629,9 @@ class WheelPage : DevicePage
             if (axisValues[axis].Text != text) axisValues[axis].Text = text;
         }
         foreach (int axis in WheelPicture.Pedals) RefreshSensitivity(axis);
-        newText.Hint.Text = measuring != null ? "Only what's ready is saved"
-            : ready && !known ? "Windows didn't give its calibration of this wheel (see Logs)"
-            : "Press each pedal once first: until then it may read wrong";
-        calibrateButton.Text = measuring != null ? "Save" : "Start";
+        calibrateButton.Text = measuring != null ? "Save" : "Calibrate";
         calibrateButton.Style = measuring != null ? ButtonStyle.Primary : ButtonStyle.Normal;
         calibrateButton.Enabled = ready && known && (measuring == null || Measured().Any(axis => axis != null));
-        backText.Title.Text = measuring != null ? "Keep the calibration as it was" : "Without calibration";
-        backText.Hint.Text = measuring != null ? "" : "The values as the wheel sends them";
         backButton.Text = measuring != null ? "Cancel" : "Reset";
         backButton.Enabled = measuring != null || (ready
             && Enumerable.Range(0, WheelState.Axes).Any(axis => calibrated[axis] != null && !calibrated[axis].Near(AxisRange.Whole(axis))));
