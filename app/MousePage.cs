@@ -220,14 +220,14 @@ class MousePage : DevicePage
         stages.Typed += text =>
         {
             int typed;
-            if (state != null && int.TryParse(text, out typed)) SetDpi(state.Dpis[Nearest(state.Dpis, typed)], true);
+            if (state != null && int.TryParse(text, out typed)) SetDpi(NearestDpi(typed), true);
             stages.ShowEdit(current.Dpi.ToString());
         };
         stages.Stepped += step =>
         {
             if (state == null) return;
-            int at = Nearest(state.Dpis, current.Dpi) + step;
-            if (at >= 0 && at < state.Dpis.Length) SetDpi(state.Dpis[at], false);
+            var past = state.Dpis.Where(value => step > 0 ? value > current.Dpi : value < current.Dpi).ToArray();
+            if (past.Length > 0) SetDpi(step > 0 ? past.First() : past.Last(), false);
         };
         stages.EditEnded += () =>
         {
@@ -648,7 +648,7 @@ class MousePage : DevicePage
             }
         if (settings.Buttons != null && !Bindings.HasLeft(settings.Buttons, ButtonCount))
             settings.Buttons[0] = (byte[])Bindings.MouseActions[0].Bytes.Clone();
-        Func<int, int> snap = value => state != null && state.Dpis.Length > 0 ? state.Dpis[Nearest(state.Dpis, value)] : value;
+        Func<int, int> snap = value => state != null && state.Dpis.Length > 0 ? NearestDpi(value) : value;
         int[] stageDpis = current.StageDpis;
         if (settings.StageDpis != null && stageDpis != null && state.Writable)
         {
@@ -701,13 +701,15 @@ class MousePage : DevicePage
         ClearStatus();
     }
 
-    // A preset holds the G-Shift layer only while a button is G-Shift, and never angle snapping, lift-off or bunny hopping.
+    // A preset holds the G-Shift layer only while a button is G-Shift, and never angle snapping, lift-off, bunny
+    // hopping or the sleep times.
     protected override bool UnsavedBesidesPreset
     {
         get
         {
             return stored != null && (current.AngleSnapping != stored.AngleSnapping
                 || current.LiftOff != stored.LiftOff || current.BunnyHop != stored.BunnyHop
+                || current.Sleep != stored.Sleep || current.PowerOff != stored.PowerOff
                 || !Bindings.HasGShift(current.Buttons) && !Bindings.Same(current.ShiftButtons, stored.ShiftButtons));
         }
     }
@@ -718,6 +720,8 @@ class MousePage : DevicePage
         buttonEdits++;
         current.LiftOff = stored.LiftOff;
         current.BunnyHop = stored.BunnyHop;
+        current.Sleep = stored.Sleep;
+        current.PowerOff = stored.PowerOff;
         if (current.AngleSnapping != stored.AngleSnapping)
         {
             current.AngleSnapping = stored.AngleSnapping;
@@ -726,6 +730,11 @@ class MousePage : DevicePage
         if (SavedButLight && (current.Light == null || stored.Light != null && current.Light.Same(stored.Light))) dirty = false;
         RefreshControls();
         ClearStatus();
+    }
+
+    int NearestDpi(int value)
+    {
+        return state.AllDpis[Nearest(state.AllDpis, value)];
     }
 
     static int Nearest(int[] values, int value)

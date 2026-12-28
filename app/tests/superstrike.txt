@@ -29,6 +29,7 @@ open
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Both Actuation point=3 Rapid trigger=2 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Click haptics=3
 pick Click haptics 5
@@ -128,6 +129,7 @@ press Save to P1
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Left Actuation point=7 Rapid trigger=Off Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Click haptics=5
 pick Onboard profile P2
@@ -232,6 +234,7 @@ pick Onboard profile P2
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Left Actuation point=5 Rapid trigger=Off Onboard profile=P2 [Revert (off)] [Save to P2 (off)] Click haptics=3
 pick Click haptics 1
@@ -322,6 +325,7 @@ press Save to P2
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Left Actuation point=5 Rapid trigger=Off Onboard profile=P2 [Revert (off)] [Save to P2 (off)] Click haptics=1
 pick Onboard profile P1
@@ -360,6 +364,7 @@ pick Onboard profile P1
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Left Actuation point=7 Rapid trigger=Off Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Click haptics=5
 menu Backups > Restore the factory profile to P1
@@ -467,6 +472,7 @@ menu Backups > Restore the factory profile to P1
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Restored the factory profile to P1" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Left Actuation point=5 Rapid trigger=Off Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Click haptics=3
 before the save: profile 0C 09 0C 0C 09 0C, live 1C 08 14 / 0C 09 14
@@ -505,6 +511,7 @@ open
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Button=Both Actuation point=3 Rapid trigger=2 Onboard profile=P1 [Revert] [Save to P1] Click haptics=-
 pick Button Left

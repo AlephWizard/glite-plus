@@ -59,7 +59,7 @@ static class MouseProtocol
     public class State
     {
         public int Dpi, Stage = -1, Rate;
-        // The profile's sleep and power-off timeouts (TimeoutsAt), formats 1 to 5 only; -1 otherwise.
+        // The profile's sleep and power-off timeouts (TimeoutsAt, WideTimeoutsAt); -1 when the mouse isn't taken to use them (ReadTimeouts).
         public int Sleep = -1, PowerOff = -1;
         // The stage a DPI shift button switches to while held, formats 1 to 8 (ShiftStageAt, WideShiftStageAt); -1 otherwise.
         public int ShiftStage = -1;
@@ -71,6 +71,9 @@ static class MouseProtocol
         public int[] ShiftDpis = new int[0];
         // The DPI shift has no Off: only a button set to it switches (the G602).
         public bool ShiftAlwaysOn;
+        // Every DPI the sensor takes, for one typed, in a preset or in a profile: allDpis when Dpis (the slider's) leaves some out.
+        public int[] AllDpis { get { return allDpis ?? Dpis; } set { allDpis = value; } }
+        int[] allDpis;
         public int[] Dpis = new int[0], Stages = new int[0], Rates = new int[0];
         public bool Onboard, ProfileOk = true, Flash, Fresh, CanInvert, Inverted, Wired;
         // 0x8100 fn 2 answered other than 1: run from the PC, its onboard profiles ignored (DevicePage.LeaveHostMode).
@@ -320,7 +323,9 @@ static class MouseProtocol
     // Formats 1 to 5: the sleep and power-off timeouts in seconds, little-endian, at 0x1C and 0x1E (libratbag, GFlick, g502-hub). A
     // G502 X LIGHTSPEED's profiles read 60 and 300 there (docs/reports/g502x-409f.txt), which only little-endian makes sense of
     // (OMM's builders write them big-endian); FFFF, as on a G Pro Wireless and a PRO X SUPERLIGHT, leaves the mouse's own.
-    public const int TimeoutsAt = 0x1C, DefaultTimeout = 0xFFFF;
+    // Formats 6 to 8 have them at 0x2C and 0x2E, little-endian too: a G305 X SUPERLIGHT's factory profile holds 60 and 300, as its
+    // 0x8071 power settings (docs/reports/g305xsuperlight-40bb.txt), and a PRO X 2 DEX's reads the same (PeriHub #32).
+    public const int TimeoutsAt = 0x1C, WideTimeoutsAt = 0x2C, DefaultTimeout = 0xFFFF;
 
     // Angle snapping on formats 1 to 5, 1 on (libratbag, g502-hub). A G502 set with 0x2230 alone lost it at a power cycle
     // (2026-12-28), its profile holding 0 (docs/reports/g502-c07d.txt).
@@ -469,7 +474,11 @@ static class MouseProtocol
             for (int at = 1; at + 1 < list.Count; at += 2) ended |= list[at] == 0 && list[at + 1] == 0;
         }
         state.Dpis = DpiList(list.ToArray());
-        if (state.Dpis.Length > 1000) state.Dpis = state.Dpis.Where(x => x % 50 == 0).ToArray();
+        if (state.Dpis.Length > 1000)
+        {
+            state.AllDpis = state.Dpis;
+            state.Dpis = state.Dpis.Where(x => x % 50 == 0).ToArray();
+        }
         state.Dpi = ReadUInt16BigEndian(hidpp.Call(feature, 5, 0), 1);
     }
 
@@ -542,13 +551,7 @@ static class MouseProtocol
         if (want.ShiftButtons != null) WriteLayer(built, want.ShiftButtons, want.ShiftWheelAt, false);
         if (want.AngleSnapping != null && want.AngleSnapping != (built[AngleSnappingAt] == 1))
             built[AngleSnappingAt] = (byte)(want.AngleSnapping == true ? 1 : 0);
-        int[] timeouts = { want.Sleep, want.PowerOff };
-        for (int j = 0; j < 2; j++)
-            if (timeouts[j] > 0)
-            {
-                built[TimeoutsAt + 2 * j] = (byte)timeouts[j];
-                built[TimeoutsAt + 1 + 2 * j] = (byte)(timeouts[j] >> 8);
-            }
+        WriteTimeouts(built, want, TimeoutsAt);
         if (want.Light != null)
             for (int zone = 0; zone < Math.Min(zones, 2); zone++)
             {
@@ -585,7 +588,7 @@ static class MouseProtocol
 
     public static int[] WideStagesOf(byte[] profile) { return WideStages(profile, new[] { 1, 0xFFFE }); }
 
-    // Formats 6 to 8: only the DPI stages, their lift-off, bunny hopping, the default stage, the rate for the link in use, the buttons and, on a 0x8071 mouse
+    // Formats 6 to 8: only the DPI stages, their lift-off, bunny hopping, the timeouts, the default stage, the rate for the link in use, the buttons and, on a 0x8071 mouse
     // (SavesRgbLight), the light records change; the rest stays as read. The lighting flags at 0xFC go to 0 with the records, as
     // OMM writes them for an effect per cluster (3 is one effect across both clusters, docs/research/omm).
     public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired, List<byte[]> clusters = null, bool analogButtons = false,
@@ -609,6 +612,7 @@ static class MouseProtocol
             built[at + 2] = (byte)newY;
             built[at + 3] = (byte)(newY >> 8);
         }
+        WriteTimeouts(built, want, WideTimeoutsAt);
         if (want.LiftOff > 0)
             for (int stage = 0; stage < stages.Length; stage++) built[WideStagesAt + WideStageLength * stage + 4] = (byte)want.LiftOff;
         if (want.BunnyHop >= 0 && want.BunnyHop != BunnyHopOf(built)) built[BunnyHopAt] = (byte)(want.BunnyHop == 0 ? 0xFF : want.BunnyHop);
@@ -701,7 +705,7 @@ static class MouseProtocol
         bool usable;
         if (State.WideFormat(state.Format))
         {
-            int stages = WideStages(rom, state.Dpis).Length;
+            int stages = WideStages(rom, state.AllDpis).Length;
             usable = rom[WideRateAt] < WideRateValues.Length && rom[WideWiredRateAt] < WideRateValues.Length && stages > 0
                 && rom[WideDefaultStageAt] < stages;
         }
@@ -1105,15 +1109,32 @@ static class MouseProtocol
     // Only a mouse whose factory profile sets the timeouts is taken to use them: a PRO X SUPERLIGHT, whose factory profile leaves
     // them at FFFF, turned off after 5 minutes with 10 saved, after the save's reload and after a restart (2026-12-03). A G502 X
     // LIGHTSPEED's holds 60 and 300 (docs/reports/g502x-409f.txt).
-    static bool UsesTimeouts(Hidpp hidpp, byte feature, State state)
+    static bool UsesTimeouts(Hidpp hidpp, byte feature, State state, int at)
     {
         try
         {
-            var factory = state.Sector >= 0x100 ? state.Profile : Memory(hidpp, feature, FactorySector(state), 0x10);
-            int at = state.Sector >= 0x100 ? TimeoutsAt : TimeoutsAt - 0x10;
-            return factory.Skip(at).Take(4).Any(value => value != 0xFF);
+            var factory = state.Sector >= 0x100 ? state.Profile.Skip(at) : Memory(hidpp, feature, FactorySector(state), at & 0xF0).Skip(at & 0x0F);
+            return factory.Take(4).Any(value => value != 0xFF);
         }
         catch (HidppError) { return false; }
+    }
+
+    static void ReadTimeouts(Hidpp hidpp, byte feature, State state, int at)
+    {
+        if (!UsesTimeouts(hidpp, feature, state, at)) return;
+        state.Sleep = state.Profile[at] | state.Profile[at + 1] << 8;
+        state.PowerOff = state.Profile[at + 2] | state.Profile[at + 3] << 8;
+    }
+
+    static void WriteTimeouts(byte[] built, MouseSettings want, int at)
+    {
+        int[] timeouts = { want.Sleep, want.PowerOff };
+        for (int i = 0; i < 2; i++)
+            if (timeouts[i] > 0)
+            {
+                built[at + 2 * i] = (byte)timeouts[i];
+                built[at + 1 + 2 * i] = (byte)(timeouts[i] >> 8);
+            }
     }
 
     static byte[] Memory(Hidpp hidpp, byte feature, int sector, int offset)
@@ -1235,13 +1256,14 @@ static class MouseProtocol
                         // can come out wrong but in range, so formats past 8 show none.
                         if (state.ProfileOk && wide)
                         {
-                            state.Stages = WideStages(state.Profile, state.Dpis);
+                            state.Stages = WideStages(state.Profile, state.AllDpis);
                             state.Buttons = ButtonsOf(state.Profile, WideButtonsAt, state.ButtonCount);
                             if (HasLayer(info)) state.ShiftButtons = LayerOf(state.Profile, true);
                             if (info[2] == 1) state.Macros = global::Macros.Read(hidpp, ProfileButtons(state.Profile, state, true), state.SectorSize);
                             state.ShiftStage = ShiftStageOf(info, state.Profile[WideShiftStageAt], state.Stages.Length);
                             if (state.Format == 8) state.ProfileAnalogButtons = AnalogButtonsOf(state.Profile);
                             ReadLiftOffAndBunnyHop(hidpp, state);
+                            ReadTimeouts(hidpp, profilesFeature, state, WideTimeoutsAt);
                             if (state.Clusters.Count > 0)
                                 state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
                         }
@@ -1260,11 +1282,7 @@ static class MouseProtocol
                         if (state.AngleSnapping != null && State.ClassicFormat(state.Format) && state.ProfileOk
                             && state.Profile[AngleSnappingAt] <= 1)
                             state.SavedAngleSnapping = state.Profile[AngleSnappingAt] == 1;
-                        if (State.ClassicFormat(state.Format) && state.ProfileOk && UsesTimeouts(hidpp, profilesFeature, state))
-                        {
-                            state.Sleep = state.Profile[TimeoutsAt] | state.Profile[TimeoutsAt + 1] << 8;
-                            state.PowerOff = state.Profile[TimeoutsAt + 2] | state.Profile[TimeoutsAt + 3] << 8;
-                        }
+                        if (State.ClassicFormat(state.Format) && state.ProfileOk) ReadTimeouts(hidpp, profilesFeature, state, TimeoutsAt);
                         // The logo's record is the one at 0xD0, though the logo is 0x8070 zone 1: PeriHub saw it on a wired G502 HERO
                         // (0xD0 lit the logo, 0xDB the DPI lights) and a G502 LIGHTSPEED (its #28), logirgb on a G502 SE HERO, and
                         // libhidpp names 0xD0 the logo effect (PeriHub's docs/protocols/logitech-onboard-profiles.md).

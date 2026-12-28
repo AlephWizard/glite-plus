@@ -314,6 +314,7 @@ class MacroList
         try
         {
             var read = new Dictionary<string, string>();
+            Settings.Recover(Location);
             if (File.Exists(Location))
                 foreach (var line in File.ReadAllLines(Location))
                 {

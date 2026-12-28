@@ -1341,6 +1341,30 @@ static class SelfTest
         System.IO.Directory.Delete(Settings.Location + ".new");
         Check(Settings.Get("skip-version") == "0.0.5-alpha", "settings are written to the file itself where a new one can't be made");
         Settings.Set("skip-version", "0.0.3-alpha");
+        System.IO.File.Move(Settings.Location, Settings.Location + ".new");
+        System.IO.File.Create(Settings.Location).Dispose();
+        Settings.Init();
+        Check(Settings.Get("skip-version") == "0.0.3-alpha" && !System.IO.File.Exists(Settings.Location + ".new"),
+            "settings left in the new file by a stop halfway through the swap come back");
+        System.IO.File.Move(Settings.Location, Settings.Location + ".new");
+        using (System.IO.File.Open(Settings.Location + ".new", System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read))
+        {
+            Settings.Init();
+            Settings.Set("check-updates", "0");
+        }
+        Check(Settings.Get("skip-version") == "0.0.3-alpha" && Settings.Get("check-updates") == "1",
+            "a new file another program holds isn't written over, and comes back once it's let go");
+        var macrosAt = MacroList.Location;
+        MacroList.Location = macrosAt + ".recovered";
+        System.IO.File.WriteAllText(MacroList.Location + ".new", "Test.1=FF,Left");
+        Check(new MacroList("Test", "").Entries().Count == 1 && System.IO.File.Exists(MacroList.Location),
+            "macros left in the new file come back too");
+        System.IO.File.Delete(MacroList.Location);
+        MacroList.Location = macrosAt;
+        System.IO.File.WriteAllText(Settings.Location + ".new", "skip-version=0.0.1-alpha");
+        Settings.Init();
+        Check(Settings.Get("skip-version") == "0.0.3-alpha", "a new file left beside a whole settings.txt isn't used");
+        System.IO.File.Delete(Settings.Location + ".new");
         var writers = new[] { "one.", "two." }.Select(prefix => System.Threading.Tasks.Task.Run(() =>
         {
             for (int i = 0; i < 20; i++) Settings.Set(prefix + i, "1");
@@ -1815,6 +1839,27 @@ static class SelfTest
         var heightsSaved = MouseProtocol.BuildWide(proX2Profile, new MouseSettings { Dpi = 800, Stage = 1, LiftOff = 3, BunnyHop = 20 }, false);
         var heightsOff = MouseProtocol.BuildWide(heightsSaved, new MouseSettings { Dpi = 800, Stage = 1, BunnyHop = 0 }, false);
         var heightPlaces = new[] { 0x08, 0x0D, 0x12, 0x17, 0x25 };
+        var wideTimed = MouseProtocol.BuildWide(proX2Profile, new MouseSettings { Dpi = 800, Stage = 1, Sleep = 120, PowerOff = 3600 }, false);
+        var dexTimes = MouseProtocol.Read(FakeMouse.Dex());
+        var userTimesOnly = FakeMouse.ProX2();
+        Hex("3C002C01").CopyTo(userTimesOnly.Sectors[1], MouseProtocol.WideTimeoutsAt);
+        MouseProtocol.WriteChecksum(userTimesOnly.Sectors[1]);
+        Check(dexTimes.Sleep == 60 && dexTimes.PowerOff == 300 && MouseProtocol.Read(userTimesOnly).Sleep == -1 && MouseProtocol.Valid(wideTimed)
+            && BitConverter.ToString(wideTimed, 0x2C, 4) == "78-00-10-0E"
+            && Enumerable.Range(0, 0xFD).All(at => at >= 0x2C && at < 0x30 || wideTimed[at] == proX2Profile[at]),
+            "formats 6 to 8 read and write the timeouts at 0x2C and 0x2E, only where the factory profile sets them");
+        var g305xDpis = MouseProtocol.Read(FakeMouse.G305XSuperlight());
+        var fineSteps = FakeMouse.ProX2();
+        fineSteps.WideDpiPages = new[] { "0064E001ABE00000" };
+        var fineDpis = MouseProtocol.Read(fineSteps);
+        // A stage past the last multiple of 50 (44010 of 44010) is in range too.
+        fineSteps.WideDpiPages = new[] { "0064E001ABEA0000" };
+        Hex("EAABEAAB").CopyTo(fineSteps.Sectors[1], 0x09);
+        MouseProtocol.WriteChecksum(fineSteps.Sectors[1]);
+        var fineEnd = MouseProtocol.Read(fineSteps);
+        Check(new[] { 101, 202, 505, 1010, 2120, 10000 }.All(g305xDpis.Dpis.Contains) && g305xDpis.AllDpis == g305xDpis.Dpis
+            && fineDpis.AllDpis.Contains(2111) && fineDpis.Dpis.All(value => value % 50 == 0) && fineEnd.Stages.Contains(44010),
+            "a sensor with more than 1000 DPIs keeps them all for a typed one, and steps of 50 for the slider");
         var mixedHeights = FakeMouse.Superstrike();
         mixedHeights.Sectors[1][0x08] = 1;
         mixedHeights.Sectors[1][0x25] = 0;

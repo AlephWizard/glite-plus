@@ -6,7 +6,7 @@ Sources: [Featherweight](https://github.com/Ad1FPS/Featherweight) (MIT, read and
 
 ## What G-Lite does
 
-- DPI list: 0x2202 fn 2 `<sensor> <axis> <page>`, 13 bytes per page after a 3-byte echo, the same words as 0x2201 (a value, or `0xE000 | step` between two values), until a zero word. More than 1000 values are thinned to multiples of 50.
+- DPI list: 0x2202 fn 2 `<sensor> <axis> <page>`, 13 bytes per page after a 3-byte echo, the same words as 0x2201 (a value, or `0xE000 | step` between two values), until a zero word. More than 1000 values are thinned to multiples of 50 for the slider (`State.Dpis`); a typed DPI and a preset's take any of them (`State.AllDpis`).
 - DPI now: fn 5 `<sensor>` gives X at bytes 1–2, default X at 3–4, Y at 5–6, default Y at 7–8, lift-off at 9.
 - Set DPI: fn 6 `<sensor> <X> <Y> <lift-off>`. Y is X when fn 1 byte 2 bit 0 says the sensor has its own Y, else 0. Lift-off is sent back as read. logi-cli found a zero Y or lift-off is ignored on the DEX; OpenLogi says both must be zero when the sensor lacks them. Sending back what was read fits both.
 - Report rate: 0x8061 fn 1 gives the rates as bits in byte 1 (bit n is 125 Hz << n), fn 2 `<connection>` the index now (1 LIGHTSPEED, 0 wired; G-Lite asks 0 for a mouse on its cable, which answers at index 0xFF, and 1 behind a receiver), fn 3 `<index>` sets it.
@@ -25,7 +25,7 @@ The PRO X SUPERLIGHT 2 (Featherweight's fn 0 reply: `01 07 01 05 01 05 10 00 FF 
 | 0x03 | DPI shift stage |
 | 0x04 | Five stages of 5 bytes: X LE16, Y LE16, lift-off (1 low, 2 medium, 3 high) |
 | 0x25 | Bunny-hop prevention timeout in 10 ms units, 0 or FF off (lomm-web, GFlick) |
-| 0x2C, 0x2E | Sleep and power-off timeouts in seconds, little endian: a PRO X 2 DEX and a PRO 2 LIGHTSPEED read 60/300 and 65535/300 that way (PeriHub issues #32, #33). OMM's builders write them big endian; lomm reads LE16. G-Lite doesn't write them |
+| 0x2C, 0x2E | Sleep and power-off timeouts in seconds, little endian: a PRO X 2 DEX and a PRO 2 LIGHTSPEED read 60/300 and 65535/300 that way (PeriHub issues #32, #33). OMM's builders write them big endian; lomm reads LE16, and a G305 X SUPERLIGHT's profiles read 60/300 that way, as its 0x8071 power settings do |
 | 0x30 | 12 buttons of 4 bytes |
 | 0x70 | The G-shift layer |
 | 0xA0 | Name, UTF-16LE |
@@ -40,7 +40,8 @@ The PRO X SUPERLIGHT 2 (Featherweight's fn 0 reply: `01 07 01 05 01 05 10 00 FF 
 - **Formats 6 and 8** are saved the same way. OMM's builders ([research/omm/](research/omm/README.md)) put every byte `BuildWide` writes in the same place: format 6 lacks bunny hopping at 0x25, format 8 (a SUPERSTRIKE, per superstrike-studio, which calls it a PRO X3) adds analog buttons (HITS) at 0x26–0x2B. Both have 12 button slots (48 bytes from 0x30), as format 7 does, so G-Lite reads at most 12. Neither has been saved on a real mouse in G-Lite. For format 6 there is only OMM's code, lomm (which writes formats 6 and up but was tried on format 7) and lomm-web's offsets.
 - **Profiles in the footer** (P1, P2…), picked and turned on as on the G Pro Wireless: formats 6 to 8 read the same directory (`MouseProtocol.DirectoryProfiles`). Untried on any of them. Where the running profile reads as off, the enabled byte means something else (OMM writes 00 for on on the original SUPERLIGHT), so G-Lite shows no profiles there and never turns one on.
 - **Lift-off and bunny hopping** (untried): two rows that wait for the save, since fn 6 is refused while the mouse runs its profile. Lift-off distance shows when 0x2202 fn 1 byte 2 bit 1 is set and fn 4 lists heights (not on the G305 X), and a pick goes in every stage; stages that differ show none picked and are left alone. Bunny hopping shows on formats 7 and 8 with 0x80E0: Off (written FF) or 100 to 1000 ms, as in OMM, and the profile's own time when it's another. Neither is in presets. Not known: whether the reload after a save (0x8100 fn 3) applies them at once, or only a power cycle does.
-- **Not done:** timeouts, the lighting flags at 0xFC.
+- **Timeouts** (untried): read and saved as on formats 1 to 5, only on a mouse with a battery whose factory profile sets them (`UsesTimeouts`).
+- **Not done:** the lighting flags at 0xFC.
 
 ## Format 4: the original PRO X SUPERLIGHT
 

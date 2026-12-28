@@ -119,6 +119,18 @@ class Script : IDisposable
         });
     }
 
+    // A DPI typed in the picked stage's box.
+    public void TypeDpi(string text)
+    {
+        OpenSlider("DPI");
+        Do("type DPI " + text, () =>
+        {
+            var picker = Find<SegmentedPicker>("DPI stage");
+            picker.Controls.OfType<TextBox>().First().Text = text;
+            picker.EndEdit(true);
+        });
+    }
+
     // A drag with the left button: pressed where the first value is, moved to the others, then let go, each a step. A press near the
     // thumb grabs it, shifting the values by the grab, and they land on the nearest pixel: the state recorded says where.
     public void Drag(string name, params int[] values)
@@ -2033,10 +2045,14 @@ static class Traces
             script.Pick("DPI stage", "1200");
             script.Press("Save to P1");
             var dpiSaved = records();
+            script.Pick("Dim lights after", "2 min");
+            script.Pick("Lights off after", "10 min");
             script.Pick("Effect", "Breathe");
             script.Press("Color FF2020");
             script.Press("Save to P1");
-            text += script.Text + "opened " + opened + "after a DPI save " + dpiSaved + "after Breathe " + records();
+            text += script.Text + "opened " + opened + "after a DPI save " + dpiSaved + "after Breathe " + records()
+                + "stages " + string.Join(" ", MouseProtocol.WideStagesOf(device.Sectors[0x0001])) + ", timeouts "
+                + BitConverter.ToString(device.Sectors[0x0001], MouseProtocol.WideTimeoutsAt, 4).Replace("-", " ") + "\n";
         }
         // P2 holds the factory light (0x18, two colours, which G-Lite doesn't show): a DPI save leaves its records and flags.
         device = FakeMouse.G305XSuperlight();
@@ -2488,7 +2504,8 @@ static class Traces
         }
     }
 
-    // Format 7: the buttons read from 0x30.
+    // Format 7: the buttons read from 0x30. Its DPI list here is in steps of 1 (made up: no report has one with more than 1000
+    // values), so a typed 2111 is saved as typed, by a preset too, while the slider goes in steps of 50.
     static string Dex()
     {
         var found = new FoundDevice
@@ -2497,12 +2514,24 @@ static class Traces
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 }
         };
         var device = FakeMouse.Dex();
+        device.WideDpiPages = new[] { "0064E001ABE00000" };
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
             script.Pick("Lift-off distance", "High");
             script.Press("Revert changes");
+            script.TypeDpi("2111");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Exact");
+            script.Press("Save");
+            script.Pick("G-Lite preset", "–");
+            script.Slide("DPI", 50);
+            script.Pick("G-Lite preset", "Exact");
+            // Not in a preset: Revert undoes it with one picked.
+            script.Pick("Sleep after", "10 min");
+            script.Press("Revert changes");
             script.Pick("Lift-off distance", "Low");
             script.Pick("Bunny hopping", "200 ms");
+            script.Pick("Sleep after", "5 min");
             script.Press("Save to mouse");
             var saved = BitConverter.ToString(device.Sectors[1], 0, 0x30).Replace("-", "");
             script.Pick("View", "Bindings");
@@ -2969,6 +2998,30 @@ static class Traces
             script.Press("Color FF2020");
             script.Press("Save to P1");
             return text + script.Text + "zones " + BitConverter.ToString(device.Sectors[1], 0xD0, 4) + ", " + BitConverter.ToString(device.Sectors[1], 0xDB, 4) + "\n";
+        }
+    }
+
+    // The G703 from Solaar's dump: a stage, a light on both zones and angle snapping, saved on format 3.
+    static string G703()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g703", Name = "G703 Wired/Wireless Gaming Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4070,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x2230, 0x8060, 0x8070, 0x8100, 0x8110 }
+        };
+        var device = FakeMouse.G703();
+        var read = (byte[])device.Sectors[1].Clone();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("DPI stage", "800");
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Press("Angle snapping");
+            script.Press("Save to mouse");
+            script.Pick("View", "Bindings");
+            return script.Text + "bytes changed by the save: " + string.Join(" ", Enumerable.Range(0, read.Length)
+                .Where(offset => device.Sectors[1][offset] != read[offset]).Select(offset => offset.ToString("X2")))
+                + ", profile " + (MouseProtocol.Valid(device.Sectors[1]) ? "valid" : "damaged") + "\n";
         }
     }
 
@@ -3537,6 +3590,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g305x", G305X);
         yield return new KeyValuePair<string, Func<string>>("g903", G903Hero);
         yield return new KeyValuePair<string, Func<string>>("g903original", G903);
+        yield return new KeyValuePair<string, Func<string>>("g703", G703);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("stages", Stages);
         yield return new KeyValuePair<string, Func<string>>("superstrike", Superstrike);

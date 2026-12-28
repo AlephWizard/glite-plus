@@ -70,6 +70,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G502 Proteus Core | USB | Partial | DPI, report rate, its three profiles, bindings, G-Shift, onboard macros, saving to the mouse, backups, factory profile, the logo light. |
 | G604 LIGHTSPEED | LIGHTSPEED | Untested | DPI, report rate, bindings, G-Shift, onboard macros, invert scrolling, saving to the mouse, backups. |
 | G903, G903 HERO | LIGHTSPEED or USB | Untested | DPI, report rate, lighting, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
+| G703, G403, G PRO, and their HERO versions | LIGHTSPEED or USB | Untested | DPI, report rate, lighting, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
 | G303, G502 Proteus Spectrum | USB | Untested | DPI, lighting, report rate, bindings, G-Shift, onboard macros, saving to the mouse. |
 | PRO X SUPERLIGHT 2, PRO X 2 DEX | LIGHTSPEED or USB | Untested | DPI stages, report rate up to 8000 Hz, lift-off distance, bunny hopping, bindings, G-Shift, saving to the mouse, backups, factory profile. |
 | G502 X PLUS | LIGHTSPEED or USB | Untested | DPI stages, report rate, bindings, G-Shift, onboard macros, lighting with its factory effects, saving to the mouse, backups, factory profile. |

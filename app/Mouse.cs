@@ -305,7 +305,7 @@ class HidppMouse : IMouse
         bool lightChanged = want.Light != null && !want.Light.Same(state.Light);
         if (Wide)
             return MouseProtocol.BuildWide(now, want, state.Wired, state.SavesRgbLight && lightChanged ? state.Clusters : null,
-                state.SavesAnalogButtons, state.Dpis.Length > 0 ? state.Dpis.Max() : 0xFFFF);
+                state.SavesAnalogButtons, state.AllDpis.Length > 0 ? state.AllDpis.Max() : 0xFFFF);
         return MouseProtocol.Build(now, want, MouseProtocol.State.KnownFormat(format) ? ZonesToWrite(want, state) : 0,
             state.SavesRgbLight && lightChanged ? state.Clusters : null, format == 5, state.FactoryLight);
     }

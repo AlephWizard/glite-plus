@@ -46,7 +46,11 @@ static class Settings
     static Dictionary<string, string> Read()
     {
         var settings = new Dictionary<string, string>();
-        var lines = Retry(() => File.Exists(Location) ? File.ReadAllLines(Location) : new string[0], null);
+        var lines = Retry(() =>
+        {
+            if (!loaded) Recover(Location);
+            return File.Exists(Location) ? File.ReadAllLines(Location) : new string[0];
+        }, null);
         if (lines == null) lines = lastLines;
         else { lastLines = lines; loaded = true; }
         foreach (var line in Defaults.Concat(lines))
@@ -84,15 +88,36 @@ static class Settings
                 if (File.Exists(file)) File.Replace(file + ".new", file, null, true);
                 else File.Move(file + ".new", file);
             }
-            catch (UnauthorizedAccessException) { File.WriteAllLines(file, lines); }
+            catch (UnauthorizedAccessException)
+            {
+                File.WriteAllLines(file, lines);
+                // Older from the next write on: Recover mustn't find it.
+                try { File.Delete(file + ".new"); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
             return true;
         }, false);
+    }
+
+    // File.Replace isn't one step: G-Lite stopped inside it can leave only the new file, whole. Called before the first read. The file
+    // may be there but empty: Locate makes it. One that fails throws, so the read fails too: a write would replace the new file.
+    public static void Recover(string file)
+    {
+        var written = new FileInfo(file + ".new");
+        if (!written.Exists || written.Length == 0 || File.Exists(file) && new FileInfo(file).Length > 0) return;
+        File.Delete(file);
+        written.MoveTo(file);
     }
 
     public static void Init()
     {
         lock (gate)
-            if (!File.Exists(Location) || new FileInfo(Location).Length == 0) Write(Read());
+        {
+            loaded = false;
+            var settings = Read();
+            if (!File.Exists(Location) || new FileInfo(Location).Length == 0) Write(settings);
+        }
         try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\GLite", false); } catch { }
         Rename("set.", "profile.g515.");
     }

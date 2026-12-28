@@ -26,6 +26,7 @@ open
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off [Revert (off)] [Save to mouse (off)]
 pick DPI stage 800
@@ -128,6 +129,7 @@ press Save to mouse
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings G-Shift layer=off Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=Forward [Revert (off)] [Save to mouse (off)]
 menu Backups > Restore the factory profile
@@ -230,6 +232,7 @@ menu Backups > Restore the factory profile
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
   = status "Restored the factory profile" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings G-Shift layer=off Left button=Left click Right button=Right click Wheel click=Middle click Button 4=Back Button 5=Forward [Revert (off)] [Save to mouse (off)]
 profile after the save: 040300004C044C04024C044C04024006400602800C800C020000000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100049005000080010010

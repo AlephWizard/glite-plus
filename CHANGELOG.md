@@ -8,6 +8,8 @@
 - G413, G512, G513, G PRO keyboard, K380, K780 and MX Keys: **F1–F12 as media keys**, on those that have it. Not tried yet.
 - **G602**: DPI stages, DPI Shift, report rate and bindings, saved to the mouse, with backups. It was listed as "Wireless", with a Speed slider that did nothing. Tried on a real one.
 - PRO X SUPERLIGHT 2, PRO X 2 DEX, SUPERSTRIKE and similar mice: **Lift-off distance** (low, medium or high) and **Bunny hopping** (off or 100 to 1000 ms), on those that have them (the G305 X SUPERLIGHT has only bunny hopping). They take effect once saved to the mouse. Not tried yet.
+- PRO X SUPERLIGHT 2, PRO X 2 DEX, G305 X SUPERLIGHT and similar mice: **Sleep after** and **Turn off after** (on the G305 X, when its lights dim and turn off), on those whose factory settings have them. Not tried yet.
+- G703, G403, G PRO mice and their HERO versions are listed as supported, untested, and the demo has a G703.
 - G733: its top and bottom lights can be set apart. Not tried yet.
 - G533, G535, G933 and G935: **Turn off after**, when the headset answers it. Not tried yet.
 
@@ -17,6 +19,9 @@
 
 ### Fixed
 
+- Mice with more than 1000 DPI values: a typed DPI is set as typed, or to the nearest the mouse takes, where it went to the nearest 50.
+- Mice: with a preset picked, Revert undoes a change of Sleep after or Turn off after too.
+- Settings and the list of macros are no longer lost when G-Lite is stopped at the wrong moment while saving them.
 - Yeti Orb: an effect no longer changes the light that shows it's muted, and voice effects show while the microphone is in use. Voice meter is gone there: its lights are states, not side by side. Not tried yet.
 - G604: no lighting section. Its one light shows the battery, the DPI and the connection, which an effect could hide. Not tried yet.
 - MX518 HERO: opens on the mouse screen. Not tried yet.

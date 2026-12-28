@@ -961,6 +961,8 @@ class FakeMouse : Hidpp
     public bool Wheel, Wide, HiddenLight;
     // 0x2202 fn 1 byte 2 and fn 4: a sensor with its own Y and a lift-off to set (bits 0 and 1); a G305 X SUPERLIGHT reads 0D and no list.
     public byte SensorBits = 0x03;
+    // 0x2202 fn 2: 13 bytes a page, 100 to 32000 in steps of 50 unless set.
+    public string[] WideDpiPages = { "0064e0327d000000" };
     // Profile writes answered with an error.
     public bool RefuseWrites;
     // 0x1300: its LEDs' info replies (the original G502's and the G Pro Wireless's, each with a DPI LED that keeps DpiLightMode), the
@@ -1098,6 +1100,7 @@ class FakeMouse : Hidpp
             : found.WirelessId == 0x4085 ? G604()
             : found.WirelessId == 0x4087 ? G903Hero()
             : found.WirelessId == 0x4067 ? G903()
+            : found.WirelessId == 0x4070 ? G703()
             : found.Models.Contains("C084") ? G203()
             : found.Models.Contains("C092") ? G203Lightsync()
             : new FakeMouse();
@@ -1187,6 +1190,21 @@ class FakeMouse : Hidpp
             "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
             "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
             "0300000000001F400000000300000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        return mouse;
+    }
+
+    // A G703, from Solaar's dump (G703 Wired-Wireless Gaming Mouse 4070): 1600 DPI, angle snapping, no wheel feature. Profile format 3,
+    // as OpenMouse saved on one, with two 0x8070 zones (docs/research/more-references.md). No report has its fn 0 reply nor its
+    // bindings: six buttons, bound as a G305's, are a guess, and the rest is the default fake's.
+    public static FakeMouse G703()
+    {
+        var mouse = new FakeMouse { Info = "01030105010610" + "00FF0A04", AngleSnapping = false };
+        foreach (var sector in new[] { 0x0001, 0x0101 })
+        {
+            FakeHidpp.Hex("800100018001000280010004800100088001001090050000").CopyTo(mouse.Sectors[sector], 0x20);
+            mouse.Sectors[sector][MouseProtocol.AngleSnappingAt] = 0;
+        }
+        MouseProtocol.WriteChecksum(mouse.Sectors[0x0001]);
         return mouse;
     }
 
@@ -1397,8 +1415,15 @@ class FakeMouse : Hidpp
     // A PRO X SUPERLIGHT 2: Featherweight's 0x8100 fn 0 reply (format 7, 255-byte sectors, 5 buttons), docs/newer-mice.md.
     public static FakeMouse ProX2() { return Wider("0107010501051000ff0a04", "80010001800100028001000480010008" + "80010010"); }
 
-    // A PRO X 2 DEX, the same format; the thumb buttons swapped to show the bindings come from the profile.
-    public static FakeMouse Dex() { return Wider("0107010501051000ff0a04", "80010001800100028001000480010010" + "80010008"); }
+    // A PRO X 2 DEX, the same format; the thumb buttons swapped to show the bindings come from the profile, and the timeouts one read
+    // (60 and 300 s, PeriHub #32).
+    public static FakeMouse Dex()
+    {
+        var mouse = Wider("0107010501051000ff0a04", "80010001800100028001000480010010" + "80010008");
+        foreach (int sector in new[] { 0x0001, 0x0101 }) FakeHidpp.Hex("3C002C01").CopyTo(mouse.Sectors[sector], MouseProtocol.WideTimeoutsAt);
+        MouseProtocol.WriteChecksum(mouse.Sectors[0x0001]);
+        return mouse;
+    }
 
     // A G305 X SUPERLIGHT (docs/reports/g305xsuperlight-40bb.txt): profile format 7, lights on 0x8071 only, one cluster with the
     // report's six effects. The directory lists five profiles, 3 to 5 off; P1 is the profile G HUB left (a Static at 0xD0, half
@@ -1407,6 +1432,8 @@ class FakeMouse : Hidpp
     {
         var mouse = new FakeMouse
         {
+            // The report's two pages; it has none past 10000.
+            WideDpiPages = new[] { "0064E00100C8E00201F4E00503", "E8E00A07D0E0141388E0322710" },
             Wide = true, SensorBits = 0x0D, ZoneCount = 0, Rgb = true, RgbInfo = "FF0001000100", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x15, 0x18, 0x19 },
             Info = "01070105010610" + "00FF0A04", Dpi = 800, Stage = 0, Rate = 3
         };
@@ -1512,7 +1539,11 @@ class FakeMouse : Hidpp
             case 6:
                 if (fn == 1) { reply[1] = 5; reply[2] = SensorBits; }
                 if (fn == 4 && (SensorBits & 0x02) != 0) FakeHidpp.Hex("010203").CopyTo(reply, 0);
-                if (fn == 2) { reply[2] = parameters[2]; if (parameters[2] == 0) FakeHidpp.Hex("0064e0327d000000").CopyTo(reply, 3); }
+                if (fn == 2)
+                {
+                    reply[2] = parameters[2];
+                    if (parameters[2] < WideDpiPages.Length) FakeHidpp.Hex(WideDpiPages[parameters[2]]).CopyTo(reply, 3);
+                }
                 if (fn == 5)
                 {
                     reply[1] = reply[5] = (byte)(Dpi >> 8); reply[2] = reply[6] = (byte)Dpi;
@@ -2688,6 +2719,10 @@ static class DemoDevices
                 Link = "LIGHTSPEED", Index = 10, WirelessId = 0x4067, Battery = 93, BatteryFromVoltage = true, Millivolts = 4135,
                 Firmware = "MPM 07.02, build 0013", Models = "USB C086",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x1300, 0x2201, 0x8060, 0x8070, 0x8100, 0x8110 } },
+            new FoundDevice { Key = "demo|g703", Name = "G703 Wired/Wireless Gaming Mouse", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 11, WirelessId = 0x4070, Battery = 55, BatteryFromVoltage = true, Millivolts = 3807,
+                Firmware = "MPM 14.02, build 0007",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x2230, 0x8060, 0x8070, 0x8100, 0x8110 } },
             new FoundDevice { Key = "demo|g903", Name = "G903 LIGHTSPEED Wireless Gaming Mouse w/ HERO", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 9, WirelessId = 0x4087, Battery = 90, BatteryFromVoltage = true, Millivolts = 4079,
                 Firmware = "MPM 23.01, build 0013",

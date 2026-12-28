@@ -26,16 +26,43 @@ open
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off [Revert (off)] [Save to mouse (off)]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse (off)]
 pick Lift-off distance High
-  = status "Lift-off distance changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=High Bunny hopping=Off [Revert] [Save to mouse]
+  = status "Lift-off distance changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=High Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
 press Revert changes
-  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off [Revert (off)] [Save to mouse (off)]
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse (off)]
+pick DPI stage 800
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) DPI=14 Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse (off)]
+type DPI 2111
+  = status "DPI changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=2111 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "DPI changes when saved to the mouse" [Report] [Backups] [Onboard macros] [Save] [Cancel] View=Settings DPI stage=2111 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
+type Exact
+  = status "DPI changes when saved to the mouse" [Report] [Backups] [Onboard macros] [Save] [Cancel] View=Settings DPI stage=2111 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
+press Save
+  = status "Saved the preset Exact" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse]
+pick G-Lite preset –
+  8100 fnC  01
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse (off)]
+pick DPI stage 800
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) DPI=14 Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse (off)]
+slide DPI 50
+  = status "DPI changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 (marked 400) DPI=50 Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
+pick G-Lite preset Exact
+  = status "DPI changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse]
+pick Sleep after 10 min
+  = status "DPI and sleep timing change when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=10 min Turn off after=5 min [Revert] [Save to mouse]
+press Revert changes
+  = status "DPI changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Medium Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert (off)] [Save to mouse]
 pick Lift-off distance Low
-  = status "Lift-off distance changes when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Low Bunny hopping=Off [Revert] [Save to mouse]
+  = status "DPI and lift-off distance change when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Low Bunny hopping=Off Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
 pick Bunny hopping 200 ms
-  = status "Lift-off distance and bunny hopping change when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Low Bunny hopping=200 ms [Revert] [Save to mouse]
+  = status "DPI, lift-off distance and bunny hopping change when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Low Bunny hopping=200 ms Sleep after=1 min Turn off after=5 min [Revert] [Save to mouse]
+pick Sleep after 5 min
+  = status "DPI, lift-off distance, bunny hopping and sleep timing change when saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Low Bunny hopping=200 ms Sleep after=5 min Turn off after=5 min [Revert] [Save to mouse]
 press Save to mouse
   8100 fn2
   8100 fn5  00 01
@@ -55,9 +82,9 @@ press Save to mouse
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8100 fn6  00 01 00 00 00 FF
-  8100 fn7  03 03 01 00 90 01 90 01 01 20 03 20 03 01 40 06
+  8100 fn7  03 03 01 00 90 01 90 01 01 3F 08 3F 08 01 40 06
   8100 fn7  40 06 01 80 0C 80 0C 01 00 00 00 00 00 FF FF FF
-  8100 fn7  FF FF FF FF FF 14 FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF 14 FF FF FF FF FF FF 2C 01 2C 01
   8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 10
   8100 fn7  80 01 00 08 FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
@@ -70,7 +97,7 @@ press Save to mouse
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 13 D5
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 9E 01
   8100 fn8
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -116,8 +143,9 @@ press Save to mouse
   8100 fn5  00 00 00 10
   2202 fn1
   2202 fn4
+  8100 fn5  01 01 00 20
   8100 fnB
-  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=800 (marked 400) Report rate=1k Lift-off distance=Low Bunny hopping=200 ms [Revert (off)] [Save to mouse (off)]
+  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Settings DPI stage=2111 (marked 400) DPI=40 Report rate=1k Lift-off distance=Low Bunny hopping=200 ms Sleep after=5 min Turn off after=5 min [Revert (off)] [Save to mouse (off)]
 pick View Bindings
-  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings G-Shift layer=off Left button=Left click Right button=Right click Wheel click=Middle click Button 4=Forward Button 5=Back [Revert (off)] [Save to mouse (off)]
-profile after the save: 03030100900190010120032003014006400601800C800C010000000000FFFFFFFFFFFFFFFF14FFFFFFFFFFFFFFFFFFFF
+  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Exact [Update (off)] […] View=Bindings G-Shift layer=off Left button=Left click Right button=Right click Wheel click=Middle click Button 4=Forward Button 5=Back [Revert (off)] [Save to mouse (off)]
+profile after the save: 0303010090019001013F083F08014006400601800C800C010000000000FFFFFFFFFFFFFFFF14FFFFFFFFFFFF2C012C01
