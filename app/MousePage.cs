@@ -674,16 +674,25 @@ class MousePage : DevicePage
         ClearStatus();
     }
 
-    // A preset holds the G-Shift layer only while a button is G-Shift.
+    // A preset holds the G-Shift layer only while a button is G-Shift, and never angle snapping.
     protected override bool UnsavedBesidesPreset
     {
-        get { return stored != null && !Bindings.HasGShift(current.Buttons) && !Bindings.Same(current.ShiftButtons, stored.ShiftButtons); }
+        get
+        {
+            return stored != null && (current.AngleSnapping != stored.AngleSnapping
+                || !Bindings.HasGShift(current.Buttons) && !Bindings.Same(current.ShiftButtons, stored.ShiftButtons));
+        }
     }
 
     protected override void RevertBesidesPreset()
     {
-        current.ShiftButtons = Bindings.Copy(stored.ShiftButtons);
+        if (!Bindings.HasGShift(current.Buttons)) current.ShiftButtons = Bindings.Copy(stored.ShiftButtons);
         buttonEdits++;
+        if (current.AngleSnapping != stored.AngleSnapping)
+        {
+            current.AngleSnapping = stored.AngleSnapping;
+            Send();
+        }
         if (SavedButLight && (current.Light == null || stored.Light != null && current.Light.Same(stored.Light))) dirty = false;
         RefreshControls();
         ClearStatus();

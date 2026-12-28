@@ -10,7 +10,7 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
 | G604 | G HUB gives it no lighting, only a DPI light | Hide lighting, or at least never save it |
 | MX518 HERO (C08E) | `FoundDevice.LooksG` doesn't match "MX518", so it probably opens on the other-devices screen. The name it reports isn't known; "MX518", "MX518 Gaming Mouse" and "G MX518 Gaming Mouse" all fail | Recognise it as a gaming mouse |
 | Rapid Trigger distance | `AnalogSettings.Within` caps it at the actuation maximum (2.5 or 4.0 mm) | 1.5 mm on the G515 RAPID; 2.0 mm on the G512 X 75 and 98, PRO X TKL RAPID, PRO X2 RAPID and G316 X RAPID |
-| PRO X Wireless, G733 | G HUB doesn't flag an onboard equalizer on them, and ours is stored but not heard | The PRO X Wireless has no 0x8310 fn 4 (error 07, read on a real one on 2026-12-28, [ghub-calls.md](ghub-calls.md)), so nothing is left to try there: remove its equalizer. The G733 hasn't been asked |
+| PRO X Wireless, G733 | G HUB doesn't flag an onboard equalizer on them, and ours is stored but not heard | The PRO X Wireless has no 0x8310 fn 4 (error 07, read on a real one on 2026-12-28, [ghub-calls.md](ghub-calls.md)), so nothing is left to try there. The equalizer stays, as experimental, in case the reason turns up (decided 2026-12-28). The G733 hasn't been asked |
 
 ## Mice
 

@@ -371,7 +371,7 @@ class OtherDevicePage : DevicePage
         if (found.Has(0x40A2) || found.Has(0x40A3))
         {
             int y = mediaKeysRow = rows.Row(keysBox);
-            Rows.Row(keysBox, y, "F1–F12 as media keys", "Fn and Esc switch it too");
+            Rows.Row(keysBox, y, "F1–F12 as media keys", found.Has(0x40A3) ? "Fn and Esc switch it too" : "");
             mediaKeys = Rows.Toggle(keysBox, y, "F1–F12 as media keys");
             mediaKeys.Changed += () => Change(OtherSettings.MediaKeys, mediaKeys.Checked ? 1 : 0);
         }

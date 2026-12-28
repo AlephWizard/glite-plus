@@ -1083,7 +1083,8 @@ static class SelfTest
             && Enumerable.Range(0, 254).All(i => i == 0x11 || snappingBuilt[i] == snappingLive.Profile[i]),
             "angle snapping set live isn't in the profile until a save, which writes only byte 0x11 for it");
         var gproLeds = MouseProtocol.Read(FakeMouse.ProWireless());
-        Check(gproLeds.LedLogo == -1 && gproLeds.DpiLed == 1 && gproLeds.AngleSnapping == null,
+        var logoAndZones = MouseProtocol.Read(new FakeMouse { Leds = new[] { "000203000307", "010401008000" } });
+        Check(gproLeds.DpiLed == 1 && gproLeds.AngleSnapping == null && logoAndZones.DpiLed == 0 && logoAndZones.LedLogo == -1,
             "a mouse with 0x8070 zones gets its DPI lights from 0x1300, not its logo");
         var proteusBefore = (byte[])proteus.Sectors[0x0001].Clone();
         var proteusWant = new MouseSettings { Dpi = 2800, Stage = 1, Rate = 500 };

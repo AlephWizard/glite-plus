@@ -45,9 +45,9 @@ Items 3 and 4 need reports more than code: ask for them in [#11](https://github.
 
 ## G602
 
-Facts in [research/g602.md](research/g602.md). No report, no G602 here.
+Facts in [research/g602.md](research/g602.md). There's one here, with its report ([reports/g602-402c-20261228-1213.txt](reports/g602-402c-20261228-1213.txt)).
 
-- Today it would get the general mouse screen with nothing to save (no 0x8100), its DPI asked of sensor 0 (libratbag uses sensor 1 and reads the list differently) and 0x8070 lighting, which libratbag skips as not following the spec. First: a report from a real one, with 0x2201 read on sensors 0 and 1 and 0x8080 read (fn 2 `80 2A 00`, fn 3 chunks 1 to 3, fn 5), to confirm the trace in the note.
+- Today it opens on the other-devices screen as "Wireless", with a Speed slider that does nothing (DPI asked of sensor 0, which it refuses). First: tell it by its wireless id 402C, name it G602, and read its 0x8080 profile (fn 2 `80 2A 00`, fn 3 chunks 1 to 3) to confirm the trace in the note.
 - Then a `G602` mouse (`IMouse`, like `G300`), told by its wireless id 402C or 0x8080 on a mouse (the keyboards' 0x8080 is per-key lighting): DPI stages (DPI / 250, 250 to 2500) and default stage from the 45-byte profile; the report rate (LGS offers 125, 250, 500) and the DPI shift (byte 2?) once their encoding is confirmed, saved with fn 2 `81 2A 00`, three chunks and fn 4 `82 01 00` after a backup, the rest as read, then read back; the live stage with fn 5 and fn 6; no lighting.
 - Bindings later, once each slot's physical button is settled ([J] and [S] in the note disagree).
 

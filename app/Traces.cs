@@ -2616,6 +2616,12 @@ static class Traces
                 device.Call(device.FeatureIndex(0x8100), 3, 0x00, 0x02);
                 ((MousePage)script.Page).Heard(device.FeatureIndex(0x8100), 0);
             });
+            // Not in a preset: Revert puts it back on the mouse all the same.
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Snap");
+            script.Press("Save");
+            script.Press("Angle snapping");
+            script.Press("Revert changes");
             script.Do("the screen left", () => ((MousePage)script.Page).Hidden());
             return script.Text;
         }

@@ -1,0 +1,57 @@
+G-Lite device report
+G-Lite 0.1.25-beta, Windows 11 build 26300
+2026-12-28 12:13 UTC
+
+Device    Wireless Gaming Mouse
+Kind      mouse
+Link      LIGHTSPEED, slot 1, ID 402C, USB 046D:C537
+Model     –
+Firmware  RQM 47.00, build 0010
+Battery   90%
+Screen    OtherDevicePage
+Software  no Logitech software running
+
+Features
+01 0001 v0  feature set
+02 0003 v0  firmware
+03 0005 v0  name
+04 00C0 v0
+05 1000 v0  battery
+06 1D4B v0  wireless status
+07 1DF3 v0  hidden internal
+08 1E00 v0  hidden
+09 1E80 v0  hidden internal
+0A 1F03 v0  hidden internal
+0B 2100 v0  vertical scrolling
+0C 2200 v0
+0D 2201 v0  DPI
+0E 8080 v0  per-key lighting
+0F 8060 v0  report rate
+10 8070 v0  LED effects
+11 1810 v0  hidden internal
+12 1830 v0  hidden internal
+13 1850 v0  hidden internal
+14 1860 v0  hidden internal
+15 1890 v0  hidden internal
+16 18A0 v0  hidden internal
+
+0003 firmware
+entity 0=00 52 51 4D 47 00 00 10 00 40 2C 00 00 00 00 00
+entity 1=01 42 4C 20 02 00 00 01 00 40 2C 00 00 00 00 00
+entity 2=02 48 57 20 02 00 00 00 00 40 2C 00 00 00 00 00
+
+2100 vertical scrolling
+roller=01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+2201 DPI
+sensors=01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+dpi list=error 02
+dpi=error 02
+
+8060 report rate
+rates=8A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+now=02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+8070 LED effects
+info=01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0=error 02

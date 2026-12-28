@@ -1589,6 +1589,7 @@ class FakeMouse : Hidpp
                     Rate = prof[0];
                     Stage = prof[Wide ? MouseProtocol.WideDefaultStageAt : MouseProtocol.DefaultStageAt];
                     Dpi = Stages[Stage];
+                    // As a real G502 does on a profile switch (docs/G502.md).
                     if (AngleSnapping != null) AngleSnapping = prof[MouseProtocol.AngleSnappingAt] == 1;
                     Zones[0] = new byte[] { 0, 0 }.Concat(prof.Skip(0xD1).Take(10)).ToArray();
                     Zones[1] = new byte[] { 1, 0 }.Concat(prof.Skip(0xDC).Take(10)).ToArray();
