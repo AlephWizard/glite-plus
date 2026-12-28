@@ -99,7 +99,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | POWERPLAY | LIGHTSPEED | Works | The logo's lighting: effect, colour, brightness, speed. |
 | Litra Beam LX, Beam, Glow | USB | Untested | Front light brightness and warmth; the Beam LX's back light and its effects. |
 | Yeti Orb, Yeti GX | USB | Untested | The light's effects and voice effects that follow your voice; the GX's mute, gain and Smart Audio Lock. |
-| G29 Driving Force | USB | Works | A live picture of the wheel, pedals and buttons; rotation range, centering spring, rev lights test; buttons as keys, clicks or media keys while G-Lite runs; pedal and steering calibration, kept by Windows. |
+| G29 Driving Force | USB | Works | A live picture of the wheel, pedals and buttons; rotation range, centering spring, rev lights test; buttons as keys, clicks or media keys while G-Lite runs; pedal and steering calibration and pedal sensitivity, kept by Windows. |
 
 ### Other Logitech mice and keyboards
 

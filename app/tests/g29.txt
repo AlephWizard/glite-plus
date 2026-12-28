@@ -1,30 +1,34 @@
 open
-  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=900 Centering spring=0 [Test] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=900 Centering spring=off Centering spring force=10 (off) [Test] [Revert (off)]
 report 080000000080FFFFFF000000
-  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=900 Centering spring=0 [Test] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=900 Centering spring=off Centering spring force=10 (off) [Test] [Revert (off)]
 slide Rotation range 540
   set output  00 F8 81 1C 02
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
-slide Centering spring 40
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=off Centering spring force=10 (off) [Test] [Revert (off)]
+press Centering spring
+  set output  00 FE 0D 00 00 13
+  set output  00 14
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=on Centering spring force=10 [Test] [Revert (off)]
+slide Centering spring force 40
   set output  00 FE 0D 03 03 4C
   set output  00 14
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=40 [Test] [Revert (off)]
-slide Centering spring 100
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=on Centering spring force=40 [Test] [Revert (off)]
+slide Centering spring force 100
   set output  00 FE 0D 07 07 FF
   set output  00 14
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=100 [Test] [Revert (off)]
-slide Centering spring 0
-  set output  00 F5
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=on Centering spring force=100 [Test] [Revert (off)]
 press Rotation range
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=on Centering spring force=100 [Test] [Revert (off)]
 drag Rotation range
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=700 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=700 Centering spring=on Centering spring force=100 [Test] [Revert (off)]
 drag Rotation range
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=on Centering spring force=100 [Test] [Revert (off)]
 let go of Rotation range
   set output  00 F8 81 68 01
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=on Centering spring force=100 [Test] [Revert (off)]
+press Centering spring
+  set output  00 F5
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]
 press Test the rev lights
   set output  00 F8 12 01
   set output  00 F8 12 03
@@ -32,20 +36,20 @@ press Test the rev lights
   set output  00 F8 12 0F
   set output  00 F8 12 1F
   set output  00 F8 12
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]
 menu More preset actions > Save as new preset…
   menu: Save as new preset… | Rename… (off) | Delete (off)
-  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]
 type Rally
-  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]
 press Save
-  = status "Saved the preset Rally" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Saved the preset Rally" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]
 slide Rotation range 900
   set output  00 F8 81 84 03
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally • [Update] […] View=Settings Rotation range=900 Centering spring=0 [Test] [Revert]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally • [Update] […] View=Settings Rotation range=900 Centering spring=off Centering spring force=100 (off) [Test] [Revert]
 press Revert changes
   set output  00 F8 81 68 01
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]
 pick View Bindings
   = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Bindings D-pad up=Default D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Default Right paddle=Default Cross=Default Square=Default [Revert (off)] Circle=Default Triangle=Default L2=Default R2=Default L3=Default R3=Default Share=Default Options=Default PS=Default Enter=Default +=Default −=Default Dial left=Default Dial right=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Reverse=Default [Reset (off)]
 pick Left paddle Volume down
@@ -55,27 +59,58 @@ pick D-pad up Play or pause
 press Reset the buttons
   = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Bindings D-pad up=Default D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Default Right paddle=Default Cross=Default Square=Default [Revert (off)] Circle=Default Triangle=Default L2=Default R2=Default L3=Default R3=Default Share=Default Options=Default PS=Default Enter=Default +=Default −=Default Dial left=Default Dial right=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Reverse=Default [Reset (off)]
 pick View Calibration
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset (off)] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset (off)] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=50 Accelerator sensitivity=50
 press Calibrate
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=50 (off) Accelerator sensitivity=50 (off)
 report 0800000000100A21FF000000
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=50 (off) Accelerator sensitivity=50 (off)
 report 080000004080FFFAFF000000
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save] [Cancel] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=50 (off) Accelerator sensitivity=50 (off)
 press Calibrate
   calibration Steering 0 32832 65535
   calibration Accelerator 13 133 252
   calibration Brake 36 142 247
-  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] [Revert (off)]
+  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=50 Accelerator sensitivity=50
+slide Brake sensitivity 80
+  calibration Brake 36 192 247
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
+press Clutch sensitivity
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
+drag Clutch sensitivity
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=30 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
+drag Clutch sensitivity
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=20 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
+let go of Clutch sensitivity
+  calibration Clutch 0 66 255
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=20 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
+Calibration back, then Brake sensitivity 70
+  calibration Steering 0 32768 65535
+  calibration Accelerator 0 128 255
+  calibration Brake 0 128 255
+  calibration Clutch 0 128 255
+  calibration Brake 0 168 255
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=70 Accelerator sensitivity=50
+slide Brake sensitivity 80
+  calibration Brake 0 189 255
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
 press Calibrate
-  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] [Revert (off)]
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=80 (off) Accelerator sensitivity=50 (off)
+report 080000000080FF05FF000000
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=80 (off) Accelerator sensitivity=50 (off)
+report 080000000080FFFFFF000000
+  = status "Sensitivity saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=80 (off) Accelerator sensitivity=50 (off)
+press Calibrate
+  calibration Brake 8 189 252
+  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
+press Calibrate
+  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Save (off)] [Cancel] Clutch sensitivity=50 (off) [Revert (off)] Brake sensitivity=80 (off) Accelerator sensitivity=50 (off)
 press Calibration back
-  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] [Revert (off)]
+  = status "Calibration saved in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=80 Accelerator sensitivity=50
 press Calibration back
   calibration Steering 0 32768 65535
   calibration Accelerator 0 128 255
   calibration Brake 0 128 255
   calibration Clutch 0 128 255
-  = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset (off)] [Revert (off)]
+  = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset (off)] Clutch sensitivity=50 [Revert (off)] Brake sensitivity=50 Accelerator sensitivity=50
 pick View Settings
-  = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+  = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=off Centering spring force=100 (off) [Test] [Revert (off)]

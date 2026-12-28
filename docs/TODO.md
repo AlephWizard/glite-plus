@@ -11,7 +11,7 @@ Only what's left: finished work goes to the CHANGELOG and to its device's doc. T
 - [audit-2026-12-23.md](audit-2026-12-23.md): what a review of the whole project found: bugs, simplifications, devices, docs and the site, in the order to do them.
 - [readability-plan.md](readability-plan.md): the code's readability.
 - [research/app-review.md](research/app-review.md): what the facts from G HUB, Options+ and LGS say to fix and add, by device group, and in which order. The calls are in [research/ghub-calls.md](research/ghub-calls.md).
-- [research/g29.md](research/g29.md): the G29 works (@jmapagchema). Left: the dial's clicks in the picture and as bound keys (a click may be too short for a game), the shifter, the switch to PC mode, and which games follow the calibration.
+- [research/g29.md](research/g29.md): the G29 works (@jmapagchema). Left: how long the wheel turns by itself when plugged in (the spring waits 5 s, a guess), whether it has a spring of its own then (Linux and SDL send off at the start, G-Lite nothing), the dial's clicks in the picture and as bound keys (a click may be too short for a game), the shifter, the switch to PC mode, which games follow the calibration, and whether the pedals' sensitivity bends them (`joy.cpl`: half pressed no longer reads half).
 - [research/rs50.md](research/rs50.md): the RS50 and G PRO wheel, and the other wheels, pedals and shifters. Listed with a report, untested. Next: a report from a real one, then the RS50's settings in the order of section 7. The G27, G25, Driving Force GT and G923 PlayStation share most of the G29's commands ([research/wheels-and-other.md](research/wheels-and-other.md)).
 - [webcams-plan.md](webcams-plan.md): the C920 and other webcams, out of scope for now.
 

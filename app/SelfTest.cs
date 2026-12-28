@@ -150,9 +150,20 @@ static class SelfTest
             && calibration.Result(3) == null && brakeRange.Pressed(33) == 1 && brakeRange.Pressed(250) == 0
             && calibration.Result(0).Turned(0x8100) == 0 && calibration.Result(0).Turned(0) == -1,
             "a calibration takes each pedal's own ends and the wheel's center, and leaves a pedal that wasn't pressed");
-        Check(new WheelSettings(540, 20).ToText() == "540,20" && WheelSettings.FromText("540,20").Range == 540
-            && WheelSettings.FromText("2000,300").Range == 900 && WheelSettings.FromText("2000,300").Spring == 100
-            && !WheelSettings.FromText("").Any && new WheelSettings(0, -1).ToText() == "", "the wheel's settings as text, within its limits");
+        var sooner = AxisRange.Pedal(3, 252, 80);
+        Check(AxisRange.Pedal(3, 252).Center == 128 && AxisRange.Pedal(0, 255).Center == 128 && sooner.Center == 187
+            && Enumerable.Range(0, 21).All(step => AxisRange.Pedal(3, 252, step * 5).Sensitivity == step * 5
+                && AxisRange.Pedal(40, 104, step * 5).Sensitivity == step * 5)
+            && sooner.Pressed(187) == 0.5 && sooner.Pressed(252) == 0 && sooner.Pressed(3) == 1
+            && new AxisRange(3, 252, 252).Sensitivity == AxisRange.Linear && new AxisRange(0, 0, 0).Sensitivity == AxisRange.Linear
+            && AxisRange.Pedal(3, 252, 100).Center < 252 && AxisRange.Pedal(3, 252, 0).Center > 3,
+            "a pedal's sensitivity is where the middle of its calibration is, and is read back from it");
+        Check(new WheelSettings(540, 20, true).ToText() == "540,20,on" && WheelSettings.FromText("540,20,on").SpringOn
+            && WheelSettings.FromText("2000,300,on").Range == 900 && WheelSettings.FromText("2000,300,on").Force == 100
+            && !WheelSettings.FromText("").Any && new WheelSettings(0, -1, false).ToText() == "", "the wheel's settings as text, within its limits");
+        Check(!WheelSettings.FromText("540,20").SpringOn && WheelSettings.FromText("540,20").Force == 20
+            && WheelSettings.FromText("540,0").Force == WheelSettings.DefaultForce && WheelSettings.FromText("540,-1").ToText() == "540,-1",
+            "the wheel's settings from before the spring's switch: the spring off, its force kept");
     }
 
     static void CheckRacingGear(Func<string, int, FoundDevice> found)

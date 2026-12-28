@@ -382,6 +382,8 @@ class FakeWheel : Hidpp
 
     public readonly WindowsCalibration Calibration = new MemoryCalibration();
     public readonly List<byte[]> Written = new List<byte[]>();
+    // The next command fails, as when the connection drops.
+    public bool FailsNext;
 
     public FakeWheel() : base(false) { }
 
@@ -390,6 +392,7 @@ class FakeWheel : Hidpp
     protected override void WriteOutput(byte[] report)
     {
         Latency.Pause();
+        if (FailsNext) { FailsNext = false; throw new System.IO.IOException("The wheel stopped answering"); }
         Written.Add(report);
     }
 
