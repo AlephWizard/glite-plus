@@ -614,6 +614,12 @@ class MousePage : DevicePage
     {
         if (state != null && state.ReadOnly) return;
         var settings = MouseSettings.FromText(text);
+        // A mouse G-Lite doesn't save to keeps its bindings: the preset's could never get there.
+        if (state != null && !state.Writable)
+        {
+            settings.Buttons = settings.ShiftButtons = null;
+            settings.MacroSteps = settings.ShiftMacroSteps = null;
+        }
         var saved = stored != null && stored.Buttons != null ? stored.Buttons : current.Buttons;
         if (current.Buttons == null) settings.Buttons = null;
         else if (settings.Buttons == null) settings.Buttons = Bindings.Copy(saved);
@@ -662,6 +668,7 @@ class MousePage : DevicePage
         {
             // A preset from before stages were kept: its DPI on the stage that has it, or on the picked one.
             settings.Dpi = snap(settings.Dpi);
+            if (state != null && state.RefusesLiveDpi && Array.IndexOf(state.Stages, settings.Dpi) < 0) settings.Dpi = current.Dpi;
             settings.Stage = state != null && Array.IndexOf(state.Stages, settings.Dpi) >= 0
                 ? Array.IndexOf(state.Stages, settings.Dpi)
                 : current.Stage;
@@ -766,7 +773,7 @@ class MousePage : DevicePage
         if (stages.Editing && (!editsStage || stages.Index != stage)) stages.EndEdit(false);
         layout.ShowRow(sensitivity, stageRow, !ready || hasStages);
         layout.ShowRow(sensitivity, stageSliderRow, stages.Editing);
-        layout.ShowRow(sensitivity, dpiRow, ready && !editsStage);
+        layout.ShowRow(sensitivity, dpiRow, ready && !editsStage && !(hasStages && state.RefusesLiveDpi));
         layout.ShowRow(sensitivity, shiftDpiRow, ready && state.ShiftDpi >= 0 && current.ShiftDpi >= 0);
         layout.ShowRow(sensitivity, rateRow, !ready || state.Rates.Length > 0);
         layout.ShowRow(sensitivity, snappingRow, ready && state.AngleSnapping != null);
@@ -875,7 +882,7 @@ class MousePage : DevicePage
         stages.ShowEdit(current.Dpi.ToString());
         foreach (var slider in new[] { dpi, stageSlider })
         {
-            slider.Enabled = live && state.Dpis.Length > 0;
+            slider.Enabled = live && state.Dpis.Length > 0 && !state.RefusesLiveDpi;
             slider.Max = Math.Max(1, ready ? state.Dpis.Length - 1 : 1);
             slider.Value = ready && state.Dpis.Length > 0 ? Nearest(state.Dpis, current.Dpi) : 0;
             slider.Invalidate();
@@ -983,7 +990,7 @@ class MousePage : DevicePage
     void WatchDpi(Slider slider)
     {
         slider.Step = 1;
-        // DPI always applies: off only on a read-only mouse, which shows its value.
+        // DPI always applies: off only on a read-only mouse or one that refuses it (State.RefusesLiveDpi), which shows its value.
         slider.ZeroWhenOff = false;
         // Sent when the slider is let go, not while it's dragged: the pointer's speed would change under the hand moving it. Only the
         // value beside it follows the drag; the rest of the screen, which made the drag stutter when redrawn on each move, then.

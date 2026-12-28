@@ -61,7 +61,7 @@ static class MouseProtocol
         public int Dpi, Stage = -1, Rate;
         // The profile's sleep and power-off timeouts (TimeoutsAt, WideTimeoutsAt); -1 when the mouse isn't taken to use them (ReadTimeouts).
         public int Sleep = -1, PowerOff = -1;
-        // The stage a DPI shift button switches to while held, formats 1 to 8 (ShiftStageAt, WideShiftStageAt); -1 otherwise.
+        // The stage a DPI shift button switches to while held, formats 1 to 8 and 10 (ShiftStageAt, WideShiftStageAt); -1 otherwise.
         public int ShiftStage = -1;
         // Every slot of the G-Shift layer, the ones past the buttons too (LayerSlots; the G600's 20 buttons), as read; null without one.
         public byte[][] ShiftButtons;
@@ -163,6 +163,10 @@ static class MouseProtocol
         // The G502 X family after a firmware update: format 1's stages, default and shift stage, buttons and G-Shift layer, with a Y DPI
         // table at 0x56 and the rates moved (docs/newer-mice.md). Read, not saved.
         public const int UpdatedG502X = 10;
+
+        // It refuses every DPI set live while it runs its profile, a stage's too (g502-hub #29, tried on a real one): only a stage
+        // can be picked.
+        public bool RefusesLiveDpi { get { return Onboard && Format == UpdatedG502X; } }
 
         // Format 2 (G502 HERO, G303, G502 Proteus Spectrum) has format 3's layout up to the LED blocks at 0xD0 and 0xDB:
         // libratbag, Solaar and cvuchener's hidpp agree (summed up in g502-hub's docs/protocol.md). Format 1 ends at 0xD0; 4 keeps

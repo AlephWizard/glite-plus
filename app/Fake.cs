@@ -1535,9 +1535,12 @@ class FakeMouse : Hidpp
         for (int sector = first; sector <= 0x0F; sector++) mouse.Sectors[sector] = Enumerable.Repeat((byte)0xFF, 255).ToArray();
     }
 
+    // Profile format 10 (G502XUpdated): format 1's stages, and no DPI set live, a stage's neither.
+    bool Updated { get { return Info.StartsWith("010A", StringComparison.OrdinalIgnoreCase); } }
+
     int[] Stages
     {
-        get { return Wide && !Info.StartsWith("010A", StringComparison.OrdinalIgnoreCase) ? MouseProtocol.WideStages(Sectors[current], new[] { 100, 32000 }) : MouseProtocol.StagesOf(Sectors[current]); }
+        get { return Wide && !Updated ? MouseProtocol.WideStages(Sectors[current], new[] { 100, 32000 }) : MouseProtocol.StagesOf(Sectors[current]); }
     }
 
     // The DPI button under the wheel: the next stage, as the mouse does on its own before it sends 0x8100 event fn 1.
@@ -1578,7 +1581,7 @@ class FakeMouse : Hidpp
                 }
                 if (fn == 6)
                 {
-                    if (Array.IndexOf(Stages, readUInt16(1)) < 0) throw new HidppError(5, "HID++ error 0x05");
+                    if (Updated || Array.IndexOf(Stages, readUInt16(1)) < 0) throw new HidppError(5, "HID++ error 0x05");
                     Dpi = readUInt16(1);
                     Stage = Array.IndexOf(Stages, Dpi);
                 }
