@@ -2024,6 +2024,32 @@ static class Traces
         }
     }
 
+    // A G502 X LIGHTSPEED on profile format 10, read only: a stage picked, no DPI slider, and presets from its older firmware, which
+    // bring only a DPI that is a stage and never bindings.
+    static string G502XUpdated()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g502xupdated", Name = "G502 X LIGHTSPEED", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x409F,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 }
+        };
+        var device = FakeMouse.G502XUpdated();
+        var buttons = string.Concat(Enumerable.Repeat("80010001", 11));
+        using (var script = Begin(() =>
+        {
+            Settings.Set("profile." + found.SettingsKey + ".Stage", "800,0,FFFFFF,0,100,1000," + buttons);
+            Settings.Set("profile." + found.SettingsKey + ".Other", "1000,0,FFFFFF,0,100,1000," + buttons);
+            return DeviceTable.For(found).Make(found, device);
+        }))
+        {
+            script.Pick("DPI stage", "3200");
+            script.Pick("G-Lite preset", "Stage");
+            script.Pick("G-Lite preset", "Other");
+            script.Pick("View", "Bindings");
+            return script.Text + "on the mouse: " + device.Dpi + " DPI, stage " + device.Stage + "\n";
+        }
+    }
+
     // A G305 X SUPERLIGHT (format 7, lights on 0x8071): opened on G HUB's Static, a DPI save leaves the records as they were, a light
     // set is saved in the profile's records with its power-save copy, and control goes back to the profile; P2's factory light (0x18)
     // stays through a DPI save; over Bluetooth no rate is offered or saved.
@@ -3587,6 +3613,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g705", G705);
         yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
+        yield return new KeyValuePair<string, Func<string>>("g502xupdated", G502XUpdated);
         yield return new KeyValuePair<string, Func<string>>("g305x", G305X);
         yield return new KeyValuePair<string, Func<string>>("g903", G903Hero);
         yield return new KeyValuePair<string, Func<string>>("g903original", G903);

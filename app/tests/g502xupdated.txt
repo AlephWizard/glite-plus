@@ -1,0 +1,40 @@
+open
+  2202 fn2
+  2202 fn2  00 00 01
+  2202 fn2  00 00 02
+  2202 fn2  00 00 03
+  2202 fn5
+  8061 fn1
+  8061 fn2  01
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  01 01
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 20
+  8100 fn5  01 01 00 30
+  8100 fn5  01 01 00 40
+  8100 fn5  01 01 00 50
+  8100 fn5  01 01 00 60
+  8100 fn5  01 01 00 70
+  8100 fn5  01 01 00 80
+  8100 fn5  01 01 00 90
+  8100 fn5  01 01 00 A0
+  8100 fn5  01 01 00 B0
+  8100 fn5  01 01 00 C0
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k (off) [Revert (off)]
+pick DPI stage 3200
+  8100 fnC  04
+  = status "Applied to the mouse, not saved on it" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 (marked 800) Report rate=1k (off) [Revert]
+pick G-Lite preset Stage
+  8100 fnC
+  = status "Applied to the mouse, not saved on it" [Report] [Backups] G-Lite preset=Stage [Update (off)] […] View=Settings DPI stage=800 (marked 800) Report rate=1k (off) [Revert (off)]
+pick G-Lite preset Other
+  = status "Applied to the mouse, not saved on it" [Report] [Backups] G-Lite preset=Other [Update (off)] […] View=Settings DPI stage=800 (marked 800) Report rate=1k (off) [Revert (off)]
+pick View Bindings
+  = status "Applied to the mouse, not saved on it" [Report] [Backups] G-Lite preset=Other [Update (off)] […] View=Bindings G-Shift layer=off Left button=Left click (off) (no Macros) Right button=Right click (off) (no Macros) Wheel click=Middle click (off) (no Macros) Thumb, front (G5)=Forward (off) (no Macros) Thumb, back (G4)=Back (off) (no Macros) Sniper (G6)=DPI Shift (off) (no Macros) Wheel tilt left=Scroll left (off) (no Macros) Wheel tilt right=Scroll right (off) (no Macros) [Revert (off)] G9=Cycle profile (off) (no Macros) G8=DPI up (off) (no Macros) G7=DPI down (off) (no Macros)
+on the mouse: 800 DPI, stage 0

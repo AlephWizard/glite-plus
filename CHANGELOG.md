@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- G502 X, G502 X LIGHTSPEED and G502 X PLUS on their newer firmware (profile format 10): the DPI stages and bindings are shown, not saved yet (untested).
+
 ### Fixed
 
 - G733: the lighting shows on headsets whose firmware doesn't say how many lights they have (USB id 0AFE), from [libratbag](https://github.com/libratbag/libratbag)'s fix (untested).

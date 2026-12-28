@@ -1912,11 +1912,28 @@ static class SelfTest
             && BitConverter.ToString(apartChanged, 0x09, 4) == "E8-03-D0-07"
             && !damaged.ProfileOk && !damaged.Savable
             && MouseProtocol.Read(formatSix).Buttons.Length == 5 && MouseProtocol.Read(formatSix).Savable
-            && MouseProtocol.Read(formatTen).Buttons == null && MouseProtocol.Read(formatTen).Stages.Length == 0
+            && MouseProtocol.Read(formatTen).Stages.Length == 0
             && !MouseProtocol.Read(formatTen).Writable
             && MouseProtocol.Read(manyButtons).Buttons.Length == 12,
             "a format 7 stage is left alone unless its DPI changes, a Y apart from X keeps its ratio, a bad CRC isn't saved; format 6 "
-                + "reads its buttons, format 10 shows no buttons or stages, and at most 12 buttons are read from 0x30");
+                + "reads its buttons, format 10 shows no stages past the mouse's DPI, and at most 12 buttons are read from 0x30");
+        var updatedG502X = MouseProtocol.Read(FakeMouse.G502XUpdated());
+        Check(updatedG502X.Stages.SequenceEqual(new[] { 800, 1200, 1600, 2400, 3200 }) && updatedG502X.Stage == 2 && updatedG502X.ShiftStage == 0
+            && updatedG502X.Rate == 1000 && updatedG502X.Dpis.First() == 100 && updatedG502X.Dpis.Last() == 44000
+            && updatedG502X.Buttons.Length == 11 && updatedG502X.Buttons[3].SequenceEqual(FakeHidpp.Hex("80010008"))
+            && updatedG502X.Buttons[10].SequenceEqual(FakeHidpp.Hex("90040000")) && updatedG502X.ShiftButtons.Length == 16
+            && !updatedG502X.Writable && !updatedG502X.SavesMacros,
+            "a G502 X on profile format 10 shows its stages, DPI shift and buttons from format 1's offsets, and can't be saved to");
+        var updatedUser = FakeMouse.G502XUpdated();
+        updatedUser.Sectors[0x0001] = (byte[])updatedUser.Sectors[0x0102].Clone();
+        MouseProtocol.WriteChecksum(updatedUser.Sectors[0x0001]);
+        updatedUser.Call(updatedUser.FeatureIndex(0x8100), 3, 0, 1);
+        var updatedUserRead = MouseProtocol.Read(updatedUser);
+        updatedUser.Sectors[0x0001][0x20] ^= 0xFF;
+        var updatedDamaged = MouseProtocol.Read(updatedUser);
+        Check(updatedUserRead.ShiftButtons[2].SequenceEqual(FakeHidpp.Hex("80020117")) && !updatedUserRead.Writable
+            && updatedDamaged.Buttons == null && updatedDamaged.Stages.Length == 0,
+            "its user profile's G-Shift layer is read at 0x60, and nothing from one with a bad CRC");
         var g305x = FakeMouse.G305XSuperlight();
         var g305xRead = MouseProtocol.Read(g305x);
         var g305xProfile = (byte[])g305x.Sectors[0x0001].Clone();
