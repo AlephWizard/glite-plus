@@ -1811,6 +1811,32 @@ static class SelfTest
             && wideWiredProfile[0] == 3 && wideWiredProfile[1] == 2 && wideWiredProfile[2] == 1
             && MouseProtocol.DescribeWide(wideProfile) == "1800 DPI",
             "a format 7 save changes the stage (X and Y), the default stage, the rate of the link in use and the buttons, nothing else");
+        var proX2Read = MouseProtocol.Read(FakeMouse.ProX2());
+        var heightsSaved = MouseProtocol.BuildWide(proX2Profile, new MouseSettings { Dpi = 800, Stage = 1, LiftOff = 3, BunnyHop = 20 }, false);
+        var heightsOff = MouseProtocol.BuildWide(heightsSaved, new MouseSettings { Dpi = 800, Stage = 1, BunnyHop = 0 }, false);
+        var heightPlaces = new[] { 0x08, 0x0D, 0x12, 0x17, 0x25 };
+        var mixedHeights = FakeMouse.Superstrike();
+        mixedHeights.Sectors[1][0x08] = 1;
+        mixedHeights.Sectors[1][0x25] = 0;
+        MouseProtocol.WriteChecksum(mixedHeights.Sectors[1]);
+        var mixedRead = MouseProtocol.Read(mixedHeights);
+        var mixedKept = MouseProtocol.BuildWide(mixedHeights.Sectors[1],
+            new MouseSettings { Dpi = 800, Stage = 1, LiftOff = mixedRead.LiftOff, BunnyHop = mixedRead.BunnyHop }, false);
+        var mixedSaved = MouseProtocol.BuildWide(mixedHeights.Sectors[1], new MouseSettings { Dpi = 800, Stage = 1, BunnyHop = 100 }, false);
+        Check(mixedRead.LiftOff == 0 && mixedRead.BunnyHop == 0 && mixedKept.SequenceEqual(mixedHeights.Sectors[1]) && mixedSaved[0x25] == 100
+            && mixedSaved.Skip(0x26).Take(6).SequenceEqual(mixedHeights.Sectors[1].Skip(0x26).Take(6)),
+            "stages with different lift-offs, and bunny hopping off as 00, stay as they are; on format 8 it leaves the clicks at 0x26");
+        var formatSixHeights = FakeMouse.ProX2();
+        formatSixHeights.Info = "0106010501051000ff0a04";
+        var g305xHeights = MouseProtocol.Read(FakeMouse.G305XSuperlight());
+        Check(proX2Read.LiftOffs.SequenceEqual(new[] { 1, 2, 3 }) && proX2Read.LiftOff == 2 && proX2Read.BunnyHop == 0
+            && MouseProtocol.Valid(heightsSaved) && heightPlaces.Select(at => (int)heightsSaved[at]).SequenceEqual(new[] { 3, 3, 3, 3, 20 })
+            && Enumerable.Range(0, 0xFD).All(at => heightPlaces.Contains(at) || heightsSaved[at] == proX2Profile[at])
+            && heightsOff[0x25] == 0xFF && heightsOff[0x08] == 3
+            && MouseProtocol.Read(formatSixHeights).BunnyHop == -1 && MouseProtocol.Read(formatSixHeights).LiftOffs.Length == 3
+            && g305xHeights.LiftOffs.Length == 0 && g305xHeights.LiftOff == 0 && g305xHeights.BunnyHop == 0,
+            "a format 7 save writes lift-off in every stage and bunny hopping at 0x25, nothing else; format 6 has no bunny hopping, a "
+                + "G305 X SUPERLIGHT no lift-off");
         var apart = (byte[])proX2Profile.Clone();
         apart[0x0B] = 0x40; apart[0x0C] = 0x06;
         MouseProtocol.WriteChecksum(apart);
@@ -2902,6 +2928,13 @@ static class SelfTest
             "HeadsetPage");
         Check(headsetReport.Contains("sidetone=1E") && headsetReport.Contains("auto-off=1E") && headsetReport.Contains("%, 3926 mV"),
             "the headset report reads sidetone, auto-off and the battery");
+        Func<string, FoundDevice> headsetById = id => new FoundDevice { Path = @"\\?\hid#vid_046d&pid_" + id, Features = new[] { 0x8300, 0x1F20 } };
+        Check(new[] { "0a66", "0ac4", "0a5b", "0a87", "0ab5" }.All(id => headsetById(id).HasAutoOff) && !headsetById("0a89").HasAutoOff
+            && HeadsetProtocol.Read(new FakeHeadset(), headsetById("0a87"), true).HasOff
+            && !HeadsetProtocol.Read(new FakeHeadset { NoAutoOff = true }, headsetById("0a87"), true).HasOff
+            && !HeadsetProtocol.Read(new FakeHeadset { SilentAutoOff = true }, headsetById("0a87"), true).HasOff,
+            "the G533, G535, G933 and G935 offer auto-off, only when the headset answers its read");
+        Check(!Report.IsRead(0x80E0, 2, new byte[] { 10 }), "the report never sets bunny hopping");
         Check(!Report.IsRead(0x1300, 7, new byte[] { 1, 2 }) && !Report.IsRead(0x2230, 1, new byte[] { 0 })
             && !Report.IsRead(0x40A2, 1, new byte[] { 0 }), "the report never sets the DPI lights, angle snapping or F1–F12");
         Check(!Report.Reads[0x8100].Intersect(new[] { 1, 3, 6, 7, 8, 0xC }).Any()

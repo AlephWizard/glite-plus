@@ -136,11 +136,11 @@ class MousePage : DevicePage
     // The power-on settings the mouse has, as read (StartupEffect), a setting null when the mouse wouldn't say; null before. Kept on
     // the mouse, apart from Save to mouse.
     Dictionary<int, bool?> powerOn;
-    readonly SegmentedPicker viewPick, dpiLights;
+    readonly SegmentedPicker viewPick, dpiLights, liftOffs;
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
     readonly RoundedBox sensitivity, clicks, lighting, power, buttonsBox;
-    readonly int stageRow, stageSliderRow, dpiRow, shiftDpiRow, rateRow, snappingRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, dpiLightsRow, startupRow, demoRow, shutdownRow, rampDownRow;
+    readonly int stageRow, stageSliderRow, dpiRow, shiftDpiRow, rateRow, snappingRow, liftOffRow, bunnyHopRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, dpiLightsRow, startupRow, demoRow, shutdownRow, rampDownRow;
     readonly RowText stageText, shiftDpiText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
     // The SUPERSTRIKE's left and right click (State.AnalogButtons): which the rows set, 0 both, 1 left, 2 right, and a row per setting.
     int clickTarget;
@@ -171,7 +171,9 @@ class MousePage : DevicePage
     readonly SegmentedPicker stages, rates, profilePicker, ledPicker;
     // Each LED: the LED the colour row edits, by its place in the state's Leds.
     int pickedLed;
-    readonly Dropdown effects, sleeps, powerOffs;
+    readonly Dropdown effects, sleeps, powerOffs, bunnyHops;
+    // Units of 10 ms, 0 off: G HUB's and OMM's 100 to 1000 ms, and the profile's own when it's another.
+    int[] bunnyHopChoices = new int[0];
     // What the sleep and turn-off lists offer now, in seconds: the times below and any other the profile holds.
     int[] sleepChoices = new int[0], powerOffChoices = new int[0];
     static readonly int[] SleepTimes = { MouseProtocol.DefaultTimeout, 30, 60, 120, 300, 600, 900, 1800 },
@@ -284,6 +286,20 @@ class MousePage : DevicePage
         Rows.Row(sensitivity, snappingRow, "Angle snapping", "Straightens the pointer's path");
         snapping = Rows.Toggle(sensitivity, snappingRow, "Angle snapping");
         snapping.Changed += () => { current.AngleSnapping = snapping.Checked; Changed(true); };
+        liftOffRow = layout.Row(sensitivity);
+        Rows.Row(sensitivity, liftOffRow, "Lift-off distance", "Must be saved to take effect");
+        liftOffs = Rows.Picker(sensitivity, liftOffRow, "Lift-off distance", new[] { "–" }, PickerWidth);
+        liftOffs.Picked += index =>
+        {
+            // An arrow key's pick comes late (SegmentedPicker): a refresh meanwhile can leave none picked.
+            if (index < 0 || index >= state.LiftOffs.Length) return;
+            current.LiftOff = state.LiftOffs[index];
+            Changed(true);
+        };
+        bunnyHopRow = layout.Row(sensitivity);
+        Rows.Row(sensitivity, bunnyHopRow, "Bunny hopping", "Must be saved to take effect");
+        bunnyHops = Rows.Dropdown(sensitivity, bunnyHopRow, "Bunny hopping");
+        bunnyHops.Picked += index => { current.BunnyHop = bunnyHopChoices[index]; Changed(true); };
         invertRow = layout.Row(sensitivity);
         Rows.Row(sensitivity, invertRow, "Invert scrolling", "");
         invert = Rows.Toggle(sensitivity, invertRow, "Invert scrolling");
@@ -659,6 +675,8 @@ class MousePage : DevicePage
         // A preset from another mouse or link (0 from before presets had one): the rate stays where this one doesn't offer it.
         if (state != null && !state.Rates.Contains(settings.Rate)) settings.Rate = current.Rate;
         settings.AngleSnapping = current.AngleSnapping;
+        settings.LiftOff = current.LiftOff;
+        settings.BunnyHop = current.BunnyHop;
         settings.Sleep = current.Sleep;
         settings.PowerOff = current.PowerOff;
         // A preset's DPI shift on a mouse that has one where it can go and be saved; else the one shown stays.
@@ -683,12 +701,13 @@ class MousePage : DevicePage
         ClearStatus();
     }
 
-    // A preset holds the G-Shift layer only while a button is G-Shift, and never angle snapping.
+    // A preset holds the G-Shift layer only while a button is G-Shift, and never angle snapping, lift-off or bunny hopping.
     protected override bool UnsavedBesidesPreset
     {
         get
         {
             return stored != null && (current.AngleSnapping != stored.AngleSnapping
+                || current.LiftOff != stored.LiftOff || current.BunnyHop != stored.BunnyHop
                 || !Bindings.HasGShift(current.Buttons) && !Bindings.Same(current.ShiftButtons, stored.ShiftButtons));
         }
     }
@@ -697,6 +716,8 @@ class MousePage : DevicePage
     {
         if (!Bindings.HasGShift(current.Buttons)) current.ShiftButtons = Bindings.Copy(stored.ShiftButtons);
         buttonEdits++;
+        current.LiftOff = stored.LiftOff;
+        current.BunnyHop = stored.BunnyHop;
         if (current.AngleSnapping != stored.AngleSnapping)
         {
             current.AngleSnapping = stored.AngleSnapping;
@@ -725,7 +746,8 @@ class MousePage : DevicePage
         bool color = known && effect.Color, hasSpeed = known && effect.Speed,
             hasBrightness = known && light.Effect != 0x00 && !MouseProtocol.IsFactoryEffect(light.Effect) && !state.SaveOnly;
         bool hasStages = ready && state.Stages.Length > 0;
-        // Before the mouse is read every row it may have shows, but Angle snapping, Invert scrolling and DPI lights, which few have.
+        // Before the mouse is read every row it may have shows, but Angle snapping, Lift-off distance, Bunny hopping, Invert scrolling and DPI
+        // lights, which few have.
         bool unsupported = ready && !lit && found.Has(0x8071), lightRows = !ready || lit;
         int stage = !hasStages ? -1
             : !state.Writable ? Array.IndexOf(state.Stages, current.Dpi)
@@ -739,6 +761,24 @@ class MousePage : DevicePage
         layout.ShowRow(sensitivity, shiftDpiRow, ready && state.ShiftDpi >= 0 && current.ShiftDpi >= 0);
         layout.ShowRow(sensitivity, rateRow, !ready || state.Rates.Length > 0);
         layout.ShowRow(sensitivity, snappingRow, ready && state.AngleSnapping != null);
+        bool hasLiftOff = ready && state.Savable && state.LiftOffs.Length > 0, hasBunnyHop = ready && state.Savable && state.BunnyHop >= 0;
+        layout.ShowRow(sensitivity, liftOffRow, hasLiftOff);
+        if (hasLiftOff)
+        {
+            liftOffs.Items = state.LiftOffs.Select(height => height == 1 ? "Low" : height == 2 ? "Medium" : "High").ToArray();
+            liftOffs.Index = Array.IndexOf(state.LiftOffs, current.LiftOff);
+            liftOffs.Invalidate();
+        }
+        layout.ShowRow(sensitivity, bunnyHopRow, hasBunnyHop);
+        if (hasBunnyHop)
+        {
+            bunnyHopChoices = Enumerable.Range(0, 11).Select(step => step * 10).Concat(new[] { state.BunnyHop }).Distinct()
+                .OrderBy(units => units).ToArray();
+            bunnyHops.Items.Clear();
+            bunnyHops.Items.AddRange(bunnyHopChoices.Select(units => units == 0 ? "Off" : units * 10 + " ms"));
+            bunnyHops.Index = Array.IndexOf(bunnyHopChoices, current.BunnyHop);
+            bunnyHops.Invalidate();
+        }
         layout.ShowRow(sensitivity, invertRow, ready && state.CanInvert);
         bool hasClicks = ready && state.AnalogButtons != null && current.AnalogButtons != null;
         layout.ShowSection(clicks, hasClicks);
@@ -1119,6 +1159,8 @@ class MousePage : DevicePage
         if (dpiWaits) waiting.Add("DPI");
         if (shift) waiting.Add("DPI Shift");
         if (lightingWaits) waiting.Add("lighting");
+        if (stored != null && current.LiftOff != stored.LiftOff) waiting.Add("lift-off distance");
+        if (stored != null && current.BunnyHop != stored.BunnyHop) waiting.Add("bunny hopping");
         if (timing) waiting.Add("sleep timing");
         if (buttons) waiting.Add("buttons");
         if (rate) waiting.Add("report rate");
@@ -1199,6 +1241,8 @@ class MousePage : DevicePage
             want.StageDpis = want.StageDpis
                 .Select((shown, index) => index < deviceState.Stages.Length && shown == deviceState.Stages[index] ? 0 : shown)
                 .ToArray();
+        if (want.LiftOff == stored.LiftOff) want.LiftOff = 0;
+        if (want.BunnyHop == stored.BunnyHop) want.BunnyHop = -1;
         debounce.Stop();
         saving = true;
         savedSequence = sequence;
@@ -2058,6 +2102,7 @@ class MousePage : DevicePage
                     ? stored.StageDpis == null
                     : stored.StageDpis != null && current.StageDpis.SequenceEqual(stored.StageDpis))
                 && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff
+                && current.LiftOff == stored.LiftOff && current.BunnyHop == stored.BunnyHop
                 && current.ShiftStage == stored.ShiftStage && current.ShiftDpi == stored.ShiftDpi && Bindings.Same(current.AllButtons, stored.AllButtons)
                 && Bindings.Same(current.AnalogButtons, stored.AnalogButtons) && current.AngleSnapping == stored.AngleSnapping;
         }
@@ -2144,7 +2189,7 @@ class MousePage : DevicePage
             stored = new MouseSettings
             {
                 Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start, Sleep = read.Sleep, PowerOff = read.PowerOff,
-                ShiftStage = read.ShiftStage, ShiftDpi = read.ShiftDpi,
+                ShiftStage = read.ShiftStage, ShiftDpi = read.ShiftDpi, LiftOff = read.LiftOff, BunnyHop = read.BunnyHop,
                 StageDpis = read.Stages.Length > 0 ? (int[])read.Stages.Clone() : null,
                 Buttons = Bindings.Copy(read.Buttons), ShiftButtons = Bindings.Copy(read.ShiftButtons),
                 ShiftWheelAt = read.ShiftButtons != null && Bindings.WheelAt(found) == read.ButtonCount && read.ShiftButtons.Length >= read.ButtonCount + 2
@@ -2184,6 +2229,8 @@ class MousePage : DevicePage
                 current.StageDpis = read.Stages.Length > 0 ? (int[])read.Stages.Clone() : null;
                 current.Sleep = read.Sleep;
                 current.PowerOff = read.PowerOff;
+                current.LiftOff = read.LiftOff;
+                current.BunnyHop = read.BunnyHop;
                 current.ShiftStage = read.ShiftStage;
                 current.ShiftDpi = read.ShiftDpi;
                 current.Buttons = Bindings.Copy(read.Buttons);

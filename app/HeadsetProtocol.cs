@@ -221,6 +221,8 @@ static class HeadsetProtocol
         try { state.Set.AutoOffMinutes = hidpp.Call(hidpp.FeatureIndex(0x1F20), 1)[0]; state.HasOff = true; }
         catch (NotSupportedException) { }
         catch (HidppError) { }
+        // An older headset may leave it unanswered; the rest is read.
+        catch (TimeoutException) { }
         return state;
     }
 

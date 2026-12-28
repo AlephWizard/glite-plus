@@ -26,7 +26,7 @@ Done on 2026-12-28, untried on real devices, except as said for the equalizer. T
 - **G602**: G7 to G9 as labelled, G10 DPI up, G11 DPI down. Done on 2026-12-28 ([g602.md](g602.md)), with its G4 to G11 in the profile's order.
 - **G305 X**: two-colour effects. G HUB's fields (two colours, period, intensity) match the layout in the TODO.
 - **G705, G502 X PLUS**: Wave over the whole mouse, drawn by G-Lite LED by LED.
-- **PRO X 2 generation**: lift-off (0x2202 fn 6) and bunny hopping (0x80E0). Calls known. The G305 X has no lift-off setting.
+- **PRO X 2 generation**: lift-off and bunny hopping. Done (2026-12-28), saved in the profile, untried ([newer-mice.md](../newer-mice.md)). The G305 X has no lift-off setting.
 - **Low battery lighting**: probably drawn by G HUB, not the mouse.
 
 ## Keyboards
@@ -41,8 +41,8 @@ Done on 2026-12-28, untried on real devices, except as said for the equalizer. T
 
 ## Headsets, speakers, microphones
 
-- **G535, G933, G935, then G533**: auto-off (0x1F20 fn 1 and 2). Show it only if fn 1 answers.
-- **G733**: its top and bottom lights apart (report zones 1 and 0).
+- **G535, G933, G935, then G533**: auto-off (0x1F20 fn 1 and 2), shown only if fn 1 answers. Done (2026-12-28), untried.
+- **G733**: its top and bottom lights apart (report zones 1 and 0). Done (2026-12-28), untried.
 - **G522, A20 X, G325, PRO X 3**: the A50's equalizer type, so one Centurion screen could cover them. Start with the G522, whose transport is documented.
 - **G560**: G HUB doesn't offer the audio visualizer effect either. Its bass is 0x8305.
 - **Yeti GX**: G HUB lists smooth Cycle and Wave, which `MicProtocol` doesn't encode.
@@ -56,6 +56,6 @@ Done on 2026-12-28, untried on real devices, except as said for the equalizer. T
 ## Order
 
 1. The fixes and button names. Done.
-2. Calls known, a device or report at hand: G733 zones, G515 RAPID per-key actuation.
-3. Auto-off on the G535, G933 and G935; lift-off and bunny hopping; G305 X two-colour.
+2. Calls known, a device or report at hand: G733 zones (done), G515 RAPID per-key actuation.
+3. Auto-off on the G535, G933 and G935 (done); lift-off and bunny hopping (done); G305 X two-colour.
 4. Reports to ask for: G713, G715, PRO X TKL, G522.

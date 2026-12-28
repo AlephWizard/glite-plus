@@ -57,6 +57,8 @@ static class Report
         { 0x8040, new[] { 0, 1 } },
         { 0x8060, new[] { 0, 1 } },
         { 0x8061, new[] { 0, 1, 2 } },
+        // Bunny hopping: fn 1 reads the time, fn 2 sets it (docs/research/ghub-calls.md).
+        { 0x80E0, new[] { 1 } },
         { 0x8070, new[] { 0, 1, 2, 4, 14 } },
         { 0x8071, new[] { 0 } },
         { 0x8081, new[] { 0 } },
@@ -112,7 +114,7 @@ static class Report
         { 0x4531, "layout for each computer" }, { 0x4600, "crown" },
         { 0x1C00, "key assignments" }, { 0x2100, "vertical scrolling" }, { 0x6501, "gestures" },
         { 0x8010, "G keys" }, { 0x8020, "M keys" }, { 0x8030, "MR key" }, { 0x8040, "brightness" }, { 0x8060, "report rate" },
-        { 0x8070, "LED effects" }, { 0x8071, "RGB effects" }, { 0x8080, "per-key lighting" }, { 0x8081, "per-key lighting" },
+        { 0x8070, "LED effects" }, { 0x8071, "RGB effects" }, { 0x8080, "per-key lighting" }, { 0x8081, "per-key lighting" }, { 0x80E0, "bunny hopping" },
         { 0x8100, "onboard profiles" }, { 0x8101, "onboard files" }, { 0x8110, "button spy" }, { 0x8300, "sidetone" },
         { 0x8310, "equalizer" }, { 0x8370, "microphone settings" },
     };
@@ -454,6 +456,7 @@ static class Report
                 reader.Show("temperature info", id, 7);
                 reader.Show("temperature", id, 8);
                 break;
+            case 0x80E0: reader.Show("time", id, 1); break;
             case 0x1F20: reader.Show("battery", id, 0); reader.Show("auto-off", id, 1); break;
             case 0x2121: reader.Show("wheel", id, 0); reader.Show("mode", id, 1); reader.Show("ratchet", id, 3); break;
             case 0x2110: reader.Show("smartshift", id, 0); break;

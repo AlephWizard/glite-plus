@@ -2496,10 +2496,17 @@ static class Traces
             Key = "trace|dex", Name = "PRO X 2 DEX", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40B8,
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 }
         };
-        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeMouse.Dex())))
+        var device = FakeMouse.Dex();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
+            script.Pick("Lift-off distance", "High");
+            script.Press("Revert changes");
+            script.Pick("Lift-off distance", "Low");
+            script.Pick("Bunny hopping", "200 ms");
+            script.Press("Save to mouse");
+            var saved = BitConverter.ToString(device.Sectors[1], 0, 0x30).Replace("-", "");
             script.Pick("View", "Bindings");
-            return script.Text;
+            return script.Text + "profile after the save: " + saved + "\n";
         }
     }
 
@@ -3340,7 +3347,51 @@ static class Traces
                 if (headset.Slots[1] != 2 || headset.Parameters[1][0] != 0x30 || headset.Parameters[1][1] != 0x80)
                     throw new InvalidOperationException("the strips run slot " + headset.Slots[1]);
             });
+            // Top is zone 1 (location FF 01), Bottom zone 0 (its red at 40%); read again apart, the rows go to Top.
+            script.Pick("Light", "Bottom");
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Pick("Light", "Top");
+            script.Drag("Brightness", 60, 80);
+            script.Do("check the lights are apart", () =>
+            {
+                if (headset.Slots[0] != 1 || headset.Parameters[0][0] != 0x66 || headset.Slots[1] != 2 || headset.Parameters[1][0] != 0x30)
+                    throw new InvalidOperationException("the zones run slots " + headset.Slots[0] + " and " + headset.Slots[1]);
+            });
+            script.Pick("Light", "Both");
+            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
+            // The preset's lights are the same again, so the rows are back on Both.
+            script.Press("Revert changes");
+            script.Pick("Effect", "Cycle");
             return script.Text;
+        }
+    }
+
+    // A G935 with a preset from before its auto-off was offered (-1): it matches and leaves the time read; then one that doesn't answer
+    // the auto-off read, whose other rows still show.
+    static string G935()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g935", Name = "G935 Gaming Headset", Kind = "headset",
+            Link = "LIGHTSPEED", Index = 0xFF, Path = @"\\?\hid#vid_046d&pid_0a87&mi_03&col01",
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x8300, 0x1F20 }
+        };
+        var text = "";
+        using (var script = Begin(() =>
+        {
+            Settings.Set("profile." + found.SettingsKey + ".Old", "50,-1,0 0 0 0 0 1 3 5 6 6");
+            Settings.Set("preset." + found.SettingsKey, "Old");
+            return DeviceTable.For(found).Make(found, new FakeHeadset());
+        }))
+        {
+            script.Pick("Turn off after", "60 min");
+            text = script.Text;
+        }
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeHeadset { SilentAutoOff = true })))
+        {
+            script.Slide("Sidetone", 40);
+            return text + script.Text;
         }
     }
 
@@ -3512,6 +3563,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g700", G700);
         yield return new KeyValuePair<string, Func<string>>("headset", Headset);
         yield return new KeyValuePair<string, Func<string>>("g733", G733);
+        yield return new KeyValuePair<string, Func<string>>("g935", G935);
         yield return new KeyValuePair<string, Func<string>>("a50x", A50X);
         yield return new KeyValuePair<string, Func<string>>("prox2", ProX2);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);

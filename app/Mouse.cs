@@ -66,6 +66,9 @@ class MouseSettings
     public int ShiftStage = -1, ShiftDpi = -1;
     // 0x2230 (MouseProtocol.State.AngleSnapping); null on a mouse without it. Not in presets.
     public bool? AngleSnapping;
+    // Formats 6 to 8, in the profile only, not in presets: the lift-off height every stage has (1 low, 2 medium, 3 high), 0 when they
+    // differ or it's not offered, which a save leaves; and bunny hopping in units of 10 ms, 0 off, -1 not offered.
+    public int LiftOff, BunnyHop = -1;
     public MouseLight Light;
     // Whether the light was set on the screen, even to the one shown: a second zone can have another, which only a pick replaces. Not in
     // presets.
@@ -94,7 +97,7 @@ class MouseSettings
         return new MouseSettings
         {
             Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff, ShiftStage = ShiftStage, ShiftDpi = ShiftDpi,
-            AngleSnapping = AngleSnapping,
+            AngleSnapping = AngleSnapping, LiftOff = LiftOff, BunnyHop = BunnyHop,
             StageDpis = StageDpis == null ? null : (int[])StageDpis.Clone(),
             Light = Light == null ? null : Light.Clone(), LightPicked = LightPicked,
             Buttons = Bindings.Copy(Buttons), ShiftButtons = Bindings.Copy(ShiftButtons), ShiftWheelAt = ShiftWheelAt,

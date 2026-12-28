@@ -104,6 +104,10 @@ static class MouseProtocol
         // 0x2230, live, and what the profile holds (AngleSnappingAt), which the mouse goes back to at power-on; null on a mouse
         // without it.
         public bool? AngleSnapping, SavedAngleSnapping;
+        // Formats 6 to 8: the lift-off heights the sensor takes (empty when it can't be set), the one every stage has and the bunny
+        // hopping time, as in MouseSettings.
+        public int[] LiftOffs = new int[0];
+        public int LiftOff, BunnyHop = -1;
         // A mouse whose lights are 0x8071 (the G203 LIGHTSYNC, the G502 X PLUS): each cluster's effect ids, by effect index; and
         // 0x8081's LED ids, which take a colour each (Each LED).
         public List<byte[]> Clusters = new List<byte[]>();
@@ -338,6 +342,8 @@ static class MouseProtocol
     // Format 8 (the SUPERSTRIKE): left and right click's analog settings at 0x26, 3 bytes each as 0x1B0C fn 2 reads them, which the
     // mouse loads at power-on (docs/superstrike.md).
     public const int AnalogButtonsAt = 0x26;
+    // Formats 7 and 8, on a mouse with 0x80E0: bunny hopping in units of 10 ms, 0 or FF off (OMM, lomm-web, GFlick).
+    public const int BunnyHopAt = 0x25;
     static readonly int[] WideRateValues = { 125, 250, 500, 1000, 2000, 4000, 8000 };
 
     public static ushort Crc(byte[] data, int length)
@@ -467,6 +473,36 @@ static class MouseProtocol
         state.Dpi = ReadUInt16BigEndian(hidpp.Call(feature, 5, 0), 1);
     }
 
+    // 0x2202 fn 1 byte 2 bit 1: lift-off can be set; fn 4 lists its heights, 1 to 3 (G HUB's calls, docs/research/ghub-calls.md). A
+    // G305 X SUPERLIGHT has neither. It's set in the profile's stages: fn 6 is refused while the mouse runs its profile.
+    static void ReadLiftOffAndBunnyHop(Hidpp hidpp, State state)
+    {
+        try
+        {
+            byte dpiFeature = hidpp.FeatureIndex(0x2202);
+            if ((hidpp.Call(dpiFeature, 1, 0)[2] & 0x02) != 0)
+                state.LiftOffs = hidpp.Call(dpiFeature, 4, 0).Select(height => (int)height).Where(height => height >= 1 && height <= 3)
+                    .Distinct().OrderBy(height => height).ToArray();
+            var heights = Enumerable.Range(0, state.Stages.Length)
+                .Select(stage => (int)state.Profile[WideStagesAt + WideStageLength * stage + 4]).Distinct().ToArray();
+            if (heights.Length == 1 && state.LiftOffs.Contains(heights[0])) state.LiftOff = heights[0];
+        }
+        catch (NotSupportedException) { }
+        catch (HidppError) { }
+        catch (TimeoutException) { }
+        if (state.Format < 7) return;
+        try
+        {
+            hidpp.FeatureIndex(0x80E0);
+            state.BunnyHop = BunnyHopOf(state.Profile);
+        }
+        catch (NotSupportedException) { }
+        catch (HidppError) { }
+        catch (TimeoutException) { }
+    }
+
+    static int BunnyHopOf(byte[] profile) { return profile[BunnyHopAt] == 0xFF ? 0 : profile[BunnyHopAt]; }
+
     public static string Describe(byte[] profile)
     {
         if (!Valid(profile)) return "damaged, can't be restored";
@@ -549,7 +585,7 @@ static class MouseProtocol
 
     public static int[] WideStagesOf(byte[] profile) { return WideStages(profile, new[] { 1, 0xFFFE }); }
 
-    // Formats 6 to 8: only the DPI stages, the default stage, the rate for the link in use, the buttons and, on a 0x8071 mouse
+    // Formats 6 to 8: only the DPI stages, their lift-off, bunny hopping, the default stage, the rate for the link in use, the buttons and, on a 0x8071 mouse
     // (SavesRgbLight), the light records change; the rest stays as read. The lighting flags at 0xFC go to 0 with the records, as
     // OMM writes them for an effect per cluster (3 is one effect across both clusters, docs/research/omm).
     public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired, List<byte[]> clusters = null, bool analogButtons = false,
@@ -573,6 +609,9 @@ static class MouseProtocol
             built[at + 2] = (byte)newY;
             built[at + 3] = (byte)(newY >> 8);
         }
+        if (want.LiftOff > 0)
+            for (int stage = 0; stage < stages.Length; stage++) built[WideStagesAt + WideStageLength * stage + 4] = (byte)want.LiftOff;
+        if (want.BunnyHop >= 0 && want.BunnyHop != BunnyHopOf(built)) built[BunnyHopAt] = (byte)(want.BunnyHop == 0 ? 0xFF : want.BunnyHop);
         built[WideDefaultStageAt] = (byte)i;
         if (want.ShiftStage >= 0 && want.ShiftStage < stages.Length) built[WideShiftStageAt] = (byte)want.ShiftStage;
         int rate = Array.IndexOf(WideRateValues, want.Rate);
@@ -1202,6 +1241,7 @@ static class MouseProtocol
                             if (info[2] == 1) state.Macros = global::Macros.Read(hidpp, ProfileButtons(state.Profile, state, true), state.SectorSize);
                             state.ShiftStage = ShiftStageOf(info, state.Profile[WideShiftStageAt], state.Stages.Length);
                             if (state.Format == 8) state.ProfileAnalogButtons = AnalogButtonsOf(state.Profile);
+                            ReadLiftOffAndBunnyHop(hidpp, state);
                             if (state.Clusters.Count > 0)
                                 state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
                         }

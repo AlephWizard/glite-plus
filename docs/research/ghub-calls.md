@@ -57,7 +57,7 @@ Event 0 sends the new state in its first byte. G HUB offers the swap on the G413
 | 3 | from version 4: a flag | `r0` bit 0: the flag exists, `r1` bit 0: its state |
 | 4 | from version 4: `01 <state>` set the flag | |
 
-G HUB's wrapper doesn't check the version for fn 1 and 2. It offers auto-off on the G535, G533, G933 and G935, which `FoundDevice.HasAutoOff` leaves out. Solaar's dumps show 0x1F20 on the G535 and G935 (v0) and the G933 (v3); there's none of the G533. [more-references.md](more-references.md) says fn 1 and 2 exist from version 2, so a version 0 headset may refuse them: read fn 1 first and show the row only if it answers. Those two v0 may not be real versions, as on the G733, whose old 0x0001 has none. What the flag of fn 3 and 4 is isn't known.
+G HUB's wrapper doesn't check the version for fn 1 and 2. It offers auto-off on the G535, G533, G933 and G935, which `FoundDevice.HasAutoOff` includes since 2026-12-28, untried. Solaar's dumps show 0x1F20 on the G535 and G935 (v0) and the G933 (v3); there's none of the G533. [more-references.md](more-references.md) says fn 1 and 2 exist from version 2, so a version 0 headset may refuse them: read fn 1 first and show the row only if it answers. Those two v0 may not be real versions, as on the G733, whose old 0x0001 has none. What the flag of fn 3 and 4 is isn't known.
 
 ### 0x8310 equalizer
 

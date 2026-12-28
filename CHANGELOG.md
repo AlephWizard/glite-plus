@@ -7,6 +7,9 @@
 - Mice: **DPI lights** (always on, after a change or off) on the G502 HERO, G502 Proteus Spectrum, G Pro Wireless, G903 and others that have them, and **Angle snapping** on the G502, G502 Proteus Spectrum, G303, G403, G703, G900 and G903, kept once saved to the mouse. Tried on a G Pro Wireless (DPI lights) and the original G502 (both).
 - G413, G512, G513, G PRO keyboard, K380, K780 and MX Keys: **F1–F12 as media keys**, on those that have it. Not tried yet.
 - **G602**: DPI stages, DPI Shift, report rate and bindings, saved to the mouse, with backups. It was listed as "Wireless", with a Speed slider that did nothing. Tried on a real one.
+- PRO X SUPERLIGHT 2, PRO X 2 DEX, SUPERSTRIKE and similar mice: **Lift-off distance** (low, medium or high) and **Bunny hopping** (off or 100 to 1000 ms), on those that have them (the G305 X SUPERLIGHT has only bunny hopping). They take effect once saved to the mouse. Not tried yet.
+- G733: its top and bottom lights can be set apart. Not tried yet.
+- G533, G535, G933 and G935: **Turn off after**, when the headset answers it. Not tried yet.
 
 ### Changed
 

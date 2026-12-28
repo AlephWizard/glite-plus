@@ -959,6 +959,8 @@ class FakeMouse : Hidpp
     public int Dpi = 1600, Stage = 2, Reloads, Rate = 1, ZoneCount = 2;
     public string Info = "0103010501081000ff0a04";
     public bool Wheel, Wide, HiddenLight;
+    // 0x2202 fn 1 byte 2 and fn 4: a sensor with its own Y and a lift-off to set (bits 0 and 1); a G305 X SUPERLIGHT reads 0D and no list.
+    public byte SensorBits = 0x03;
     // Profile writes answered with an error.
     public bool RefuseWrites;
     // 0x1300: its LEDs' info replies (the original G502's and the G Pro Wireless's, each with a DPI LED that keeps DpiLightMode), the
@@ -1405,7 +1407,7 @@ class FakeMouse : Hidpp
     {
         var mouse = new FakeMouse
         {
-            Wide = true, ZoneCount = 0, Rgb = true, RgbInfo = "FF0001000100", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x15, 0x18, 0x19 },
+            Wide = true, SensorBits = 0x0D, ZoneCount = 0, Rgb = true, RgbInfo = "FF0001000100", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x15, 0x18, 0x19 },
             Info = "01070105010610" + "00FF0A04", Dpi = 800, Stage = 0, Rate = 3
         };
         mouse.Sectors[0x0000] = FakeHidpp.Hex(
@@ -1504,11 +1506,12 @@ class FakeMouse : Hidpp
                     : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds != null ? 10 : id == 0x2230 && AngleSnapping != null ? 14 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
                 if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11
-                    : id == 0x1B0C && AnalogButtons != null ? 13 : 0);
+                    : id == 0x1B0C && AnalogButtons != null ? 13 : id == 0x80E0 ? 15 : 0);
                 if (HiddenLight && id == 0x8070) reply[1] = 0x60;
                 break;
             case 6:
-                if (fn == 1) { reply[1] = 5; reply[2] = 3; }
+                if (fn == 1) { reply[1] = 5; reply[2] = SensorBits; }
+                if (fn == 4 && (SensorBits & 0x02) != 0) FakeHidpp.Hex("010203").CopyTo(reply, 0);
                 if (fn == 2) { reply[2] = parameters[2]; if (parameters[2] == 0) FakeHidpp.Hex("0064e0327d000000").CopyTo(reply, 3); }
                 if (fn == 5)
                 {
@@ -2177,6 +2180,10 @@ class FakeHeadset : Hidpp
     public int Persistence = -1;
     // The G733's equalizer, which refuses persistence 0 and 1 (oma-logitech).
     public bool StoredOnly;
+    // A headset whose 0x1F20 has no auto-off, as an old one may.
+    public bool NoAutoOff;
+    // One that leaves the call unanswered.
+    public bool SilentAutoOff;
     static readonly int[] Frequencies = { 32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
     // The G733's lights (0x8070 at index 4, with Lights), from its report: zone 0 the logo (location FF 02), 1 the strips (FF 01),
     // each with Off, Static, Breathe and Cycle as these fn 2 replies, fn 14 readable, the startup effect on. Each zone runs Cycle at
@@ -2256,6 +2263,8 @@ class FakeHeadset : Hidpp
         else if (featureIndex == 2)
         {
             if (fn == 0) { reply[0] = 0x0F; reply[1] = 0x56; reply[2] = 1; }
+            if (fn != 0 && SilentAutoOff) throw new TimeoutException("no answer");
+            if (fn != 0 && NoAutoOff) throw new HidppError(7, "HID++ error 0x07");
             if (fn == 1) reply[0] = (byte)AutoOffMinutes;
             if (fn == 2) AutoOffMinutes = parameters[0];
         }

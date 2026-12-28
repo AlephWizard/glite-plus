@@ -43,7 +43,9 @@ Format 8 keeps both buttons at 0x26, 3 bytes each in fn 2's order (left at 0x26,
 - A refusal of those sends after a save, a switch or a restore is ignored: the profile holds the records.
 - The report reads fn 0 and fn 2 for both buttons.
 
-Not done: 0x8090 (surface mode) and 0x80E0 (bunny hopping, a scroll filter; xatuke's notes warn its fn 2 writes), angle snapping at 0x22 and the bunny-hop window at 0x25.
+Bunny hopping is saved at 0x25 ([newer-mice.md](newer-mice.md)), not sent live with 0x80E0 (xatuke's notes warn its fn 2 writes).
+
+Not done: 0x8090 (surface mode) and angle snapping at 0x22.
 
 ## Sources
 

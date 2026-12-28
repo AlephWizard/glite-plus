@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows.Forms;
 
 // The headset from the side, centred: the headband, its slider and the yoke over a round cup with a ring on it. Its battery shows
-// under the device's name, so the picture doesn't repeat it. On a headset with lights, the ring shows the first zone's light (Breathe
+// under the device's name, so the picture doesn't repeat it. On a headset with lights, the ring shows the light the rows set (Breathe
 // at its brightest, Cycle at red), else it's unlit.
 class HeadsetPicture : DrawnControl
 {
@@ -152,18 +152,23 @@ class HeadsetPage : DevicePage
     readonly SidetoneTest sidetoneTest;
     readonly FlatButton flatButton;
     readonly Dropdown offBox, effects;
+    // The G733's lights apart: which the rows set, 0 both, 1 top, 2 bottom (ZoneOf).
+    readonly SegmentedPicker lightPick;
+    int lightTarget;
+    // PickApart went to Top, not the user.
+    bool wentToTop;
     // Sound, Lighting, Power and the equalizer (experimental), in design units; rows the headset doesn't have go once it's read.
     // Lighting and the equalizer show only once read; the equalizer has a row for each band up to MaxBands, those past the headset's
     // count left out.
     readonly RowLayout rows;
     readonly RoundedBox sound, lighting, power, equalizer;
-    readonly int sideRow, colorRow, startupRow;
+    readonly int sideRow, lightRow, colorRow, startupRow;
     readonly RowText sideText, offText, effectText, colorText, brightText, speedText;
     readonly ColorRow colors;
     readonly Slider bright, speed;
     readonly Label brightValue, speedValue;
     readonly Toggle startupToggle;
-    // The lights apply to every zone, as one: the effects listed are those every zone lists.
+    // The effects listed are those every zone lists.
     readonly List<byte> shownEffects = new List<byte>();
     // Each zone's light last sent with persistence 1, kept over a power cycle; a slider dragged sends 0 (live only), then these once
     // let go. Device queue only.
@@ -196,6 +201,10 @@ class HeadsetPage : DevicePage
         sidetoneTest = new SidetoneTest(rows, sound, found.ShortName, (text, warn) => ShowStatus(text, warn), ClearStatus);
 
         lighting = rows.Section("Lighting", out heading);
+        lightRow = rows.Row(lighting);
+        Rows.Row(lighting, lightRow, "Light", "");
+        lightPick = Rows.Picker(lighting, lightRow, "Light", new[] { "Both", "Top", "Bottom" });
+        lightPick.Picked += index => { lightTarget = Math.Max(0, index); wentToTop = false; RefreshControls(); };
         int effectRow = rows.Row(lighting);
         effectText = Rows.Row(lighting, effectRow, "Effect", "");
         effects = Rows.Dropdown(lighting, effectRow, "Effect");
@@ -279,8 +288,25 @@ class HeadsetPage : DevicePage
         return zone < 0 || current.Lights == null || zone >= current.Lights.Length ? null : current.Lights[zone];
     }
 
-    // The first zone's light, which an edit gives every zone.
-    MouseLight Displayed() { return LightOf(0); }
+    // The G733's zone for a pick, by its location (its report, g733-control: FF 01 the strips, FF 02 the logo; G HUB names them top and
+    // bottom), or -1 for both and on other headsets.
+    int ZoneOf(int target)
+    {
+        if (target == 0 || state == null || state.Zones == null || !found.IsG733 || state.Zones.Count != 2) return -1;
+        return state.Zones.FindIndex(zone => zone[ZoneLighting.Place] == (0xFF00 | target));
+    }
+
+    // Both shows the first zone's light and gives it to the other at the next edit, so lights read or applied apart go to Top, and
+    // back to Both once they're the same. Both picked by the user stays.
+    void PickApart()
+    {
+        bool apart = ZoneOf(1) >= 0 && ZoneOf(2) >= 0 && !HeadsetSettings.SameLights(new[] { LightOf(0) }, new[] { LightOf(1) });
+        if (apart && lightTarget == 0) { lightTarget = 1; wentToTop = true; }
+        else if (!apart && wentToTop) { lightTarget = 0; wentToTop = false; }
+    }
+
+    // The picked zone's light, or the first zone's, which an edit gives every zone.
+    MouseLight Displayed() { return LightOf(Math.Max(0, ZoneOf(lightTarget))); }
 
     // A zone that doesn't list the effect keeps its light.
     void EditLight(Action<MouseLight> change, bool now)
@@ -289,8 +315,9 @@ class HeadsetPage : DevicePage
         if (current.Lights == null) current.Lights = new MouseLight[state.Zones.Count];
         var edited = (Displayed() ?? new MouseLight()).Clone();
         change(edited);
+        int only = ZoneOf(lightTarget);
         for (int zone = 0; zone < state.Zones.Count; zone++)
-            if (state.Zones[zone].ContainsKey(edited.Effect)) current.Lights[zone] = edited.Clone();
+            if ((only < 0 || zone == only) && state.Zones[zone].ContainsKey(edited.Effect)) current.Lights[zone] = edited.Clone();
         Changed(now);
     }
 
@@ -348,6 +375,8 @@ class HeadsetPage : DevicePage
         var shown = current.Clone();
         var preset = HeadsetSettings.FromText(text);
         if (preset.Lights == null || HeadsetSettings.SameLights(preset.Lights, shown.Lights)) shown.Lights = preset.Lights;
+        // Saved before G-Lite offered this headset's auto-off.
+        if (preset.AutoOffMinutes < 0) shown.AutoOffMinutes = preset.AutoOffMinutes;
         return shown.ToText() == text;
     }
 
@@ -356,6 +385,7 @@ class HeadsetPage : DevicePage
     {
         var settings = HeadsetSettings.FromText(text);
         settings.Sidetone = Math.Max(0, Math.Min(100, settings.Sidetone));
+        if (settings.AutoOffMinutes < 0) settings.AutoOffMinutes = current.AutoOffMinutes;
         int range = state != null ? state.Range : 0;
         if (settings.Bands == null || current.Bands == null || settings.Bands.Length != current.Bands.Length)
             settings.Bands = current.Bands == null ? null : (int[])current.Bands.Clone();
@@ -368,6 +398,7 @@ class HeadsetPage : DevicePage
                 if (settings.Lights[zone] == null || !state.Zones[zone].ContainsKey(settings.Lights[zone].Effect))
                     settings.Lights[zone] = current.Lights[zone] == null ? null : current.Lights[zone].Clone();
         current = settings;
+        PickApart();
         Changed(true);
     }
 
@@ -380,6 +411,7 @@ class HeadsetPage : DevicePage
         if (current.Lights != null && edited.Lights != null && edited.Lights.Length == current.Lights.Length)
             for (int zone = 0; zone < current.Lights.Length; zone++)
                 if (current.Lights[zone] == null) current.Lights[zone] = edited.Lights[zone];
+        PickApart();
         Changed(true);
         dirty = false;
         ClearStatus();
@@ -398,6 +430,9 @@ class HeadsetPage : DevicePage
         rows.ShowSection(lighting, hasLights);
         bool hasStartup = hasLights && state.PowerOn != null && state.PowerOn.ContainsKey(StartupEffect.Effect);
         rows.ShowRow(lighting, startupRow, hasStartup);
+        rows.ShowRow(lighting, lightRow, hasLights && ZoneOf(1) >= 0 && ZoneOf(2) >= 0);
+        lightPick.Index = lightTarget;
+        lightPick.Invalidate();
         rows.ShowSection(power, !ready || hasOff);
         rows.ShowSection(equalizer, hasBands);
         for (int i = 0; i < MaxBands; i++) rows.ShowRow(equalizer, bandRows[i], i < bandCount);
@@ -550,6 +585,7 @@ class HeadsetPage : DevicePage
                 current = read.Set.Clone();
                 sent = read.Set.Clone();
                 dirty = false;
+                PickApart();
             }
             RefreshControls();
             Loaded();

@@ -61,9 +61,9 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G305 LIGHTSPEED | LIGHTSPEED | Works | DPI, status light, report rate, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
 | G Pro Wireless | LIGHTSPEED | Works | DPI, lighting, report rate, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
 | G9x Laser Mouse | USB | Works | DPI, colour, report rate, profiles, bindings, saving to the mouse, backups. |
-| G305 X SUPERLIGHT | LIGHTSPEED | Works | DPI stages, report rate up to 8000 Hz, bindings, G-Shift, lighting, saving to the mouse, backups. |
+| G305 X SUPERLIGHT | LIGHTSPEED | Works | DPI stages, report rate up to 8000 Hz, bunny hopping, bindings, G-Shift, lighting, saving to the mouse, backups. |
 | G502 HERO | USB | Works | DPI, lighting, report rate, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
-| PRO X2 SUPERSTRIKE | LIGHTSPEED or USB | Works | DPI stages, report rate up to 8000 Hz, bindings, G-Shift, the clicks' actuation point, rapid trigger and haptics, saving to the mouse, backups, factory profile. |
+| PRO X2 SUPERSTRIKE | LIGHTSPEED or USB | Works | DPI stages, report rate up to 8000 Hz, lift-off distance, bunny hopping, bindings, G-Shift, the clicks' actuation point, rapid trigger and haptics, saving to the mouse, backups, factory profile. |
 | PRO X SUPERLIGHT | LIGHTSPEED or USB | Works | DPI stages, report rate, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
 | G705 | LIGHTSPEED, Bluetooth or USB | Works | DPI stages, report rate, bindings, G-Shift, onboard macros, lighting with Immerse, startup and shutdown effects, saving to the mouse, backups, factory profile. |
 | G502 LIGHTSPEED | LIGHTSPEED | Partial | DPI, lighting, report rate, bindings, G-Shift, onboard macros, invert scrolling, saving. |
@@ -71,7 +71,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G604 LIGHTSPEED | LIGHTSPEED | Untested | DPI, report rate, bindings, G-Shift, onboard macros, invert scrolling, saving to the mouse, backups. |
 | G903, G903 HERO | LIGHTSPEED or USB | Untested | DPI, report rate, lighting, bindings, G-Shift, onboard macros, saving to the mouse, backups. |
 | G303, G502 Proteus Spectrum | USB | Untested | DPI, lighting, report rate, bindings, G-Shift, onboard macros, saving to the mouse. |
-| PRO X SUPERLIGHT 2, PRO X 2 DEX | LIGHTSPEED or USB | Untested | DPI stages, report rate up to 8000 Hz, bindings, G-Shift, saving to the mouse, backups, factory profile. |
+| PRO X SUPERLIGHT 2, PRO X 2 DEX | LIGHTSPEED or USB | Untested | DPI stages, report rate up to 8000 Hz, lift-off distance, bunny hopping, bindings, G-Shift, saving to the mouse, backups, factory profile. |
 | G502 X PLUS | LIGHTSPEED or USB | Untested | DPI stages, report rate, bindings, G-Shift, onboard macros, lighting with its factory effects, saving to the mouse, backups, factory profile. |
 | PRO X 2, G502 X and newer | LIGHTSPEED or USB | Untested | DPI, DPI stages, report rate up to 8000 Hz, bindings, G-Shift. Saving where the profile is like the SUPERLIGHT 2's. |
 | G602 | Its own receiver | Works | DPI stages, DPI Shift, report rate and bindings, saved to the mouse, backups. |
