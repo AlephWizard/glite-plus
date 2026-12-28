@@ -246,7 +246,7 @@ class MousePage : DevicePage
         dpi = Rows.Slider(sensitivity, dpiRow, "DPI", out dpiValue);
         WatchDpi(dpi);
         // DPI shift: a stage on HID++ mice, marked in the stages (ShowStageMenu); a DPI on the G300 and G600 (State.ShiftDpi), its
-        // lowest position Off. Not live: the mouse runs it from its profile.
+        // lowest position Off, and on the G602, which has no Off. Not live: the mouse runs it from its profile.
         shiftDpiRow = layout.Row(sensitivity);
         shiftDpiText = Rows.Row(sensitivity, shiftDpiRow, "DPI Shift", "");
         shiftDpi = Rows.Slider(sensitivity, shiftDpiRow, "DPI Shift", out shiftDpiValue);
@@ -255,7 +255,8 @@ class MousePage : DevicePage
         shiftDpi.Changed += (s, e) =>
         {
             if (loading || state == null || state.ShiftDpi < 0) return;
-            current.ShiftDpi = shiftDpi.Value == 0 ? 0 : state.ShiftDpis[Math.Min(shiftDpi.Value, state.ShiftDpis.Length) - 1];
+            int picked = shiftDpi.Value - (state.ShiftAlwaysOn ? 0 : 1);
+            current.ShiftDpi = picked < 0 ? 0 : state.ShiftDpis[Math.Min(picked, state.ShiftDpis.Length - 1)];
             if (!shiftDpi.Dragging) { Changed(true); return; }
             // A read landing mid-drag (the G300's 5 s watch) is dropped, as for the DPI slider.
             if (!shiftDragged) sequence++;
@@ -983,8 +984,9 @@ class MousePage : DevicePage
         stages.AccessibleDescription = hasStage ? "DPI Shift: " + stageDpis[current.ShiftStage] : "";
         stageText.Hint.Text = ready && CanShift && stageDpis.Length > 0 ? "Right-click to assign DPI Shift" : "";
         if (!hasDpi) return;
-        shiftDpi.Max = state.ShiftDpis.Length;
-        shiftDpi.Value = current.ShiftDpi == 0 ? 0 : Nearest(state.ShiftDpis, current.ShiftDpi) + 1;
+        int first = state.ShiftAlwaysOn ? 0 : 1;
+        shiftDpi.Max = state.ShiftDpis.Length - 1 + first;
+        shiftDpi.Value = current.ShiftDpi == 0 ? 0 : Nearest(state.ShiftDpis, current.ShiftDpi) + first;
         shiftDpi.Enabled = editable;
         shiftDpi.Invalidate();
         shiftDpiValue.Text = ShiftDpiText(current.ShiftDpi);
@@ -1755,6 +1757,12 @@ class MousePage : DevicePage
         if (showingButtons) StartSpy();
         var g9xMouse = mouse as G9xMouse;
         if (!Manual && g9xMouse != null && g9xMouse.Pages) follow.Start();
+        if (!Manual && found.IsG602 && found.Path != null && g602Buttons == null)
+            try
+            {
+                g602Buttons = new G602Buttons(bits => { if (IsHandleCreated) BeginInvoke((Action)(() => G602Pressed(bits))); });
+            }
+            catch (IOException) { }
     }
 
     // The logo's control goes back to the mouse a second after the light was set last (HidppMouse.SetLight), or when the screen
@@ -1776,6 +1784,7 @@ class MousePage : DevicePage
     {
         stages.EndEdit(true);
         follow.Stop();
+        StopG602Buttons();
         ledRelease.Stop();
         ReleaseLogo();
         StopSpy();
@@ -1865,6 +1874,7 @@ class MousePage : DevicePage
             ReleaseLogo();
             pressedTimer.Dispose();
             if (spy != null) spy.Dispose();
+            StopG602Buttons();
         }
         base.Dispose(disposing);
     }
@@ -1918,6 +1928,34 @@ class MousePage : DevicePage
     }
 
     bool following;
+
+    // Listens while the screen shows.
+    G602Buttons g602Buttons;
+
+    void StopG602Buttons()
+    {
+        if (g602Buttons != null) g602Buttons.Dispose();
+        g602Buttons = null;
+    }
+
+    // A G button went down or up: its row lights, and the stage is read, which a DPI button may have changed.
+    public void G602Pressed(int bits)
+    {
+        if (state == null) return;
+        if (showingButtons) Pressed(bits);
+        var deviceState = state;
+        int stage = -1;
+        RunOnDevice(hidpp => stage = G602Mouse.LiveStage(hidpp), () =>
+        {
+            if (state != deviceState || stage == state.Stage || stage >= state.Stages.Length || dpiDragged) return;
+            // A stage picked here and not saved yet stays.
+            bool pickedHere = current.Stage != stored.Stage;
+            state.Stage = stage;
+            if (!pickedHere) { Followed(state.Stages[stage], stage); return; }
+            stored.Stage = stage;
+            stored.Dpi = state.Stages[stage];
+        }, message => { });
+    }
 
     // A wireless device sends 0x1D4B (wireless device status) event 0 when it reconnects, after a sleep, and wants its software
     // settings again; Solaar re-applies its settings on it. The index is looked up only then, so the mouse's read sends nothing more.

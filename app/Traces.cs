@@ -2807,6 +2807,41 @@ static class Traces
 
     // Nothing live, as on the G300: the stage, rate, light and DPI shift wait for Save to mouse, which writes mode 1's report in one
     // go and reads it back; then mode 3 picked on the mouse, and its 20 buttons in the Bindings view.
+    // Everything waits for Save, which writes the profile, waits out the reads it refuses, and picks the stage.
+    static string G602()
+    {
+        var device = new FakeG602();
+        var original = (byte[])device.Profile.Clone();
+        var found = DemoDevices.Scan().First(candidate => candidate.Key == "demo|g602");
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("DPI stage", "2000");
+            script.Pick("Report rate", "125");
+            script.Press("Revert changes");
+            script.Pick("DPI stage", "1000");
+            script.Slide("DPI", 4);
+            script.Pick("Report rate", "250");
+            script.Press("Save to mouse");
+            script.Do("check stage 2 at 1250 DPI, picked, and 250 Hz, the rest as it was", () =>
+            {
+                var want = (byte[])original.Clone();
+                want[1] = 2;
+                want[2] = 1;
+                want[5] = 5;
+                if (!device.Profile.SequenceEqual(want) || device.Stage != 1)
+                    throw new InvalidOperationException("stage " + device.Stage + ", profile " + BitConverter.ToString(device.Profile));
+            });
+            var page = (MousePage)script.Page;
+            script.Do("the mouse's DPI up", () => { device.Stage = 2; page.G602Pressed(0x200); });
+            script.Slide("DPI Shift", 0);
+            script.Pick("View", "Bindings");
+            script.Pick("G4", "DPI Shift");
+            script.Pick("G9", "Back");
+            script.Do("the mouse's DPI down with unsaved changes", () => { device.Stage = 1; page.G602Pressed(0x400); });
+            script.Press("Save to mouse");
+            return script.Text;
+        }
+    }
     static string G600()
     {
         var device = new FakeG600();
@@ -3448,6 +3483,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("gpromacro", ProWirelessMacro);
         yield return new KeyValuePair<string, Func<string>>("gprohost", ProWirelessHost);
         yield return new KeyValuePair<string, Func<string>>("g600", G600);
+        yield return new KeyValuePair<string, Func<string>>("g602", G602);
         yield return new KeyValuePair<string, Func<string>>("g300", G300);
         yield return new KeyValuePair<string, Func<string>>("gpro", () => Mouse("G Pro Wireless Gaming Mouse", new FakeMouse(),
             new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x8060, 0x8070, 0x8100 }));

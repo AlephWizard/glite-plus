@@ -44,6 +44,7 @@ MouseProtocol.cs
 G9x.cs
 G600.cs
 G300.cs
+G602.cs
 HeadsetProtocol.cs
 A50X.cs
 Centurion.cs

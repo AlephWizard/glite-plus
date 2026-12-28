@@ -272,6 +272,9 @@ static class Bindings
                 // wheel, G9 to G20 the thumb's keypad.
                 ? new[] { "Left button", "Right button", "Wheel click", "Wheel tilt left", "Wheel tilt right", "Ring finger (G6)" }
                     .Concat(Enumerable.Range(7, 14).Select(number => "G" + number)).ToArray()
+            // The left button isn't in its profile (G602Mouse puts it first); the rest tried on a real one (docs/research/g602.md).
+            : found.IsG602
+                ? new[] { "Left button", "Right button", "Wheel click" }.Concat(Enumerable.Range(4, 8).Select(number => "G" + number)).ToArray()
             : wpid == 0x407F
                 ? new[]
                 {
@@ -325,6 +328,8 @@ static class Bindings
     {
         var order = Enumerable.Range(0, count).ToArray();
         if (found.IsG604 && count == 16) order = new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
+        // The left button can't be changed.
+        if (found.IsG602) order = order.Skip(1).ToArray();
         // The G9x and G9 have nine controls; slots 5 and 10 to 12 (the G9's ten end at 9) are Off in every profile LGS writes.
         if ((found.IsG9x && count == G9xRegisters.ButtonCount) || (found.IsG9 && count == G9xModel.G9.ButtonCount))
             order = new[] { 0, 1, 2, 6, 7, 8, 9, 3, 4 };

@@ -200,8 +200,9 @@ static class Devices
 
     // Devices that don't name themselves as sold: the original PRO X SUPERLIGHT answers PRO X Wireless, the headset's name
     // (docs/reports/proxsuperlight-4093.txt). Matched on the model IDs in 0x0003, which it gives on the cable too, or on the
-    // wireless ID while it's asleep. Its backups move with the new settings key: the headset makes none.
-    static readonly Dictionary<int, string> Renamed = new Dictionary<int, string> { { 0x4093, "PRO X SUPERLIGHT" } };
+    // wireless ID while it's asleep. Its backups move with the new settings key: the headset makes none. The G602 answers Wireless
+    // Gaming Mouse (docs/reports/g602-402c-20261228-1213.txt).
+    static readonly Dictionary<int, string> Renamed = new Dictionary<int, string> { { 0x4093, "PRO X SUPERLIGHT" }, { 0x402C, "G602" } };
 
     public static List<FoundDevice> Scan()
     {

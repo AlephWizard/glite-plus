@@ -6,6 +6,7 @@
 
 - Mice: **DPI lights** (always on, after a change or off) on the G502 HERO, G502 Proteus Spectrum, G Pro Wireless, G903 and others that have them, and **Angle snapping** on the G502, G502 Proteus Spectrum, G303, G403, G703, G900 and G903, kept once saved to the mouse. Tried on a G Pro Wireless (DPI lights) and the original G502 (both).
 - G413, G512, G513, G PRO keyboard, K380, K780 and MX Keys: **F1–F12 as media keys**, on those that have it. Not tried yet.
+- **G602**: DPI stages, DPI Shift, report rate and bindings, saved to the mouse, with backups. It was listed as "Wireless", with a Speed slider that did nothing. Tried on a real one.
 
 ## [0.1.25-beta] - 2026-12-24
 

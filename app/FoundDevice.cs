@@ -81,6 +81,7 @@ class FoundDevice
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0AF7", RegexOptions.IgnoreCase); }
     }
+    public bool IsG602 { get { return WirelessId == 0x402C; } }
     // The G300 too, on the same FF80 collection (G300.cs).
     public bool IsG300
     {

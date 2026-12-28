@@ -69,6 +69,8 @@ static class MouseProtocol
         // The G300's and G600's DPI shift, a DPI (0 off), and what it can be set to; -1 and empty on the others.
         public int ShiftDpi = -1;
         public int[] ShiftDpis = new int[0];
+        // The DPI shift has no Off: only a button set to it switches (the G602).
+        public bool ShiftAlwaysOn;
         public int[] Dpis = new int[0], Stages = new int[0], Rates = new int[0];
         public bool Onboard, ProfileOk = true, Flash, Fresh, CanInvert, Inverted, Wired;
         // 0x8100 fn 2 answered other than 1: run from the PC, its onboard profiles ignored (DevicePage.LeaveHostMode).

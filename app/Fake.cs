@@ -355,6 +355,38 @@ class FakeG510 : Hidpp
     }
 }
 
+// A G602 with a real one's profile (docs/research/g602.md): its 0x8080 only, which refuses reads for a moment after a write.
+class FakeG602 : Hidpp
+{
+    public byte[] Profile = FakeHidpp.Hex("01010204020406080A0100000200000300000000000000190000000000000004001A0000110000120000000000");
+    public byte Stage = 2;
+    byte[] pending;
+    int refusals;
+
+    public FakeG602() : base(false) { }
+
+    public override void Dispose() { }
+
+    protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
+    {
+        Latency.Pause();
+        var reply = new byte[16];
+        if (featureIndex == 0) { if (parameters[0] == 0x80 && parameters[1] == 0x80) reply[0] = 0x0E; return reply; }
+        if (featureIndex != 0x0E) throw new HidppError(2, "HID++ error 0x02");
+        if (fn == 2) pending = parameters[0] == 0x81 ? (byte[])Profile.Clone() : null;
+        if (fn == 3 && pending == null)
+        {
+            if (refusals > 0) { refusals--; throw new HidppError(5, "HID++ error 0x05"); }
+            reply[0] = parameters[0];
+            Array.Copy(Profile, 15 * (parameters[0] - 1), reply, 1, 15);
+        }
+        else if (fn == 3) Array.Copy(parameters, 1, pending, 15 * (parameters[0] - 1), 15);
+        if (fn == 4) { Profile = pending; pending = null; refusals = 2; }
+        if (fn == 5) reply[0] = Stage;
+        if (fn == 6) Stage = parameters[0];
+        return reply;
+    }
+}
 class FakeLight : Hidpp
 {
     static readonly Dictionary<int, byte> Index = new Dictionary<int, byte>
@@ -2667,6 +2699,9 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g502core", Name = "Tunable FPS Gaming Mouse G502", Kind = "mouse", Models = "USB C07D",
                 Link = "USB", Index = 0xFF, Firmware = "U 88.02, build 0017",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1300, 0x2201, 0x2230, 0x2240, 0x8060, 0x8100, 0x8110 } },
+            new FoundDevice { Key = "demo|g602", Name = "G602", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 1, WirelessId = 0x402C, Battery = 90, Firmware = "RQM 47.00, build 0010",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1D4B, 0x2100, 0x2200, 0x2201, 0x8080, 0x8060, 0x8070 } },
             new FoundDevice { Key = "demo|g600", Name = "G600 Gaming Mouse", Kind = "mouse", Models = "USB C24A",
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24a&mi_01&col03" },
             new FoundDevice { Key = "demo|g300", Name = "G300 Gaming Mouse", Kind = "mouse", Models = "USB C246",

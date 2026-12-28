@@ -102,7 +102,10 @@ class G300Mouse : IMouse
 
     // A button is a function, then a modifier and a key that count when the function is 0. Shown as the HID++ binding that does the
     // same, so the Bindings view names it; Entry turns it back.
-    public static byte[] Binding(byte[] report, int at)
+    public static byte[] Binding(byte[] report, int at) { return Binding(report, at, Specials); }
+
+    // specials: a mouse's function codes and the HID++ specials they are (the G602's entries have the same form).
+    public static byte[] Binding(byte[] report, int at, Dictionary<int, int> specials)
     {
         byte code = report[at], modifiers = report[at + 1], key = report[at + 2];
         if (code >= 0x01 && code <= 0x09)
@@ -111,13 +114,15 @@ class G300Mouse : IMouse
             return new byte[] { 0x80, 0x01, (byte)(mask >> 8), (byte)mask };
         }
         int special;
-        if (Specials.TryGetValue(code, out special)) return new byte[] { 0x90, (byte)special, 0x00, 0x00 };
+        if (specials.TryGetValue(code, out special)) return new byte[] { 0x90, (byte)special, 0x00, 0x00 };
         if (code == 0x00) return modifiers == 0 && key == 0 ? new byte[] { 0x80, 0x00, 0x00, 0x00 } : Bindings.Key(modifiers, key);
         return new byte[] { 0xA6, code, modifiers, key };
     }
 
     // The G300 entry for a binding, or null when the G300 has nothing for it.
-    public static byte[] Entry(byte[] binding)
+    public static byte[] Entry(byte[] binding) { return Entry(binding, Specials); }
+
+    public static byte[] Entry(byte[] binding, Dictionary<int, int> specials)
     {
         if (binding == null || binding.Length < 4) return null;
         if (binding[0] == 0x80 && binding[1] == 0x00) return new byte[3];
@@ -132,7 +137,7 @@ class G300Mouse : IMouse
         {
             // Cycle profile does what Next profile does with three profiles.
             int special = binding[1] == 0x0A ? 0x08 : binding[1];
-            foreach (var pair in Specials) if (pair.Value == special) return new byte[] { (byte)pair.Key, 0, 0 };
+            foreach (var pair in specials) if (pair.Value == special) return new byte[] { (byte)pair.Key, 0, 0 };
         }
         if (binding[0] == 0xA6) return new byte[] { binding[1], binding[2], binding[3] };
         return null;

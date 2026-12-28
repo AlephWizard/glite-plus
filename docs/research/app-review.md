@@ -21,7 +21,7 @@ A review of 2026-12-28, by device group: what to fix and what to add. The facts 
   - G500, G500s: 4 back, 5 forward, 7 and 8 tilt left and right, 9 and 10 DPI up and down.
   - G700, G700s: 4 back, 5 forward, 8 battery level, 9 DPI down, 10 DPI up, 12 and 13 tilt left and right. 6, 7 and 11 aren't known.
   - G402: 6 DPI shift, 7 DPI down, 8 DPI up. G302, G303: 6 DPI cycle.
-- **G602**: G7 to G9 as labelled, G10 DPI up, G11 DPI down. Needs a report.
+- **G602**: G7 to G9 as labelled, G10 DPI up, G11 DPI down. Done on 2026-12-28 ([g602.md](g602.md)), with its G4 to G11 in the profile's order.
 - **G305 X**: two-colour effects. G HUB's fields (two colours, period, intensity) match the layout in the TODO.
 - **G705, G502 X PLUS**: Wave over the whole mouse, drawn by G-Lite LED by LED.
 - **PRO X 2 generation**: lift-off (0x2202 fn 6) and bunny hopping (0x80E0). Calls known. The G305 X has no lift-off setting.

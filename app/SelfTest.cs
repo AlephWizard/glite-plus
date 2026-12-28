@@ -962,6 +962,25 @@ static class SelfTest
 
         var dpis = MouseProtocol.DpiList(Hex("000064e0326400"));
         Check(dpis.Length == 511 && dpis[0] == 100 && dpis[1] == 150 && dpis.Last() == 25600, "DPI range with a step");
+        var g602 = new FakeG602();
+        var g602State = new G602Mouse().Read(g602);
+        Check(g602State.Stages.SequenceEqual(new[] { 500, 1000, 1500, 2000, 2500 }) && g602State.Stage == 2 && g602State.Dpi == 1500
+            && g602State.Rate == 500 && g602State.ShiftDpi == 1000 && g602State.Savable && !g602State.HasLight, "a G602's profile is read");
+        Check(string.Join(", ", g602State.Buttons.Select(Bindings.Describe))
+            == "Left click, Right click, Middle click, Disabled, V, Disabled, Disabled, Alt, Battery level, DPI down, DPI up",
+            "a G602's buttons are read, the left one first");
+        var g602Built = G602Mouse.Build(g602.Profile, new MouseSettings { Dpi = 1750, Stage = 3, Rate = 125 });
+        Check(g602Built[7] == 7 && g602Built[1] == 3 && g602Built[2] == 3
+            && Enumerable.Range(0, 45).All(i => i == 7 || i == 1 || i == 2 || g602Built[i] == g602.Profile[i]),
+            "a G602 save writes only the stage's DPI, the default stage and the rate");
+        var g602Buttons = Bindings.Copy(g602State.Buttons);
+        g602Buttons[3] = new byte[] { 0x90, 0x07, 0x00, 0x00 };
+        g602Buttons[4] = new G602Mouse().Actions.First(action => action.Name == "Default DPI").Bytes;
+        g602Buttons[10] = Bindings.Key(3, 0x04);
+        g602Built = G602Mouse.Build(g602.Profile, new MouseSettings { Dpi = 1500, Stage = 2, ShiftDpi = 250, Buttons = g602Buttons });
+        Check(g602Built[3] == 1 && g602Built[18] == 0x15 && g602Built[21] == 0x16 && g602Built[23] == 0 && g602Built[39] == 0 && g602Built[40] == 3 && g602Built[41] == 4
+            && Enumerable.Range(0, 45).All(i => i == 3 || i == 18 || i == 21 || i == 23 || i >= 39 && i <= 41 || g602Built[i] == g602.Profile[i]),
+            "a G602 save writes the DPI shift and only the buttons that changed");
         Check(MouseProtocol.RateList(0x8B).SequenceEqual(new[] { 125, 250, 500, 1000 }), "report rates from their bits");
         foreach (var effect in MouseProtocol.Effects)
         {

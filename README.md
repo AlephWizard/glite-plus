@@ -74,6 +74,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | PRO X SUPERLIGHT 2, PRO X 2 DEX | LIGHTSPEED or USB | Untested | DPI stages, report rate up to 8000 Hz, bindings, G-Shift, saving to the mouse, backups, factory profile. |
 | G502 X PLUS | LIGHTSPEED or USB | Untested | DPI stages, report rate, bindings, G-Shift, onboard macros, lighting with its factory effects, saving to the mouse, backups, factory profile. |
 | PRO X 2, G502 X and newer | LIGHTSPEED or USB | Untested | DPI, DPI stages, report rate up to 8000 Hz, bindings, G-Shift. Saving where the profile is like the SUPERLIGHT 2's. |
+| G602 | Its own receiver | Works | DPI stages, DPI Shift, report rate and bindings, saved to the mouse, backups. |
 | G300, G300s | USB | Untested | DPI levels, report rate, colour and bindings, saved to the mouse. |
 | G600 | USB | Untested | DPI levels, report rate, lighting, DPI Shift, bindings and G-Shift, saved to the mouse. |
 | G500, G500s | USB | Untested | DPI stages, report rate, profiles, bindings, saving to the mouse. |
