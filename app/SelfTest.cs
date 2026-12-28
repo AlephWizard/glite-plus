@@ -981,6 +981,11 @@ static class SelfTest
         Check(g602Built[3] == 1 && g602Built[18] == 0x15 && g602Built[21] == 0x16 && g602Built[23] == 0 && g602Built[39] == 0 && g602Built[40] == 3 && g602Built[41] == 4
             && Enumerable.Range(0, 45).All(i => i == 3 || i == 18 || i == 21 || i == 23 || i >= 39 && i <= 41 || g602Built[i] == g602.Profile[i]),
             "a G602 save writes the DPI shift and only the buttons that changed, and no default stage when none was picked");
+        var g602Backup = (byte[])g602.Profile.Clone();
+        new G602Mouse().Save(g602, g602State, g602.Profile, new MouseSettings { Dpi = 2500, Stage = 4 });
+        bool g602Moved = g602.Stage == 4 && g602.Profile[2] == 4;
+        new G602Mouse().Restore(g602, g602State, g602.Profile, g602Backup);
+        Check(g602Moved && g602.Stage == 2 && g602.Profile.SequenceEqual(g602Backup), "a G602 restore goes back to the backup's default stage");
         Check(MouseProtocol.RateList(0x8B).SequenceEqual(new[] { 125, 250, 500, 1000 }), "report rates from their bits");
         foreach (var effect in MouseProtocol.Effects)
         {

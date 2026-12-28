@@ -158,6 +158,8 @@ class G602Mouse : IMouse
     {
         if (data == null) throw new RefusedException("The G602 has no factory profile to restore");
         Write(hidpp, data);
+        // The mouse stays on the stage it was on, so the restored default is picked too, as HidppMouse.Restore does.
+        if (DefaultStage(data) < StagesOf(data).Length) hidpp.Call(hidpp.FeatureIndex(0x8080), 6, (byte)DefaultStage(data));
     }
     public string Describe(byte[] profile) { return string.Join(", ", StagesOf(profile)) + " DPI"; }
     // Where Default DPI goes; turned on, the mouse starts on its third stage whatever this is.
