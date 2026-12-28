@@ -16,7 +16,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: |
           v=${GITHUB_REF_NAME#v}
           grep -q "AssemblyInformationalVersion(\"$v\")" app/Program.cs || { echo "app/Program.cs is not at version $v"; exit 1; }
