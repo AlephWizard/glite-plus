@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -23,6 +24,7 @@ class WheelPicture : DrawnControl
     static readonly int[] Pedals = { WheelState.Clutch, WheelState.Brake, WheelState.Accelerator };
 
     WheelState state = WheelState.AtRest();
+    int buttonsDown;
     AxisRange[] ranges = Enumerable.Range(0, WheelState.Axes).Select(AxisRange.Whole).ToArray();
     int degrees = WheelSettings.MaxRange;
     bool known;
@@ -41,10 +43,11 @@ class WheelPicture : DrawnControl
         AccessibleName = "Wheel and pedals";
     }
 
-    // reading: whether the state comes from the wheel; without it, only the outlines.
-    public void Display(WheelState newState, AxisRange[] calibration, int rotation, bool reading)
+    // reading: whether the state comes from the wheel; without it, only the outlines. shownDown: the buttons to light (ShownButtons).
+    public void Display(WheelState newState, int shownDown, AxisRange[] calibration, int rotation, bool reading)
     {
         state = newState;
+        buttonsDown = shownDown;
         ranges = calibration;
         degrees = rotation;
         known = reading;
@@ -90,7 +93,7 @@ class WheelPicture : DrawnControl
         for (int place = 0; place < WheelState.Order.Length; place++)
         {
             int button = WheelState.Order[place];
-            bool down = known && (state.Down >> button & 1) != 0;
+            bool down = known && (buttonsDown >> button & 1) != 0;
             var bounds = new RectangleF(left + place % Columns * (width + space) + 0.5f, place / Columns * (height + space) + 0.5f,
                 width - 1, height - 1);
             Ui.Fill(graphics, bounds, 4 * DpiScale, down ? Theme.Accent : Theme.Card, down ? Theme.Accent : Theme.Border);
@@ -162,6 +165,9 @@ class WheelPage : DevicePage
     // The last state, from the listener's thread; displayed is the one the screen shows.
     volatile WheelState latest = WheelState.AtRest();
     WheelState displayed;
+    readonly ShownButtons shownButtons = new ShownButtons();
+    int displayedDown;
+    readonly Stopwatch clock = Stopwatch.StartNew();
     volatile bool heard;
     WheelListener listener;
     readonly WheelSeen seen = new WheelSeen();
@@ -480,6 +486,7 @@ class WheelPage : DevicePage
     internal void Received(WheelState state)
     {
         latest = state;
+        shownButtons.Update(state.Down, clock.ElapsedMilliseconds);
         heard = true;
         seen.Add(state);
         buttons.Update(state.Down);
@@ -511,9 +518,11 @@ class WheelPage : DevicePage
         if (IsDisposed) return;
         // The demo's wheel moves by itself.
         if (Demo && !Manual) Received(FakeWheel.Moving(DateTime.UtcNow));
-        if (latest == displayed) return;
-        bool buttonsChanged = displayed == null || displayed.Down != latest.Down;
+        int down = shownButtons.At(clock.ElapsedMilliseconds);
+        if (latest == displayed && down == displayedDown) return;
+        bool buttonsChanged = displayed == null || displayedDown != down;
         displayed = latest;
+        displayedDown = down;
         ShowPicture();
         if (openView == CalibrationView) RefreshCalibration();
         if (openView != BindingsView || !buttonsChanged || buttonRows.Recording >= 0) return;
@@ -522,7 +531,7 @@ class WheelPage : DevicePage
 
     void ShowPicture()
     {
-        picture.Display(displayed ?? latest,
+        picture.Display(displayed ?? latest, displayedDown,
             Enumerable.Range(0, WheelState.Axes).Select(axis =>
                 calibrated[axis] == null || calibrated[axis].Max <= calibrated[axis].Min ? AxisRange.Whole(axis) : calibrated[axis]).ToArray(),
             settings.Range > 0 ? settings.Range : WheelSettings.MaxRange, heard);
@@ -530,7 +539,7 @@ class WheelPage : DevicePage
 
     void ShowButtons()
     {
-        int down = heard && displayed != null ? displayed.Down : 0;
+        int down = heard ? displayedDown : 0;
         buttonRows.Pressed = down == 0 ? -1 : WheelState.Order.First(button => (down >> button & 1) != 0);
         buttonRows.Show(WheelState.Names, buttons.Bound, true,
             "Sent by G-Lite while it runs, along with the wheel's own button", WheelState.Order);

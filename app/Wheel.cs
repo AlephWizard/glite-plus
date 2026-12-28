@@ -217,6 +217,37 @@ class WheelSeen
     }
 }
 
+// The buttons to show as down: a click of the dial is over before the screen's next frame (@jmapagchema's G29), so each press shows for
+// a moment.
+class ShownButtons
+{
+    public const int LeastMilliseconds = 150;
+    readonly long[] pressedAt = Enumerable.Repeat(-1L, WheelState.Names.Length).ToArray();
+    int down;
+
+    // On the listener's thread. The times are any clock's, in milliseconds from 0.
+    public void Update(int nowDown, long time)
+    {
+        lock (pressedAt)
+        {
+            for (int button = 0; button < pressedAt.Length; button++)
+                if ((nowDown >> button & 1) != 0 && (down >> button & 1) == 0) pressedAt[button] = time;
+            down = nowDown;
+        }
+    }
+
+    public int At(long time)
+    {
+        lock (pressedAt)
+        {
+            int shown = down;
+            for (int button = 0; button < pressedAt.Length; button++)
+                if (pressedAt[button] >= 0 && time - pressedAt[button] < LeastMilliseconds) shown |= 1 << button;
+            return shown;
+        }
+    }
+}
+
 // Reads the wheel's input reports and passes on each one that differs from the last. Overlapped reads: the callbacks run on a thread
 // pool thread. It ends when the wheel goes away.
 class WheelListener : IDisposable

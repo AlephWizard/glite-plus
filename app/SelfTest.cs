@@ -109,6 +109,14 @@ static class SelfTest
         Check(seen.Report().StartsWith("last=00 08 00 00 00 00 10 0A 21 FF 01 02 03\r\nSteering=4096..32768\r\nAccelerator=10..255\r\nBrake=33..255\r\n"
             + "Clutch=255..255\r\npressed, in order: Cross\r\nnot pressed yet: D-pad up, "), "the wheel's report has what was received");
 
+        var shownButtons = new ShownButtons();
+        shownButtons.Update(1 << 21, 1000);
+        shownButtons.Update(0, 1004);
+        Check(shownButtons.At(1033) == 1 << 21 && shownButtons.At(1149) == 1 << 21 && shownButtons.At(1150) == 0,
+            "a click of the wheel's dial shows for a moment, however short");
+        shownButtons.Update(1, 2000);
+        Check(shownButtons.At(9000) == 1, "a button held shows until it's let go");
+
         var sent = new List<string>();
         var buttons = new WheelButtons("", (binding, down) => sent.Add((down ? "+" : "-") + BitConverter.ToString(binding)));
         Check(buttons.ToText() == "" && !buttons.Any, "wheel buttons start unbound");

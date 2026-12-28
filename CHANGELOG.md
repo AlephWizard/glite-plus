@@ -6,6 +6,10 @@
 
 - RS50, G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters: listed, with a report that helps add them (untested). Nothing can be changed on them yet.
 
+### Fixed
+
+- G29: a click of the dial shows in the picture and in Bindings; it was too short to be seen. The rest is confirmed working by @jmapagchema, on 0.1.27-beta and without Logitech's software.
+
 ## [0.1.27-beta] - 2026-12-28
 
 ### Added
