@@ -1,0 +1,83 @@
+G-Lite device report
+G-Lite 0.1.27-beta, Windows 11 build 26300
+2026-12-28 17:49 UTC
+
+Device    G29 Driving Force
+Kind      wheel
+Link      USB, USB 046D:C24F
+Model     USB C24F
+Firmware  –
+Battery   –
+Screen    WheelPage
+Software  no Logitech software running
+
+collection MI_00
+usage=0001:0004 input=13 output=17 feature=0
+input buttons id=00 page=0009 usage=0001-0019
+input value id=00 page=0001 usage=0039 bits=4 count=1 logical=0..7 null
+input value id=00 page=0001 usage=0030 bits=16 count=1 logical=0..65535
+input value id=00 page=0001 usage=0031 bits=8 count=1 logical=0..255
+input value id=00 page=0001 usage=0035 bits=8 count=1 logical=0..255
+input value id=00 page=0001 usage=0032 bits=8 count=1 logical=0..255
+input value id=00 page=FF00 usage=0001 bits=8 count=2 logical=0..255
+input value id=00 page=FF00 usage=0001 bits=8 count=1 logical=0..255
+output value id=00 page=FF00 usage=0002 bits=8 count=16 logical=0..255
+input now=00 08 00 00 00 25 81 FF FF FF 80 80 94
+
+collection MI_01&COL01
+usage=FF00:0001 input=7 output=7 feature=0
+input buttons id=10 page=FF00 usage=0001
+output buttons id=10 page=FF00 usage=0001
+
+collection MI_01&COL02
+usage=FF00:0002 input=20 output=20 feature=0
+input buttons id=11 page=FF00 usage=0002
+output buttons id=11 page=FF00 usage=0002
+
+USB version=6401
+
+HID++ on VID_046D&PID_C24F&MI_01&COL02
+
+Features
+01 0001 v0  feature set
+02 0002 v0
+03 0003 v0  firmware
+04 0005 v0  name
+05 1E00 v0  hidden
+06 1EB0 v0  hidden internal
+07 1801 v0  hidden internal
+08 1802 v0  hidden internal
+09 00C1 v0
+
+0003 firmware
+entity 0=00 55 31 20 64 01 00 11 00 00 00 00 00 00 00 00
+entity 1=01 42 4C 31 83 00 00 02 00 00 00 00 00 00 00 00
+entity 2=02 48 57 20 00 00 00 00 00 00 00 00 00 00 00 00
+entity 3=04 50 49 58 00 00 00 5A 00 00 00 00 00 00 00 00
+
+Drivers, also of the ids it had before
+USB VID_046D&PID_C24F service=usbccgp lower= upper= driver=Microsoft 10.0.26100.10248
+USB VID_046D&PID_C24F&MI_00 service=HidUsb lower= upper= driver=Microsoft 10.0.26100.10068
+USB VID_046D&PID_C24F&MI_01 service=HidUsb lower= upper= driver=Microsoft 10.0.26100.10068
+HID VID_046D&PID_C24F&MI_00 service= lower= upper= driver=Microsoft 10.0.26100.10068
+HID VID_046D&PID_C24F&MI_01&Col01 service= lower= upper= driver=Microsoft 10.0.26100.10068
+HID VID_046D&PID_C24F&MI_01&Col02 service= lower= upper= driver=Microsoft 10.0.26100.10068
+
+Windows' axes (DirectInput)
+axis id=2 page=0001 usage=0030 name=Eje X calibration=0 32613 65535
+axis id=102 page=0001 usage=0031 name=Eje Y calibration=3 128 252
+axis id=502 page=0001 usage=0035 name=Rotación Z calibration=3 128 252
+axis id=202 page=0001 usage=0032 name=Eje Z calibration=3 128 252
+
+Received
+last=00 08 00 00 00 25 81 FF FF FF 80 80 94
+Steering=0..65535
+Accelerator=0..255
+Brake=0..255
+Clutch=0..255
+pressed, in order: D-pad up, D-pad left, D-pad down, D-pad right
+not pressed yet: Left paddle, Right paddle, Cross, Square, Circle, Triangle, L2, R2, L3, R3, Share, Options, PS, Enter, +, −, Dial left, Dial right, Gear 1, Gear 2, Gear 3, Gear 4, Gear 5, Gear 6, Reverse
+
+Set=480,100
+
+Log (off)

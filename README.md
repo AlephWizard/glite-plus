@@ -99,7 +99,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | POWERPLAY | LIGHTSPEED | Works | The logo's lighting: effect, colour, brightness, speed. |
 | Litra Beam LX, Beam, Glow | USB | Untested | Front light brightness and warmth; the Beam LX's back light and its effects. |
 | Yeti Orb, Yeti GX | USB | Untested | The light's effects and voice effects that follow your voice; the GX's mute, gain and Smart Audio Lock. |
-| G29 Driving Force | USB | Untested | A live picture of the wheel, pedals and buttons; rotation range, centering spring, rev lights test; buttons as keys, clicks or media keys while G-Lite runs; pedal and steering calibration, kept by Windows. |
+| G29 Driving Force | USB | Works | A live picture of the wheel, pedals and buttons; rotation range, centering spring, rev lights test; buttons as keys, clicks or media keys while G-Lite runs; pedal and steering calibration and pedal sensitivity, kept by Windows. |
 
 ### Other Logitech mice and keyboards
 
@@ -112,7 +112,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 - **Partial**: tried, with some features missing.
 - **Untested**: built from specifications and reports, not tried on a real one yet.
 
-The G735, G522 and other G headsets are listed so a report can be sent; nothing can be changed on them yet. Other Logitech devices show their connection, battery and firmware. Devices that could come next are in [#11](https://github.com/csmarvz/g-lite/issues/11).
+The G735, G522 and other G headsets are listed so a report can be sent; nothing can be changed on them yet. The same goes for the RS50, G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters. Other Logitech devices show their connection, battery and firmware. Devices that could come next are in [#11](https://github.com/csmarvz/g-lite/issues/11).
 
 ## FAQ
 

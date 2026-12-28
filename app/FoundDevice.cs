@@ -12,6 +12,8 @@ class FoundDevice
     public int WirelessId, Version, Battery = -1, Millivolts, BatteryId;
     public byte BatteryFeature;
     public bool BatteryFromVoltage, Charging, Asleep, Hidpp10, PlainHid, BatteryGoodOrLowOnly, HasVendorCollection;
+    // Plugged in, but Windows gives no way to talk to it (Devices.UnreachableRacingGear).
+    public bool Unreachable;
     public int[] Features = new int[0];
 
     public bool Has(int feature) { return Features.Contains(feature); }
@@ -85,10 +87,20 @@ class FoundDevice
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0AF7", RegexOptions.IgnoreCase); }
     }
+    public bool IsRacingGear { get { return PlainHid && Path != null && Regex.IsMatch(Path, "PID_(" + RacingGear.Ids + ")", RegexOptions.IgnoreCase); } }
+    // Settings and HID++ aren't there in a console's mode (docs/research/wheels-and-other.md).
+    public bool IsInConsoleMode
+    {
+        get { return IsInPlayStationMode || Unreachable || IsRacingGear && Regex.IsMatch(Path, @"PID_(C275|C261|C26D)", RegexOptions.IgnoreCase); }
+    }
     // The G29 in PC mode, with its joystick collection found (docs/research/g29.md).
     public bool IsG29
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C24F", RegexOptions.IgnoreCase); }
+    }
+    public bool IsInPlayStationMode
+    {
+        get { return IsRacingGear && Regex.IsMatch(Path, "PID_(" + RacingGear.PlayStationIds + ")", RegexOptions.IgnoreCase); }
     }
     // The G29 in PS4 mode (C260), or starting as a Driving Force (C294), where its USB version tells it (new-lg4ff, facts only).
     public bool IsG29InPs4Mode

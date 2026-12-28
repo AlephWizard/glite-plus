@@ -1110,10 +1110,11 @@ static class Traces
             });
             report("08000000 0080 FFFFFF 000000".Replace(" ", ""));
             script.Slide("Rotation range", 540);
-            script.Slide("Centering spring", 40);
-            script.Slide("Centering spring", 100);
-            script.Slide("Centering spring", 0);
+            script.Press("Centering spring");
+            script.Slide("Centering spring force", 40);
+            script.Slide("Centering spring force", 100);
             script.Drag("Rotation range", 540, 700, 360);
+            script.Press("Centering spring");
             script.Press("Test the rev lights");
             script.Menu("More preset actions", "Save as new preset…");
             script.Type("Rally");
@@ -1130,6 +1131,16 @@ static class Traces
             report("08000000 0010 0A21FF 000000".Replace(" ", ""));
             report("08000000 4080 FFFAFF 000000".Replace(" ", ""));
             script.Press("Calibrate");
+            script.Slide("Brake sensitivity", 80);
+            script.Drag("Clutch sensitivity", 50, 30, 20);
+            // A sensitivity moved while the calibration is reset keeps the reset ends.
+            script.Do("Calibration back, then Brake sensitivity 70", () => { script.Press("Calibration back"); script.Slide("Brake sensitivity", 70); });
+            script.Slide("Brake sensitivity", 80);
+            // Measured again, the brake keeps its sensitivity.
+            script.Press("Calibrate");
+            report("08000000 0080 FF05FF 000000".Replace(" ", ""));
+            report("08000000 0080 FFFFFF 000000".Replace(" ", ""));
+            script.Press("Calibrate");
             script.Press("Calibrate");
             script.Press("Calibration back");
             script.Press("Calibration back");
@@ -1138,7 +1149,7 @@ static class Traces
         }
     }
 
-    // A G29 with a range and a spring kept from before: only the range is sent, until the spring's slider is clicked.
+    // A G29 with a range and a spring that was on: the range is sent at once, the spring after a wait.
     static string G29Kept()
     {
         var found = new FoundDevice
@@ -1146,12 +1157,16 @@ static class Traces
             Key = "trace|g29", Name = "G29 Driving Force", Kind = "wheel", Link = "USB", Index = 0xFF,
             PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24f&mi_00"
         };
-        Settings.Set("wheel." + found.SettingsKey, "360,60");
+        Settings.Set("wheel." + found.SettingsKey, "360,60,on");
         Settings.Set("profile." + found.SettingsKey + ".Loose", "540,-1");
-        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeWheel())))
+        var wheel = new FakeWheel();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, wheel)))
         {
             script.Slide("Rotation range", 500);
-            script.Drag("Centering spring", 60);
+            // The connection drops as the spring is switched off: off is sent once the wheel is found again.
+            script.Do("the connection drops, Centering spring off", () => { wheel.FailsNext = true; script.Press("Centering spring"); });
+            script.Do("the wheel is found again", () => ((WheelPage)script.Page).SetFound(found));
+            script.Press("Centering spring");
             script.Pick("G-Lite preset", "Loose");
             return script.Text;
         }

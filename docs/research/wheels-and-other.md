@@ -25,6 +25,27 @@ Identifiers below come from [Oversteer's wheel_ids.py](https://github.com/berarm
 | WingMan Formula Force / GP | 046D:C291 / C293 | Legacy wheel tables |
 | WingMan Formula GP | 046D:C20E | Legacy input table; check actual FFB capability |
 
+From G HUB's device files, the ids the table above lacks. G-Lite lists them all (`app/RacingGear.cs`), with a report and no settings, and never sends anything to a firmware mode.
+
+| Product | Before PC mode | Firmware mode |
+|---|---|---|
+| G29 | C260 (PS4), C294 (compatibility) | AAB8 |
+| G920 | C261 (Xbox mode, over WinUSB) | AAB9 |
+| G923 PlayStation | C267 | not listed |
+| G923 Xbox | C26D | AAF1 |
+| G PRO | C269 (PlayStation, no settings) | AAFF |
+| RS50 | C275 (Xbox edition) | AB2B |
+
+| Accessory on its own USB cable | Id | Firmware mode |
+|---|---|---|
+| PRO pedals | C26A | AAEC |
+| RS pedals | C277 | AB2C |
+| RS H-shifter | C26B | AAED |
+| RS Shifter and Handbrake | C278 | AB2D |
+| Racing Adapter | C273 | AB23 |
+
+By G HUB's files and the Linux drivers, the G25, G27 and Driving Force GT take the G29's F8 commands (range `F8 81`), and the G923 PlayStation most of them, plus HID++ 807A, 8127, 80A3 and 80D0. The Driving Force Pro has another range command. The G920 and G923 Xbox are HID++.
+
 Wheel mode changes can re-enumerate the same physical device under an older product's PID. Map native identity, compatibility identity and selected mode separately. A PRO PID can also represent an RS50 in PRO compatibility mode according to the TrueForce project's hardware documentation.
 
 ## Useful implementations

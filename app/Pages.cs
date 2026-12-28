@@ -1031,7 +1031,7 @@ class ColorRow
     public int Right { get { return more.Right; } }
 }
 
-class InfoPage : Control
+class InfoPage : Control, IPage
 {
     readonly DeviceSubtitle subtitle;
     readonly Label title, head, text, link, battery, firmware, features, mediaLabel, mediaNote;
@@ -1039,6 +1039,11 @@ class InfoPage : Control
     readonly Toggle media;
     readonly ReportView report;
     FoundDevice found, applied;
+    // What racing gear sends while its page shows, for its report.
+    readonly InputRecord received = new InputRecord();
+    InputRecorder recorder;
+    // The window while this page shows in it, null otherwise.
+    Form window;
 
     string MediaKey { get { return "fnswap." + found.SettingsKey; } }
 
@@ -1098,7 +1103,8 @@ class InfoPage : Control
             string text = null, error = null;
             try
             {
-                if (device.PlainHid) text = Report.PlainHidReport(device, "none, not supported yet");
+                if (device.PlainHid) text = Report.PlainHidReport(device, "none, not supported yet")
+                    + (device.IsRacingGear ? "\r\nReceived\r\n" + received.Report() : "");
                 else using (var hidpp = new Hidpp(device.Path, device.Index, device.ShortPath))
                     text = device.Hidpp10
                         ? Report.Registers(hidpp, device, "none, not supported yet")
@@ -1153,6 +1159,46 @@ class InfoPage : Control
         return Ui.Text(box, "", 120, y, () => Theme.Text, 9.75f);
     }
 
+    public Task Queue { get { return Task.FromResult(true); } }
+
+    public void Shown()
+    {
+        window = FindForm();
+        if (window != null) window.Resize += WindowResized;
+        RecordInput();
+    }
+
+    public void Hidden()
+    {
+        if (window != null) window.Resize -= WindowResized;
+        window = null;
+        RecordInput();
+    }
+
+    void WindowResized(object sender, EventArgs e) { RecordInput(); }
+
+    // Settings and the logs cover the page without Hidden.
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        RecordInput();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) Hidden();
+        base.Dispose(disposing);
+    }
+
+    // Only while the page can be seen: reading a wheel next to a game can spoil its force feedback (docs/research/rs50.md, section 5).
+    void RecordInput()
+    {
+        bool needed = window != null && Visible && window.WindowState != FormWindowState.Minimized && found.IsRacingGear && found.HasVendorCollection;
+        if (recorder != null && (!needed || recorder.Ended || recorder.Path != found.Path)) { recorder.Dispose(); recorder = null; }
+        if (!needed || recorder != null) return;
+        try { recorder = new InputRecorder(found.Path, received); }
+        catch (IOException ex) { Log.Add(found.ShortName, "error", ex.Message); }
+    }
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
@@ -1181,6 +1227,15 @@ class InfoPage : Control
         text.Text = device.Asleep
             ? "It's paired but didn't answer. Wake it with a key press or a click, and G-Lite picks it up."
             : "G-Lite can't change this device yet. A report of what it supports helps add it. G-Lite only reads the device, and nothing is sent until you paste the report somewhere.";
+        if (device.IsInConsoleMode)
+        {
+            head.Text = "No PC mode";
+            text.Text = "G-Lite can't reach its settings like this: it's in a console's mode, or Logitech's driver holds it. Choose PC mode "
+                + "on the wheel, or start G HUB, which can switch it. A report helps all the same.";
+        }
+        else if (device.IsRacingGear)
+            text.Text = "G-Lite can't change it yet; a report helps add it. Before creating it, stay on this page and move everything it has: "
+                + "the wheel and each pedal all the way, then each button in turn. G-Lite only reads it.";
         bool switches = device.IsG29InOtherMode;
         if (switches)
         {
@@ -1205,6 +1260,7 @@ class InfoPage : Control
         int rest = device.Features.Length - known.Count;
         features.Text = device.Features.Length == 0 ? "–"
             : string.Join(", ", named) + (rest > 0 ? (named.Count > 0 ? ", and " : "") + rest + " more in the report" : "");
+        RecordInput();
     }
 }
 

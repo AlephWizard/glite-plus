@@ -1,6 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.28-beta] - 2026-12-29
+
+### Added
+
+- RS50, G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters: listed, with a report that helps add them (untested). Nothing can be changed on them yet.
+- G29: a sensitivity for each pedal, kept by Windows with the calibration, for DirectInput games (untested).
+
+### Changed
+
+- G29: the centering spring has its own switch, off by default, and a force. Left on, it comes back 5 seconds after G-Lite finds the wheel. A spring set in 0.1.27-beta starts off, with its force kept.
+
+### Fixed
+
+- G29: a click of the dial shows in the picture and in Bindings; it was too short to be seen. The rest is confirmed working by @jmapagchema, on 0.1.27-beta and without Logitech's software.
 
 ## [0.1.27-beta] - 2026-12-28
 

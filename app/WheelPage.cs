@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -20,9 +21,10 @@ class WheelPicture : DrawnControl
         "1", "2", "3", "4", "5", "6", "R", "+", "−", "Dial R", "Dial L", "Enter", "PS", "Up", "Right", "Down", "Left"
     };
     // As they stand on the floor.
-    static readonly int[] Pedals = { WheelState.Clutch, WheelState.Brake, WheelState.Accelerator };
+    public static readonly int[] Pedals = { WheelState.Clutch, WheelState.Brake, WheelState.Accelerator };
 
     WheelState state = WheelState.AtRest();
+    int buttonsDown;
     AxisRange[] ranges = Enumerable.Range(0, WheelState.Axes).Select(AxisRange.Whole).ToArray();
     int degrees = WheelSettings.MaxRange;
     bool known;
@@ -41,10 +43,11 @@ class WheelPicture : DrawnControl
         AccessibleName = "Wheel and pedals";
     }
 
-    // reading: whether the state comes from the wheel; without it, only the outlines.
-    public void Display(WheelState newState, AxisRange[] calibration, int rotation, bool reading)
+    // reading: whether the state comes from the wheel; without it, only the outlines. shownDown: the buttons to light (ShownButtons).
+    public void Display(WheelState newState, int shownDown, AxisRange[] calibration, int rotation, bool reading)
     {
         state = newState;
+        buttonsDown = shownDown;
         ranges = calibration;
         degrees = rotation;
         known = reading;
@@ -90,7 +93,7 @@ class WheelPicture : DrawnControl
         for (int place = 0; place < WheelState.Order.Length; place++)
         {
             int button = WheelState.Order[place];
-            bool down = known && (state.Down >> button & 1) != 0;
+            bool down = known && (buttonsDown >> button & 1) != 0;
             var bounds = new RectangleF(left + place % Columns * (width + space) + 0.5f, place / Columns * (height + space) + 0.5f,
                 width - 1, height - 1);
             Ui.Fill(graphics, bounds, 4 * DpiScale, down ? Theme.Accent : Theme.Card, down ? Theme.Accent : Theme.Border);
@@ -142,19 +145,24 @@ class WheelPage : DevicePage
     bool loading, ready, shown, unheard;
     // A slider's value in a drag not yet let go, null outside one.
     WheelSettings dragged;
-    // Whether the user turned the spring on since the wheel was found: it moves the wheel, so one kept from before waits for them.
-    volatile bool springOn;
+    // Whether the spring may be sent: the user set it, or springWait has passed since the wheel was found.
+    volatile bool springReady;
+    // On the queue: the wheel may still have a spring G-Lite sent, on a connection since lost. Off is then sent without the wait.
+    bool springLeftOn;
+    // Just plugged in, the wheel turns by itself to find its ends. How long that takes on a real one isn't measured.
+    readonly Timer springWait = new Timer { Interval = Manual ? 50 : 5000 };
     readonly Timer debounce = new Timer { Interval = 120 }, liveTimer = new Timer { Interval = 33 };
 
-    internal override bool Busy { get { return debounce.Enabled || base.Busy; } }
+    internal override bool Busy { get { return debounce.Enabled || springWait.Enabled || sensitivityWait.Enabled || base.Busy; } }
 
     readonly WheelPicture picture;
     readonly SegmentedPicker viewPick;
     readonly List<Control>[] viewParts = { new List<Control>(), new List<Control>(), new List<Control>() };
     readonly int[] viewHeights = new int[3];
-    readonly RowText rangeText, springText, lightsText, resetText, newText, backText;
-    readonly Slider range, spring;
-    readonly Label rangeValue, springValue;
+    readonly RowText rangeText, springText, forceText, lightsText, resetText, newText, backText;
+    readonly Slider range, force;
+    readonly Toggle springToggle;
+    readonly Label rangeValue, forceValue;
     readonly FlatButton lightsButton, resetButton, calibrateButton, backButton;
     readonly ButtonRows buttonRows;
     readonly WheelButtons buttons;
@@ -162,6 +170,9 @@ class WheelPage : DevicePage
     // The last state, from the listener's thread; displayed is the one the screen shows.
     volatile WheelState latest = WheelState.AtRest();
     WheelState displayed;
+    readonly ShownButtons shownButtons = new ShownButtons();
+    int displayedDown;
+    readonly Stopwatch clock = Stopwatch.StartNew();
     volatile bool heard;
     WheelListener listener;
     readonly WheelSeen seen = new WheelSeen();
@@ -171,6 +182,13 @@ class WheelPage : DevicePage
     AxisRange[] calibrated = new AxisRange[WheelState.Axes];
     volatile WheelCalibration measuring;
     readonly Label[] axisValues = new Label[WheelState.Axes];
+    // The pedals' sensitivity, by axis (none for the steering), and the calibrations it changed that aren't written yet.
+    readonly Slider[] sensitivities = new Slider[WheelState.Axes];
+    readonly Label[] sensitivityValues = new Label[WheelState.Axes];
+    readonly RowText[] sensitivityTexts = new RowText[WheelState.Axes];
+    readonly AxisRange[] edited = new AxisRange[WheelState.Axes];
+    // From the keyboard or the mouse's wheel, written once the steps stop.
+    readonly Timer sensitivityWait = new Timer { Interval = 300 };
 
     string SettingsName { get { return "wheel." + found.SettingsKey; } }
     string ButtonsName { get { return "wheelbuttons." + found.SettingsKey; } }
@@ -183,6 +201,16 @@ class WheelPage : DevicePage
             (binding, down) => { if (down) BindingInput.Press(binding); else BindingInput.Release(binding); });
         debounce.Tick += (s, e) => { debounce.Stop(); Send(); };
         liveTimer.Tick += (s, e) => ShowLive();
+        springWait.Tick += (s, e) =>
+        {
+            springWait.Stop();
+            if (unheard) return;
+            springReady = true;
+            var want = settings;
+            RunOnDevice(hidpp => Apply(hidpp, want));
+        };
+
+        sensitivityWait.Tick += (s, e) => WriteSensitivity();
 
         picture = Ui.Add(this, new WheelPicture(), 20, BodyTop, Rows.Width, PictureHeight);
         var sheet = UseBody(BodyTop + PictureHeight + PictureGap).Sheet;
@@ -193,30 +221,26 @@ class WheelPage : DevicePage
         const int rowHeight = Ui.RowHeight;
         int top = 0;
         Label heading;
-        var wheel = Rows.Section(sheet, "Wheel", ref top, new RoundedBox(), 3 * rowHeight, out heading);
+        var wheel = Rows.Section(sheet, "Wheel", ref top, new RoundedBox(), 4 * rowHeight, out heading);
         viewParts[SettingsView].AddRange(new Control[] { heading, wheel });
-        rangeText = Rows.Row(wheel, 0, "Rotation range", "From one end to the other");
+        rangeText = Rows.Row(wheel, 0, "Rotation range", "");
         range = Rows.Slider(wheel, 0, "Rotation range", out rangeValue);
         range.Max = WheelSettings.MaxRange;
         range.Stops = Enumerable.Range(4, 87).Select(tens => tens * 10).ToArray();
-        range.Changed += (s, e) => Edit(new WheelSettings(range.Value, settings.Spring), range.Dragging);
+        range.Changed += (s, e) => Edit(new WheelSettings(range.Value, settings.Force, settings.SpringOn), range.Dragging);
         range.Released += (s, e) => LetGo();
-        springText = Rows.Row(wheel, rowHeight, "Centering spring", "Turns the wheel by itself");
-        spring = Rows.Slider(wheel, rowHeight, "Centering spring", out springValue);
-        spring.Changed += (s, e) => Edit(new WheelSettings(settings.Range, spring.Value), spring.Dragging);
-        spring.Released += (s, e) =>
-        {
-            if (dragged == null && KeptSpring) dragged = settings;
-            LetGo();
-        };
-        lightsText = Rows.Row(wheel, 2 * rowHeight, "Rev lights", "Lit one by one, then off");
-        lightsButton = Rows.Button(wheel, 2 * rowHeight, "Test", "Test the rev lights");
+        springText = Rows.Row(wheel, rowHeight, "Centering spring", "");
+        springToggle = Rows.Toggle(wheel, rowHeight, "Centering spring");
+        springToggle.Changed += () => Edit(new WheelSettings(settings.Range, settings.Force, springToggle.Checked), false);
+        forceText = Rows.Row(wheel, 2 * rowHeight, "Centering spring force", "");
+        force = Rows.Slider(wheel, 2 * rowHeight, "Centering spring force", out forceValue);
+        // Off, it still says how strong the spring will be once it's turned on.
+        force.ZeroWhenOff = false;
+        force.Changed += (s, e) => Edit(new WheelSettings(settings.Range, force.Value, settings.SpringOn), force.Dragging);
+        force.Released += (s, e) => LetGo();
+        lightsText = Rows.Row(wheel, 3 * rowHeight, "Rev lights", "");
+        lightsButton = Rows.Button(wheel, 3 * rowHeight, "Test", "Test the rev lights");
         lightsButton.Click += (s, e) => TestLights();
-        string savingText = "The wheel forgets these when it's unplugged and can't be asked for them. G-Lite sets the range again "
-            + "when it finds the wheel, but not the spring, which moves it. Games and G HUB may set their own.";
-        var saving = Rows.Section(sheet, "Saving", ref top, new RoundedBox(), Rows.NoteHeight(savingText) + 2 * NotePadding, out heading);
-        Rows.Note(saving, NotePadding, savingText);
-        viewParts[SettingsView].AddRange(new Control[] { heading, saving });
         viewHeights[SettingsView] = top;
 
         top = 0;
@@ -259,6 +283,19 @@ class WheelPage : DevicePage
         backButton = Rows.Button(axes, (WheelState.Axes + 1) * rowHeight, "Reset", "Calibration back");
         backButton.Click += (s, e) => { if (measuring != null) StopMeasuring(); else ResetCalibration(); };
         viewParts[CalibrationView].AddRange(new Control[] { heading, axes });
+        var pedals = Rows.Section(sheet, "Pedal sensitivity", ref top, new RoundedBox(), WheelPicture.Pedals.Length * rowHeight, out heading);
+        for (int place = 0; place < WheelPicture.Pedals.Length; place++)
+        {
+            int axis = WheelPicture.Pedals[place];
+            sensitivityTexts[axis] = Rows.Row(pedals, place * rowHeight, WheelState.AxisNames[axis], "");
+            var slider = sensitivities[axis] = Rows.Slider(pedals, place * rowHeight, WheelState.AxisNames[axis] + " sensitivity",
+                out sensitivityValues[axis]);
+            slider.ZeroWhenOff = false;
+            slider.Stops = Enumerable.Range(0, 100 / AxisRange.SensitivityStep + 1).Select(step => step * AxisRange.SensitivityStep).ToArray();
+            slider.Changed += (s, e) => EditSensitivity(axis);
+            slider.Released += (s, e) => WriteSensitivity();
+        }
+        viewParts[CalibrationView].AddRange(new Control[] { heading, pedals });
         string windowsText = "Windows keeps the calibration, also without G-Lite, and applies it in games that use DirectInput. Other games "
             + "read the wheel themselves and don't follow it: calibrate in the game there.";
         var note = Rows.Section(sheet, "Where it applies", ref top, new RoundedBox(), Rows.NoteHeight(windowsText) + 2 * NotePadding,
@@ -279,7 +316,7 @@ class WheelPage : DevicePage
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { shown = false; debounce.Dispose(); liveTimer.Dispose(); StopListening(); }
+        if (disposing) { shown = false; debounce.Dispose(); springWait.Dispose(); sensitivityWait.Dispose(); liveTimer.Dispose(); StopListening(); }
         base.Dispose(disposing);
     }
 
@@ -308,33 +345,38 @@ class WheelPage : DevicePage
     {
         dragged = null;
         settings = WheelSettings.FromText(text);
-        if (!restoringPreset) springOn = true;
+        if (!restoringPreset) springReady = true;
         Changed(true);
     }
 
     // Without a preset there's nothing to go back to: the wheel can't be asked what it had.
     protected override void Revert() { }
 
-    protected override void Lost() { sentRange = 0; sentSpring = -1; springOn = false; }
+    protected override void Lost() { sentRange = 0; sentSpring = -1; springReady = false; }
 
     protected override void Opened(Hidpp hidpp)
     {
         sentRange = 0;
         sentSpring = -1;
+        springReady = false;
+        if (settings.SpringOn && IsHandleCreated)
+            BeginInvoke((Action)(() => { if (!IsDisposed) { springWait.Stop(); springWait.Start(); } }));
         Apply(hidpp, settings);
         justOpened = true;
     }
 
-    // On the queue: only what differs from what was sent. Not set after a value was sent (a preset without one): the wheel's full
-    // range, and no spring.
+    // On the queue: only what differs from what was sent. A range not set after one was sent (a preset without one) is the wheel's
+    // full range.
     void Apply(Hidpp hidpp, WheelSettings want)
     {
         int wantedRange = want.Range == 0 && sentRange > 0 ? WheelSettings.MaxRange : want.Range;
-        int wantedSpring = want.Spring < 0 && sentSpring > 0 ? 0 : want.Spring;
         if (wantedRange > 0 && wantedRange != sentRange) { WheelProtocol.SetRange(hidpp, wantedRange); sentRange = wantedRange; }
-        if (wantedSpring < 0 || wantedSpring == sentSpring || (wantedSpring > 0 && !springOn)) return;
+        int wantedSpring = want.SpringOn ? want.Force : 0;
+        if (wantedSpring == sentSpring || (!springReady && (wantedSpring > 0 || !springLeftOn))) return;
+        if (wantedSpring > 0) springLeftOn = true;
         WheelProtocol.SetSpring(hidpp, wantedSpring);
         sentSpring = wantedSpring;
+        if (wantedSpring == 0) springLeftOn = false;
     }
 
     public override void Load()
@@ -404,12 +446,9 @@ class WheelPage : DevicePage
 
     void Take(WheelSettings newSettings)
     {
-        if (newSettings.Spring != settings.Spring || newSettings == settings) springOn = true;
+        if (newSettings.Force != settings.Force || newSettings.SpringOn != settings.SpringOn) springReady = true;
         settings = newSettings;
     }
-
-    // A spring kept from before, not turned on.
-    bool KeptSpring { get { return settings.Spring > 0 && !springOn; } }
 
     void Changed(bool now)
     {
@@ -480,6 +519,7 @@ class WheelPage : DevicePage
     internal void Received(WheelState state)
     {
         latest = state;
+        shownButtons.Update(state.Down, clock.ElapsedMilliseconds);
         heard = true;
         seen.Add(state);
         buttons.Update(state.Down);
@@ -511,9 +551,11 @@ class WheelPage : DevicePage
         if (IsDisposed) return;
         // The demo's wheel moves by itself.
         if (Demo && !Manual) Received(FakeWheel.Moving(DateTime.UtcNow));
-        if (latest == displayed) return;
-        bool buttonsChanged = displayed == null || displayed.Down != latest.Down;
+        int down = shownButtons.At(clock.ElapsedMilliseconds);
+        if (latest == displayed && down == displayedDown) return;
+        bool buttonsChanged = displayed == null || displayedDown != down;
         displayed = latest;
+        displayedDown = down;
         ShowPicture();
         if (openView == CalibrationView) RefreshCalibration();
         if (openView != BindingsView || !buttonsChanged || buttonRows.Recording >= 0) return;
@@ -522,15 +564,15 @@ class WheelPage : DevicePage
 
     void ShowPicture()
     {
-        picture.Display(displayed ?? latest,
-            Enumerable.Range(0, WheelState.Axes).Select(axis =>
-                calibrated[axis] == null || calibrated[axis].Max <= calibrated[axis].Min ? AxisRange.Whole(axis) : calibrated[axis]).ToArray(),
+        picture.Display(displayed ?? latest, displayedDown,
+            Enumerable.Range(0, WheelState.Axes).Select(axis => edited[axis] ?? calibrated[axis])
+                .Select((axisRange, axis) => axisRange == null || axisRange.Max <= axisRange.Min ? AxisRange.Whole(axis) : axisRange).ToArray(),
             settings.Range > 0 ? settings.Range : WheelSettings.MaxRange, heard);
     }
 
     void ShowButtons()
     {
-        int down = heard && displayed != null ? displayed.Down : 0;
+        int down = heard ? displayedDown : 0;
         buttonRows.Pressed = down == 0 ? -1 : WheelState.Order.First(button => (down >> button & 1) != 0);
         buttonRows.Show(WheelState.Names, buttons.Bound, true,
             "Sent by G-Lite while it runs, along with the wheel's own button", WheelState.Order);
@@ -545,11 +587,14 @@ class WheelPage : DevicePage
         viewPick.Index = openView;
         viewPick.Invalidate();
         foreach (var row in new[] { rangeText, springText, lightsText }) row.Enable(ready);
-        range.Enabled = spring.Enabled = lightsButton.Enabled = ready;
+        range.Enabled = springToggle.Enabled = lightsButton.Enabled = ready;
+        forceText.Enable(ready && settings.SpringOn);
+        force.Enabled = ready && settings.SpringOn;
+        if (springToggle.Checked != settings.SpringOn) springToggle.Checked = settings.SpringOn;
         if (!range.Dragging) range.Value = settings.Range > 0 ? settings.Range : WheelSettings.MaxRange;
         range.Invalidate();
-        if (!spring.Dragging) spring.Value = Math.Max(0, settings.Spring);
-        spring.Invalidate();
+        if (!force.Dragging) force.Value = settings.Force;
+        force.Invalidate();
         ShowValues();
         resetButton.Enabled = buttons.Any;
         if (openView == BindingsView) ShowButtons();
@@ -562,10 +607,7 @@ class WheelPage : DevicePage
     {
         var values = dragged ?? settings;
         rangeValue.Text = values.Range > 0 ? values.Range + "°" : "Not set";
-        bool kept = KeptSpring && values.Spring == settings.Spring;
-        springValue.Text = values.Spring < 0 ? "Not set" : values.Spring == 0 || kept ? "Off" : values.Spring + "%";
-        string hint = kept ? "Kept at " + values.Spring + "%: click the slider to turn it on" : "Turns the wheel by itself";
-        if (springText.Hint.Text != hint) springText.Hint.Text = hint;
+        forceValue.Text = values.Force + "%";
     }
 
     void RefreshCalibration()
@@ -582,9 +624,11 @@ class WheelPage : DevicePage
                     : axis == WheelState.Steering ? "Turn it left and right, then hold it straight" : "Press it all the way, then let go";
             }
             else text = calibrated[axis] == null ? "–"
+                : axis != WheelState.Steering && calibrated[axis].SameEnds(AxisRange.Whole(axis)) ? "Not calibrated"
                 : calibrated[axis].Near(AxisRange.Whole(axis)) ? "Not calibrated" : Describe(axis, calibrated[axis]);
             if (axisValues[axis].Text != text) axisValues[axis].Text = text;
         }
+        foreach (int axis in WheelPicture.Pedals) RefreshSensitivity(axis);
         newText.Hint.Text = measuring != null ? "Only what's ready is saved"
             : ready && !known ? "Windows didn't give its calibration of this wheel (see Logs)"
             : "Press each pedal once first: until then it may read wrong";
@@ -596,6 +640,40 @@ class WheelPage : DevicePage
         backButton.Text = measuring != null ? "Cancel" : "Reset";
         backButton.Enabled = measuring != null || (ready
             && Enumerable.Range(0, WheelState.Axes).Any(axis => calibrated[axis] != null && !calibrated[axis].Near(AxisRange.Whole(axis))));
+    }
+
+    void RefreshSensitivity(int axis)
+    {
+        var axisRange = edited[axis] ?? calibrated[axis];
+        var slider = sensitivities[axis];
+        bool usable = ready && measuring == null && axisRange != null && axisRange.Max > axisRange.Min;
+        sensitivityTexts[axis].Enable(usable);
+        slider.Enabled = usable;
+        int sensitivity = axisRange == null ? AxisRange.Linear : axisRange.Sensitivity;
+        if (!slider.Dragging && slider.Value != sensitivity) { slider.Value = sensitivity; slider.Invalidate(); }
+        string text = axisRange == null ? "" : sensitivity.ToString();
+        if (sensitivityValues[axis].Text != text) sensitivityValues[axis].Text = text;
+    }
+
+    void EditSensitivity(int axis)
+    {
+        var axisRange = edited[axis] ?? calibrated[axis];
+        if (axisRange == null) return;
+        edited[axis] = axisRange.WithSensitivity(sensitivities[axis].Value);
+        RefreshSensitivity(axis);
+        ShowPicture();
+        sensitivityWait.Stop();
+        if (!sensitivities[axis].Dragging) sensitivityWait.Start();
+    }
+
+    void WriteSensitivity()
+    {
+        sensitivityWait.Stop();
+        var ranges = (AxisRange[])edited.Clone();
+        if (ranges.All(axisRange => axisRange == null)) return;
+        LogUserAction("Pedal sensitivity: " + string.Join(", ", WheelPicture.Pedals.Where(axis => ranges[axis] != null)
+            .Select(axis => WheelState.AxisNames[axis] + " " + ranges[axis].Sensitivity)));
+        WriteCalibration(ranges, "Sensitivity saved in Windows. Restart a game that's running.");
     }
 
     static string Describe(int axis, AxisRange calibration)
@@ -622,7 +700,7 @@ class WheelPage : DevicePage
         var lines = Log.Read().Where(line => (line.Who == DeviceLabel || line.Who == "Wheel") && line.Kind != "you").ToList();
         return "\r\nWindows' axes (DirectInput)\r\n" + axes
             + "\r\nReceived\r\n" + seen.Report()
-            + "\r\nSet=" + settings.ToText() + (KeptSpring ? ", spring not turned on" : "") + "\r\n\r\nLog" + (Log.On ? "" : " (off)") + "\r\n"
+            + "\r\nSet=" + settings.ToText() + (settings.SpringOn && !springReady ? ", spring not sent yet" : "") + "\r\n\r\nLog" + (Log.On ? "" : " (off)") + "\r\n"
             + string.Concat(lines.Skip(Math.Max(0, lines.Count - 40))
                 .Select(line => (line.Time + " " + line.Kind + " " + line.Text + " " + line.Result).TrimEnd() + "\r\n"));
     }
@@ -647,6 +725,8 @@ class WheelPage : DevicePage
     {
         var ranges = Measured();
         measuring = null;
+        foreach (int axis in WheelPicture.Pedals)
+            if (ranges[axis] != null) ranges[axis] = ranges[axis].WithSensitivity((edited[axis] ?? calibrated[axis]).Sensitivity);
         LogUserAction("Calibration saved: " + string.Join(", ", Enumerable.Range(0, WheelState.Axes).Where(axis => ranges[axis] != null)
             .Select(axis => WheelState.AxisNames[axis] + " " + Describe(axis, ranges[axis]))));
         WriteCalibration(ranges, "Calibration saved in Windows. Restart a game that's running.");
@@ -664,11 +744,18 @@ class WheelPage : DevicePage
     {
         calibrateButton.Enabled = backButton.Enabled = false;
         AxisRange[] read = null;
-        Action<string> failed = message => { RefreshControls(); ShowError(message); };
+        // A sensitivity changed meanwhile builds on these ends, not the old ones, and stays for its own write.
+        for (int axis = 0; axis < ranges.Length; axis++) edited[axis] = ranges[axis] ?? edited[axis];
+        var editedBefore = (AxisRange[])edited.Clone();
+        Action forget = () =>
+        {
+            for (int axis = 0; axis < edited.Length; axis++) if (edited[axis] == editedBefore[axis]) edited[axis] = null;
+        };
+        Action<string> failed = message => { forget(); RefreshControls(); ShowError(message); };
         RunOnDevice(hidpp =>
         {
             windows.Write(ranges);
             read = windows.Read();
-        }, () => { calibrated = read; RefreshControls(); ShowStatus(doneText); }, failed);
+        }, () => { calibrated = read; forget(); RefreshControls(); ShowStatus(doneText); }, failed);
     }
 }

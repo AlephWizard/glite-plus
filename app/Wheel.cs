@@ -57,29 +57,39 @@ class WheelState
     }
 }
 
-// The rotation range and the centering spring, 0 and -1 until they're set: the wheel can't be asked for them.
+// The rotation range, 0 until it's set, and the centering spring: the wheel can't be asked for them.
 class WheelSettings
 {
-    public const int MinRange = 40, MaxRange = 900;
-    public readonly int Range, Spring;
+    // The spring's force is G HUB's default until it's set.
+    public const int MinRange = 40, MaxRange = 900, DefaultForce = 10;
+    const string On = "on";
+    public readonly int Range;
+    public readonly bool SpringOn;
+    // -1 until it's set.
+    readonly int force;
 
-    public WheelSettings(int range, int spring)
+    public WheelSettings(int range, int springForce, bool springOn)
     {
         // Never outside: a G29 demo calls 924 "possibly damaging" (docs/research/g29.md).
         Range = range <= 0 ? 0 : Math.Max(MinRange, Math.Min(MaxRange, range));
-        Spring = spring < 0 ? -1 : Math.Min(100, spring);
+        SpringOn = springOn;
+        // 0.1.27-beta had no switch: 0 was its off.
+        force = springForce < 0 || (springForce == 0 && !springOn) ? -1 : Math.Max(1, Math.Min(100, springForce));
     }
 
-    public bool Any { get { return Range > 0 || Spring >= 0; } }
+    public int Force { get { return force < 0 ? DefaultForce : force; } }
 
-    public string ToText() { return Any ? Range + "," + Spring : ""; }
+    public bool Any { get { return Range > 0 || SpringOn; } }
+
+    // Without "on", as 0.1.27-beta wrote it, the spring is off.
+    public string ToText() { return Any || force >= 0 ? Range + "," + force + (SpringOn ? "," + On : "") : ""; }
 
     public static WheelSettings FromText(string text)
     {
         var parts = (text ?? "").Split(',');
-        int range = 0, spring = -1;
-        return parts.Length == 2 && int.TryParse(parts[0], out range) && int.TryParse(parts[1], out spring)
-            ? new WheelSettings(range, spring) : new WheelSettings(0, -1);
+        int range = 0, springForce = -1;
+        return parts.Length >= 2 && int.TryParse(parts[0], out range) && int.TryParse(parts[1], out springForce)
+            ? new WheelSettings(range, springForce, parts.Length > 2 && parts[2] == On) : new WheelSettings(0, -1, false);
     }
 }
 
@@ -125,16 +135,43 @@ class AxisRange
 
     public static AxisRange Whole(int axis) { return Pedal(0, WheelState.Full(axis)); }
 
-    // The middle halfway, so the pedal stays linear.
-    public static AxisRange Pedal(int min, int max) { return new AxisRange(min, (min + max + 1) / 2, max); }
+    // Windows makes the middle half of the output: halfway for a linear pedal, nearer to where it's up (max) for one that reacts
+    // sooner. From a tenth of the travel to nine tenths, so neither side is empty.
+    public static AxisRange Pedal(int min, int max, int sensitivity = Linear)
+    {
+        return new AxisRange(min, min + ((max - min) * (100 + 8 * sensitivity) + 500) / 1000, max);
+    }
+
+    public const int Linear = 50, SensitivityStep = 5;
+
+    // A pedal's, 0 to 100, from where its middle is.
+    public int Sensitivity
+    {
+        get
+        {
+            if (Center <= Min || Center >= Max) return Linear;
+            double exact = ((Center - Min) * 1000.0 / (Max - Min) - 100) / 8;
+            return Math.Max(0, Math.Min(100, (int)Math.Round(exact / SensitivityStep) * SensitivityStep));
+        }
+    }
+
+    public AxisRange WithSensitivity(int sensitivity) { return Pedal(Min, Max, sensitivity); }
+
+    public bool SameEnds(AxisRange other) { return Math.Abs(Min - other.Min) <= 1 && Math.Abs(Max - other.Max) <= 1; }
 
     public bool Near(AxisRange other)
     {
         return Math.Abs(Min - other.Min) <= 1 && Math.Abs(Center - other.Center) <= 1 && Math.Abs(Max - other.Max) <= 1;
     }
 
-    // How far a pedal is pressed, 0 to 1: it sends its highest value when it's up.
-    public double Pressed(int value) { return Max <= Min ? 0 : Math.Max(0, Math.Min(1, (Max - value) / (double)(Max - Min))); }
+    // How far a pedal is pressed, 0 to 1, as Windows gives it to games: it sends its highest value when it's up.
+    public double Pressed(int value)
+    {
+        if (Max <= Min) return 0;
+        double pressed = Center <= Min || Center >= Max ? (Max - value) / (double)(Max - Min)
+            : value >= Center ? (Max - value) / (2.0 * (Max - Center)) : 0.5 + (Center - value) / (2.0 * (Center - Min));
+        return Math.Max(0, Math.Min(1, pressed));
+    }
 
     // Where the wheel is turned, -1 to 1.
     public double Turned(int value)
@@ -213,6 +250,37 @@ class WheelSeen
                     .Select(axis => WheelState.AxisNames[axis] + "=" + lowest[axis] + ".." + highest[axis] + "\r\n"))
                 + "pressed, in order: " + names(pressed) + "\r\n"
                 + "not pressed yet: " + names(WheelState.Order.Where(button => !pressed.Contains(button))) + "\r\n";
+        }
+    }
+}
+
+// The buttons to show as down: a click of the dial is over before the screen's next frame (@jmapagchema's G29), so each press shows for
+// a moment.
+class ShownButtons
+{
+    public const int LeastMilliseconds = 150;
+    readonly long[] pressedAt = Enumerable.Repeat(-1L, WheelState.Names.Length).ToArray();
+    int down;
+
+    // On the listener's thread. The times are any clock's, in milliseconds from 0.
+    public void Update(int nowDown, long time)
+    {
+        lock (pressedAt)
+        {
+            for (int button = 0; button < pressedAt.Length; button++)
+                if ((nowDown >> button & 1) != 0 && (down >> button & 1) == 0) pressedAt[button] = time;
+            down = nowDown;
+        }
+    }
+
+    public int At(long time)
+    {
+        lock (pressedAt)
+        {
+            int shown = down;
+            for (int button = 0; button < pressedAt.Length; button++)
+                if (pressedAt[button] >= 0 && time - pressedAt[button] < LeastMilliseconds) shown |= 1 << button;
+            return shown;
         }
     }
 }
