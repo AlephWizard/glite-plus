@@ -1489,6 +1489,33 @@ class FakeMouse : Hidpp
         return mouse;
     }
 
+    // A G502 X LIGHTSPEED after its firmware update (MPM 30.01, build 0019), running a factory profile: 0x8100 fn 0, the DPI list,
+    // the user directory never written and its two factory profiles as read from a real one (g502-hub #29).
+    public static FakeMouse G502XUpdated()
+    {
+        var mouse = new FakeMouse
+        {
+            Wide = true, SensorBits = 0x0D, ZoneCount = 0, Info = "010A0105020B1000FF0A04", Dpi = 1600, Stage = 2, Rate = 3, Wheel = true,
+            WideDpiPages = new[] { "0064E00100C8E00201F4E00503", "E8E00A07D0E0141388E0322710", "E0644E20E07D7D00E0C8ABE000", "00" }
+        };
+        mouse.Sectors.Clear();
+        mouse.Sectors[0x0000] = Enumerable.Repeat((byte)0xFF, 255).ToArray();
+        mouse.Sectors[0x0101] = FakeHidpp.Hex(
+            "0102002003B00440066009800CFFFFFFFF00FFFFFFFFFFFFFFFFFFFF3C002C0180010001800100028001000480010008900700" +
+            "00800100109001000090020000900A00009003000090040000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF0F000000000000006400000F0000000000000064000010000000000000006400001000000000000000640000000000");
+        mouse.Sectors[0x0102] = FakeHidpp.Hex(
+            "0202002003B00440066009800CFFFFFFFF00FFFFFFFFFFFFFFFFFFFF3C002C0180010001800100028001000480010008900B00" +
+            "00800100109001000090020000900A000090030000900400009010000090110000FFFFFFFFFFFFFFFFFFFFFFFF800100018001" +
+            "00028002011780010008FFFFFFFF800100108002032B8002012B800201278002011D8002011B800300EA800300E9FFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF0F000000000000006400000F0000000000000064000010000000000000006400001000000000000000640000000000");
+        mouse.current = 0x0101;
+        return mouse;
+    }
+
     static FakeMouse Wider(string info, string buttons)
     {
         var mouse = new FakeMouse { Wide = true, ZoneCount = 0, Info = info, Dpi = 800, Stage = 1, Rate = 3 };
@@ -1510,7 +1537,7 @@ class FakeMouse : Hidpp
 
     int[] Stages
     {
-        get { return Wide ? MouseProtocol.WideStages(Sectors[current], new[] { 100, 32000 }) : MouseProtocol.StagesOf(Sectors[current]); }
+        get { return Wide && !Info.StartsWith("010A", StringComparison.OrdinalIgnoreCase) ? MouseProtocol.WideStages(Sectors[current], new[] { 100, 32000 }) : MouseProtocol.StagesOf(Sectors[current]); }
     }
 
     // The DPI button under the wheel: the next stage, as the mouse does on its own before it sends 0x8100 event fn 1.

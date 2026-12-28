@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- G502 X, G502 X LIGHTSPEED and G502 X PLUS on their newer firmware (profile format 10): the DPI stages and bindings are shown, not saved yet (untested).
+
 ## [0.1.26-beta] - 2026-12-28
 
 ### Added
