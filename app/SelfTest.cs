@@ -101,6 +101,7 @@ static class SelfTest
             && WindowsCalibration.Ids(direct.Concat(new[] { windowsAxis(0x36, 5) }).ToList()).SequenceEqual(new[] { 1, 2, 3, 5 })
             && WindowsCalibration.Ids(direct).SequenceEqual(new[] { 1, 2, 3, 0 }),
             "the G29's clutch is Windows' Y axis, or a slider with Logitech's driver");
+        CheckRacingGear(found);
         var seen = new WheelSeen();
         Check(seen.Report() == "nothing received\r\n", "nothing received from the wheel yet");
         seen.Add(WheelState.Decode(Hex("00180000000080FFFFFF000000"), 13));
@@ -144,6 +145,45 @@ static class SelfTest
         Check(new WheelSettings(540, 20).ToText() == "540,20" && WheelSettings.FromText("540,20").Range == 540
             && WheelSettings.FromText("2000,300").Range == 900 && WheelSettings.FromText("2000,300").Spring == 100
             && !WheelSettings.FromText("").Any && new WheelSettings(0, -1).ToText() == "", "the wheel's settings as text, within its limits");
+    }
+
+    static void CheckRacingGear(Func<string, int, FoundDevice> found)
+    {
+        Check(RacingGear.Names.Keys.All(pid => found(pid, 0).IsRacingGear) && !RacingGear.Names.Keys.Intersect(RacingGear.FirmwareIds.Split('|')).Any()
+            && RacingGear.Names.Keys.Where(pid => pid != "C24F").All(pid => DeviceTable.For(found(pid, 0)) == null)
+            && RacingGear.Name("C272", new[] { "", "RS50 Base for PlayStation/PC" }) == "RS50 Racing Wheel"
+            && RacingGear.Name("C272", new[] { "PRO Racing Wheel" }) == "G PRO Racing Wheel",
+            "every wheel, pedal and shifter is listed, none gets another's screen, and the product name tells an RS50 from a G PRO");
+        Check(found("C267", 0).IsInConsoleMode && found("C275", 0).IsInConsoleMode && !found("C276", 0).IsInConsoleMode
+            && !found("C29B", 0).IsInConsoleMode, "a wheel in a console's mode is told to choose PC mode");
+
+        var answer = new byte[64];
+        Hex("12FF0B12010A0A").CopyTo(answer, 0);
+        answer[40] = 0x7F;
+        Check(RacingHidpp.Answer(answer, 0xFF, 0x0B, 0x12).Length == 37 && RacingHidpp.Answer(answer, 0xFF, 0x0B, 0x13) == null
+            && RacingHidpp.Answer(answer, 0x05, 0x0B, 0x12) == null
+            && RacingHidpp.Answer(Hex("12FF0B12").Concat(new byte[60]).ToArray(), 0xFF, 0x0B, 0x12).Length == 16,
+            "a direct drive wheel's 64-byte answer, without the zeros past 16 bytes");
+        int code = 0;
+        try { RacingHidpp.Answer(Hex("12FFFF0B1205").Concat(new byte[58]).ToArray(), 0xFF, 0x0B, 0x12); }
+        catch (HidppError ex) { code = ex.Code; }
+        Check(code == 5, "a direct drive wheel's 64-byte error");
+
+        var spy = new Recorder(new FakeDirectDrive());
+        var report = Report.Build(spy, new FoundDevice { Name = "RS50 Racing Wheel", Kind = "wheel" }, "none");
+        Check(spy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3))
+            && !spy.Calls.Any(call => call.Item1 == 0x8123 || call.Item1 == 0x00C3 || call.Item1 == 0x8133 && call.Item2 != 0)
+            && !Report.Reads[0x8139].Contains(1) && !Report.Reads[0x807A].Contains(4) && !Report.Reads[0x812C].Any(fn => fn > 2)
+            && report.Contains("8138 rotation range") && report.Contains("pattern 1=") && report.Contains(" AB\r\n"),
+            "a wheel's report only reads, never its force feedback, and has its long answers whole");
+
+        var record = new InputRecord();
+        Check(record.Report() == "nothing received\r\n", "nothing received from a joystick yet");
+        record.Add(Hex("000880"), new int[0]);
+        record.Add(Hex("00FF10"), new[] { 3 });
+        record.Add(Hex("000820"), new[] { 1, 3 });
+        Check(record.Report() == "last=00 08 20\r\nlowest=00 08 10\r\nhighest=00 FF 80\r\nbuttons, in the order pressed: 3 1\r\n",
+            "a joystick's messages: each byte's ends and the buttons pressed");
     }
 
     // The G515 RAPID TKL's save refuses what it can't check (docs/G515-RAPID.md), reads a directory with or without the G515's ending
@@ -3334,6 +3374,29 @@ static class SelfTest
                 System.IO.Path.GetFileName(trace) + " shows no status cut short (shorten the text, or make room in the footer)");
         Console.WriteLine(only == null ? "selftest ok" : "selftest ok, but of the traces only " + string.Join(", ", only) + " ran");
         return 0;
+    }
+}
+
+// A direct drive wheel's features, each answering with 32 bytes (docs/research/rs50.md, section 2).
+class FakeDirectDrive : Hidpp
+{
+    static readonly int[] Features = { 0x0001, 0x0003, 0x0005, 0x00C3, 0x8040, 0x807A, 0x807B, 0x80A3, 0x80A4, 0x80B1, 0x80D0, 0x8120, 0x8123,
+        0x8127, 0x812C, 0x8130, 0x8132, 0x8133, 0x8134, 0x8135, 0x8136, 0x8137, 0x8138, 0x8139, 0x8140, 0x1B30 };
+
+    public FakeDirectDrive() : base(false) { }
+
+    protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
+    {
+        var reply = new byte[32];
+        if (featureIndex == 0) reply[0] = (byte)(Array.IndexOf(Features, parameters[0] << 8 | parameters[1]) + 1);
+        else if (Features[featureIndex - 1] == 0x0001 && fn == 0) reply[0] = (byte)Features.Length;
+        else if (Features[featureIndex - 1] == 0x0001)
+        {
+            reply[0] = (byte)(Features[parameters[0] - 1] >> 8);
+            reply[1] = (byte)Features[parameters[0] - 1];
+        }
+        else { reply[0] = 2; reply[31] = 0xAB; }
+        return reply;
     }
 }
 

@@ -12,6 +12,7 @@ Only what's left: finished work goes to the CHANGELOG and to its device's doc. T
 - [readability-plan.md](readability-plan.md): the code's readability.
 - [research/app-review.md](research/app-review.md): what the facts from G HUB, Options+ and LGS say to fix and add, by device group, and in which order. The calls are in [research/ghub-calls.md](research/ghub-calls.md).
 - [research/g29.md](research/g29.md): the G29 is untested: a report from a real one, whether it takes the 17-byte commands on Windows without Logitech's driver (rev lights first), the switch to PC mode, and which games follow the calibration.
+- [research/rs50.md](research/rs50.md): the RS50 and G PRO wheel, and the other wheels, pedals and shifters. Listed with a report, untested. Next: a report from a real one, then the RS50's settings in the order of section 7. The G27, G25, Driving Force GT and G923 PlayStation share most of the G29's commands ([research/wheels-and-other.md](research/wheels-and-other.md)).
 - [webcams-plan.md](webcams-plan.md): the C920 and other webcams, out of scope for now.
 
 ## Devices that would add the most

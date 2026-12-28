@@ -112,7 +112,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 - **Partial**: tried, with some features missing.
 - **Untested**: built from specifications and reports, not tried on a real one yet.
 
-The G735, G522 and other G headsets are listed so a report can be sent; nothing can be changed on them yet. Other Logitech devices show their connection, battery and firmware. Devices that could come next are in [#11](https://github.com/csmarvz/g-lite/issues/11).
+The G735, G522 and other G headsets are listed so a report can be sent; nothing can be changed on them yet. The same goes for the RS50, G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters. Other Logitech devices show their connection, battery and firmware. Devices that could come next are in [#11](https://github.com/csmarvz/g-lite/issues/11).
 
 ## FAQ
 

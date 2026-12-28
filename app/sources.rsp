@@ -18,6 +18,7 @@ G510.cs
 G510Page.cs
 Wheel.cs
 WindowsCalibration.cs
+RacingGear.cs
 WheelPage.cs
 LitraProtocol.cs
 LightPage.cs

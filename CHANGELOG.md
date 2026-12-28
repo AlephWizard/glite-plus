@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- RS50, G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters: listed, with a report that helps add them (untested). Nothing can be changed on them yet.
+
 ## [0.1.27-beta] - 2026-12-28
 
 ### Added

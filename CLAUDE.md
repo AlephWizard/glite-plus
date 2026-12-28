@@ -35,7 +35,7 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - Button bindings, for mice and the G815's G keys: `app/Buttons.cs`; onboard macros: `app/Macros.cs`, and their view, `app/MacrosView.cs`
 - Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`; the Centurion headsets share `app/CenturionPage.cs` (their screen) and `app/Centurion.cs` (their transport and reads): the A50 X, `app/A50XPage.cs`, `A50X.cs`, over `A50XBaseStation.cs` (`docs/research/a50x.md`); the PRO X 2 LIGHTSPEED, `app/ProX2Page.cs`, `ProX2.cs`, over `ProX2Dongle.cs` (`docs/research/prox2.md`)
 - G510 and G19: `app/G510Page.cs`, `G510.cs`
-- Wheels (G29): `app/WheelPage.cs`, `Wheel.cs` (report, commands, bindings, calibration measured), `WindowsCalibration.cs` (Windows' calibration, through DirectInput) (`docs/research/g29.md`)
+- Wheels (G29): `app/WheelPage.cs`, `Wheel.cs` (report, commands, bindings, calibration measured), `WindowsCalibration.cs` (Windows' calibration, through DirectInput) (`docs/research/g29.md`); the other wheels, pedals and shifters, report only: `app/RacingGear.cs` (`docs/research/rs50.md`)
 - Litra lights: `app/LightPage.cs`, `LitraProtocol.cs`
 - Microphones (Yeti Orb, Yeti GX): `app/MicPage.cs`, `Microphone.cs` (`docs/microphones.md`)
 - Other Logitech devices: `app/OtherDevicePage.cs`, `OtherDevice.cs`
@@ -63,6 +63,7 @@ What each device family is sent, and what was tried on a real one, is in `docs/p
 - Never save to a G700 or G700s through its receiver, nor write a G9x family mouse's pages 0 (RAM) and 1 (the directory).
 - Never send the G600's F0, nor the G300's F0, F1 and F2.
 - Never send the G29 a range outside 40 to 900 degrees, nor anything to it in firmware mode (USB AAB8).
+- Never write to a direct drive wheel's force stream (page FFFD), send it force feedback (0x8123) or the G29's F8 commands, nor send anything to racing gear in firmware mode (`RacingGear.FirmwareIds`).
 - Never write 0x010A (firmware update) on a Centurion headset, or the features G HUB doesn't touch.
 - Look up feature indexes at runtime.
 - `Report.Build` calls only the functions in `Report.Reads`. Add a function there only when it's known to only read.

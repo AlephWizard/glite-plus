@@ -14,6 +14,8 @@ static class Devices
     public static bool LinkUp(byte[] report) { return report.Length > 4 && (report[4] & 0x40) == 0; }
 
     const string HidClass = "#{4d1e55b2-f16f-11cf-88cb-001111000030}";
+    // GUID_DEVINTERFACE_USB_DEVICE: devices Windows has no HID driver for too.
+    const string UsbClass = "#{a5dcbf10-6530-11d2-901f-00c04fb951ed}";
     public static readonly string[] Kinds = { "keyboard", "device", "device", "mouse", "mouse", "mouse", "device", "device", "headset" };
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -33,7 +35,7 @@ static class Devices
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_Interface_List(ref Guid interfaceClass, string deviceId, char[] buffer, int length, int flags);
 
-    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|C24F|C260|C294)", RegexOptions.IgnoreCase);
+    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase);
     // Audio devices, and old devices that may not speak HID++ (or answer it): listed for their report when the HID++ scan didn't find them.
     // Ids from docs/research/device-map.md and usb-id-registry.md. Each keyboard by its G-key or LCD component, so it's listed once.
     static readonly Regex UnfoundModels = new Regex(
@@ -45,10 +47,6 @@ static class Devices
         { "C216", new[] { "Gamepad F310", "gamepad" } },
         { "C218", new[] { "Rumble Gamepad F510", "gamepad" } },
         { "C219", new[] { "Wireless Gamepad F710", "gamepad" } },
-        { "C24F", new[] { "G29 Driving Force", "wheel" } },
-        { "C260", new[] { "G29 Driving Force", "wheel" } },
-        // Older wheels start as a Driving Force too: FoundDevice.IsG29InOtherMode tells the G29 by its version.
-        { "C294", new[] { "Driving Force", "wheel" } },
         { "C01E", new[] { "MX518 Optical Mouse", "mouse" } },
         { "C051", new[] { "MX518 Optical Mouse", "mouse" } },
         { "C041", new[] { "G5 Laser Mouse", "mouse" } },
@@ -77,17 +75,20 @@ static class Devices
         { "C24D", new[] { "G710 Gaming Keyboard", "keyboard" } },
     };
 
-    public static string[] HidIds()
+    public static string[] HidIds() { return Ids(HidClass, @"\\?\HID#"); }
+
+    // Logitech's ids Windows lists now with this interface class.
+    static string[] Ids(string interfaceClass, string start)
     {
-        var hid = new Guid(HidClass.Substring(2, 36));
+        var classId = new Guid(interfaceClass.Substring(2, 36));
         for (int attempt = 0; attempt < 3; attempt++)
         {
             int length;
-            if (CM_Get_Device_Interface_List_Size(out length, ref hid, null, 0) != 0) break;
+            if (CM_Get_Device_Interface_List_Size(out length, ref classId, null, 0) != 0) break;
             var buffer = new char[length];
-            if (CM_Get_Device_Interface_List(ref hid, null, buffer, length, 0) != 0) continue;
+            if (CM_Get_Device_Interface_List(ref classId, null, buffer, length, 0) != 0) continue;
             return new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(path => path.StartsWith(@"\\?\HID#", StringComparison.OrdinalIgnoreCase)
+                .Where(path => path.StartsWith(start, StringComparison.OrdinalIgnoreCase)
                     && path.IndexOf("046D", StringComparison.OrdinalIgnoreCase) >= 0 && path.LastIndexOf("#{") > 4)
                 .Select(path => path.Substring(4, path.LastIndexOf("#{") - 4).Replace('#', '\\').ToUpperInvariant()).ToArray();
         }
@@ -135,15 +136,18 @@ static class Devices
                 ?? (known != null ? known[0] : null);
             // A headset charging over USB also shows its charging port, like the PRO X Wireless's 0ABB "Battery Charger": it has
             // nothing to read or change.
+            string[] racing;
+            if (RacingGear.Names.TryGetValue(pid, out racing)) name = RacingGear.Name(pid, paths.Select(Product));
             if (name == null || name.EndsWith("Charger", StringComparison.OrdinalIgnoreCase)) continue;
-            string kind = known != null ? known[1] : name.ToUpper().Contains("SPEAKER") ? "device" : "headset";
+            string kind = racing != null ? racing[1] : known != null ? known[1] : name.ToUpper().Contains("SPEAKER") ? "device" : "headset";
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
             // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
             // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
-            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md). The G29 takes its commands on its joystick collection, page 1.
+            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md). The G29 takes its commands on its joystick collection, page 1,
+            // and the other racing gear is listened to there.
             int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
                 : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" ? 0xFFA0
-                : pid == "C24F" || pid == "C260" || pid == "C294" ? 0x0001 : 0;
+                : racing != null ? 0x0001 : 0;
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
                 {
@@ -159,11 +163,31 @@ static class Devices
                 Name = name, Kind = kind, Link = pid == "0AF7" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
             if (device.IsA50X || device.IsProX2) CenturionBattery(device);
-            if (kind == "wheel") device.Version = Version(device.Path);
-            if (device.IsG29 || device.IsG29InOtherMode) device.Name = PlainNames["C24F"][0];
+            if (racing != null) device.Version = Version(device.Path);
+            if (device.IsG29 || device.IsG29InOtherMode) device.Name = RacingGear.Names["C24F"][0];
             plain.Add(device);
         }
         return plain;
+    }
+
+    // Racing gear that's plugged in with no HID device: in a console mode, or held by Logitech's WinUSB driver (docs/research/g29.md).
+    static IEnumerable<FoundDevice> UnreachableRacingGear()
+    {
+        var usbIds = Ids(UsbClass, @"\\?\USB#");
+        // Listed after the USB ids, not at the scan's start: a wheel that changed mode meanwhile would look unreachable.
+        var hidIds = HidIds();
+        return usbIds
+            .Select(id => Regex.Match(id, "PID_(" + RacingGear.Ids + ")"))
+            .Where(match => match.Success)
+            .Select(match => match.Groups[1].Value)
+            .Distinct()
+            .Where(pid => !hidIds.Any(id => id.Contains("PID_" + pid)))
+            .Select(pid => new FoundDevice
+            {
+                // Only the ids: the whole path can hold a serial number.
+                Key = "plain|" + pid, Path = @"\\?\usb#vid_046d&pid_" + pid, Name = RacingGear.Names[pid][0], Kind = RacingGear.Names[pid][1],
+                Link = "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true, Unreachable = true
+            });
     }
 
     class HidPort { public string Id, Group, LongPath, ShortPath; }
@@ -171,7 +195,8 @@ static class Devices
     public static void ReadHidCaps(string path, out int page, out int outputLength)
     {
         page = 0; outputLength = 0;
-        using (var handle = Open(path))
+        // Without read or write access, which the caps don't need: a direct drive wheel's force collection isn't opened to write.
+        using (var handle = OpenSync(path, 0))
         {
             if (handle.IsInvalid) return;
             IntPtr data;
@@ -187,7 +212,7 @@ static class Devices
     // The USB version (bcdDevice), 0 when it can't be read.
     static int Version(string path)
     {
-        using (var handle = Open(path))
+        using (var handle = OpenSync(path, 0))
         {
             var attributes = new HidAttributes { Size = Marshal.SizeOf(typeof(HidAttributes)) };
             return !handle.IsInvalid && HidD_GetAttributes(handle, ref attributes) ? attributes.Version : 0;
@@ -202,8 +227,7 @@ static class Devices
             int colAt = id.IndexOf("&COL", StringComparison.OrdinalIgnoreCase), slash = id.LastIndexOf('\\'),
                 ampAt = id.LastIndexOf('&');
             if (colAt < 0 || slash < 0 || ampAt < slash || PlainModels.IsMatch(id)
-                // The G29 in firmware mode: nothing is sent to it.
-                || id.Contains("PID_AAB8")) continue;
+                || Regex.IsMatch(id, "PID_(" + RacingGear.FirmwareIds + ")")) continue;
             var group = id.Substring(0, colAt) + "|" + id.Substring(slash, ampAt - slash);
             int page, outputLength;
             var path = PathOf(id);
@@ -244,6 +268,7 @@ static class Devices
         Task.WaitAll(tasks, 20000);
         var all = tasks.Where(task => task.IsCompleted).SelectMany(task => task.Result).ToList();
         try { all.AddRange(FindPlainHid(ids, all)); } catch (Exception) { }
+        try { all.AddRange(UnreachableRacingGear()); } catch (Exception) { }
         // A mouse paired with two receivers (its own and the POWERPLAY's) is listed asleep on the one it isn't using (#29). Two of the
         // same model, one asleep, show as one until it wakes.
         all.RemoveAll(device => device.Asleep && device.WirelessId != 0
@@ -437,9 +462,9 @@ static class Devices
         };
     }
 
-    static string Product(string path)
+    public static string Product(string path)
     {
-        using (var handle = Open(path))
+        using (var handle = OpenSync(path, 0))
         {
             var text = new System.Text.StringBuilder(128);
             return !handle.IsInvalid && HidD_GetProductString(handle, text, 256) ? text.ToString().Trim() : "";

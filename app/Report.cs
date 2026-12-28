@@ -69,6 +69,28 @@ static class Report
         { 0x8310, new[] { 0, 1, 2 } },
         // fn 2 reads a field (yeti-gx-linux: fn 3 writes).
         { 0x8370, new[] { 2 } },
+        // Wheels, pedals and shifters: G HUB's getters, or read on a real wheel (docs/research/rs50.md, section 6). Not 0x8133 fn 1
+        // (it sets the damping to 0) nor 0x8139 fn 1. The names a user can give, 0x807B fn 3 and 0x8137 fn 3, stay out of the report.
+        { 0x1B30, new[] { 2 } },
+        { 0x807A, new[] { 0, 1, 2, 7 } },
+        { 0x807B, new[] { 0, 1 } },
+        { 0x80A3, new[] { 0, 1 } },
+        { 0x80A4, new[] { 0, 1, 7 } },
+        { 0x80B1, new[] { 0, 1, 2, 4 } },
+        { 0x80D0, new[] { 0 } },
+        { 0x8120, new[] { 0, 1 } },
+        { 0x8127, new[] { 0, 1, 2 } },
+        { 0x812C, new[] { 0, 1, 2 } },
+        { 0x8130, new[] { 0, 1 } },
+        { 0x8132, new[] { 0, 1, 2 } },
+        { 0x8133, new[] { 0 } },
+        { 0x8134, new[] { 0, 1 } },
+        { 0x8135, new[] { 0 } },
+        { 0x8136, new[] { 0, 1 } },
+        { 0x8137, new[] { 0, 1 } },
+        { 0x8138, new[] { 0, 1 } },
+        { 0x8139, new[] { 0, 2 } },
+        { 0x8140, new[] { 0, 1 } },
     };
 
     // Functions that read when their first byte is 0 and write when it's 1: 0x8071 fn 3 (NV settings, the startup effect's among them),
@@ -117,6 +139,12 @@ static class Report
         { 0x8070, "LED effects" }, { 0x8071, "RGB effects" }, { 0x8080, "per-key lighting" }, { 0x8081, "per-key lighting" }, { 0x80E0, "bunny hopping" },
         { 0x8100, "onboard profiles" }, { 0x8101, "onboard files" }, { 0x8110, "button spy" }, { 0x8300, "sidetone" },
         { 0x8310, "equalizer" }, { 0x8370, "microphone settings" },
+        { 0x1B30, "device mode" }, { 0x807A, "rev lights" }, { 0x807B, "rev light patterns" }, { 0x80A3, "axis curves" },
+        { 0x80A4, "axis curves" }, { 0x80B1, "banded axis" }, { 0x80D0, "combined pedals" }, { 0x8120, "attachments" },
+        { 0x8123, "force feedback" }, { 0x8127, "dual clutch" }, { 0x812C, "wheel center" }, { 0x8130, "game data display" },
+        { 0x8132, "axis mapping" }, { 0x8133, "damping" }, { 0x8134, "brake force" }, { 0x8135, "pedal status" },
+        { 0x8136, "strength" }, { 0x8137, "configuration profiles" }, { 0x8138, "rotation range" }, { 0x8139, "TrueForce" },
+        { 0x8140, "force feedback filter" },
     };
 
     class Reader
@@ -177,34 +205,54 @@ static class Report
         }
     }
 
-    // What a G29 has beside its joystick collection: its USB version, HID++ on its second interface (G HUB opens it as a HID++
-    // device; what it answers isn't known), and the driver of every id it has had on this computer (docs/research/g29.md).
-    static void Wheel(StringBuilder text, FoundDevice found, string pid)
+    // What racing gear has beside its collections: its USB version and product names, HID++, and the driver of every id it has had on
+    // this computer (docs/research/g29.md, rs50.md).
+    static void Racing(StringBuilder text, FoundDevice found, string pid)
     {
+        var paths = Devices.PlainIds(pid).Select(Devices.PathOf).ToList();
         text.AppendLine();
         text.AppendLine("USB version=" + found.Version.ToString("X4"));
-        foreach (var id in Devices.PlainIds(pid))
+        text.AppendLine("product=" + string.Join(", ", paths.Select(Devices.Product).Distinct()));
+        var collections = paths.Select(path =>
         {
             int page, outputLength;
-            Devices.ReadHidCaps(Devices.PathOf(id), out page, out outputLength);
-            if (page < 0xFF00 || outputLength != 20) continue;
-            text.AppendLine();
-            text.AppendLine("HID++ on " + id.Split('\\')[1]);
-            var reader = new Reader();
-            string problem = null;
-            try
+            Devices.ReadHidCaps(path, out page, out outputLength);
+            return new { path, page, outputLength };
+        }).Where(collection => collection.page >= 0xFF00 && collection.page != RacingGear.ForcePage).ToList();
+        foreach (var requests in collections.Where(collection => collection.outputLength == 20))
+        {
+            var answers = collections.FirstOrDefault(collection => collection.page == requests.page && collection.outputLength == 64);
+            // Behind a direct drive wheel: the rim, the pedals, the shifter and the motor, each at its port's index.
+            foreach (byte index in answers == null ? new byte[] { 0xFF } : new byte[] { 0xFF, 1, 2, 3, 4, 5, 6 })
             {
-                using (reader.Device = new Hidpp(Devices.PathOf(id), 0xFF))
-                    if (reader.ReadOnlyCall(0x0001, 0) == null) problem = reader.Error;
-                    else Sections(reader, found);
+                text.AppendLine();
+                text.AppendLine("HID++ on page " + requests.page.ToString("X4") + ", device " + index.ToString("X2"));
+                var reader = new Reader();
+                string problem = null;
+                try
+                {
+                    using (var racing = new RacingHidpp(requests.path, answers == null ? null : answers.path, index))
+                    {
+                        reader.Device = racing;
+                        // An empty port never answers.
+                        if (index != 0xFF) racing.Timeout = 300;
+                        if (reader.ReadOnlyCall(0x0001, 0) == null) problem = reader.Error;
+                        else
+                        {
+                            racing.Timeout = 3000;
+                            Sections(reader, found);
+                        }
+                    }
+                }
+                catch (Exception ex) { problem = ex.Message; }
+                text.Append(reader.Output);
+                if (problem != null) text.AppendLine(problem);
             }
-            catch (Exception ex) { problem = ex.Message; }
-            text.Append(reader.Output);
-            if (problem != null) text.AppendLine(problem);
         }
         text.AppendLine();
         text.AppendLine("Drivers, also of the ids it had before");
-        foreach (var line in new[] { "USB", "HID" }.SelectMany(bus => Drivers(bus, "PID_(C24F|C260|C294)")).Distinct()) text.AppendLine(line);
+        foreach (var line in new[] { "USB", "HID" }.SelectMany(bus => Drivers(bus, "VID_046D&PID_(" + RacingGear.Ids + ")")).Distinct())
+            text.AppendLine(line);
     }
 
     // Without the instance: it can hold a serial number.
@@ -310,17 +358,19 @@ static class Report
             var name = Regex.Replace(id.Split('\\')[1], @"^VID_[0-9A-F]{4}&PID_[0-9A-F]{4}&?", "");
             text.AppendLine();
             text.AppendLine("collection " + (name == "" ? "main" : name));
-            Collection(text, Devices.PathOf(id), !found.IsG29InPs4Mode);
+            Collection(text, Devices.PathOf(id), !found.IsInPlayStationMode);
         }
-        if (found.Kind == "wheel") Wheel(text, found, pid);
+        if (found.IsRacingGear) Racing(text, found, pid);
         return text.ToString();
     }
 
-    // Without the feature reports' contents for a wheel in PS4 mode: a PS4 controller's can hold its identity.
+    // Without the feature reports' contents for a wheel in a PlayStation mode: a controller's can hold its identity.
     static void Collection(StringBuilder text, string path, bool readsFeatures)
     {
-        bool shared = false;
-        var handle = Devices.OpenSync(path, 0xC0000000);
+        int page, outputLength;
+        Devices.ReadHidCaps(path, out page, out outputLength);
+        bool force = page == RacingGear.ForcePage, shared = force || page == 0;
+        var handle = Devices.OpenSync(path, shared ? 0 : 0xC0000000);
         if (handle.IsInvalid) { handle.Dispose(); handle = Devices.OpenSync(path, 0); shared = true; }
         using (handle)
         {
@@ -332,7 +382,7 @@ static class Report
                 HidP_GetCaps(data, caps);
                 text.AppendLine(string.Format("usage={0:X4}:{1:X4} input={2} output={3} feature={4}{5}",
                     (ushort)caps[HidCaps.UsagePage], (ushort)caps[HidCaps.Usage],
-                    caps[HidCaps.InputLength], caps[HidCaps.OutputLength], caps[HidCaps.FeatureLength], shared ? ", held by Windows" : ""));
+                    caps[HidCaps.InputLength], caps[HidCaps.OutputLength], caps[HidCaps.FeatureLength], force ? ", force stream" : shared ? ", held by Windows" : ""));
                 var kinds = new[] { "input", "output", "feature" };
                 int inputId = -1;
                 for (int type = 0; type < 3; type++)
@@ -354,7 +404,7 @@ static class Report
                 FeatureIds(ids, data, caps[HidCaps.ValueCaps + featureAt], false);
                 if (caps[HidCaps.FeatureLength] <= 0 || ids.Count == 0) return;
                 text.AppendLine("feature ids=" + string.Join(" ", ids.Select(id => id.ToString("X2"))));
-                if (!readsFeatures) return;
+                if (!readsFeatures || force) return;
                 foreach (var reportId in ids)
                 {
                     var buffer = new byte[caps[HidCaps.FeatureLength]];
@@ -691,6 +741,57 @@ static class Report
                 }
             case 0x8110: reader.Show("buttons", id, 0); break;
             case 0x8300: reader.Show("sidetone", id, 0); break;
+            case 0x1B30: reader.Show("mode", id, 2); break;
+            case 0x807A:
+                reader.Show("info", id, 0);
+                reader.Show("effects", id, 1);
+                reader.Show("effect now", id, 2);
+                reader.Show("level", id, 7);
+                break;
+            case 0x807B:
+                {
+                    var info = reader.Show("info", id, 0);
+                    for (int slot = 0; info != null && slot < Math.Min((int)info[0], 8); slot++) reader.Show("pattern " + slot, id, 1, (byte)slot);
+                    break;
+                }
+            case 0x80A3:
+            case 0x80A4:
+                reader.Show("info", id, 0);
+                for (int axis = 0; axis < 8; axis++)
+                {
+                    if (reader.Show("axis " + axis, id, 1, (byte)axis) == null) break;
+                    if (id == 0x80A4) reader.Show("axis " + axis + " first point", id, 7, (byte)axis, 0, 0);
+                }
+                break;
+            case 0x80B1:
+                reader.Show("info", id, 0);
+                foreach (int fn in new[] { 1, 2, 4 }) reader.Show("fn " + fn, id, fn, 0);
+                break;
+            case 0x8127:
+                reader.Show("info", id, 0);
+                for (int clutch = 0; clutch < 2; clutch++) reader.Show("clutch " + clutch, id, 1, (byte)clutch);
+                reader.Show("now", id, 2, 0);
+                break;
+            case 0x8132:
+                reader.Show("info", id, 0);
+                for (int axis = 0; axis < 8 && reader.Show("axis " + axis, id, 1, (byte)axis) != null; axis++)
+                    reader.Show("axis " + axis + " now", id, 2, (byte)axis);
+                break;
+            case 0x812C:
+            case 0x8120:
+            case 0x8130:
+            case 0x8133:
+            case 0x8134:
+            case 0x8135:
+            case 0x8136:
+            case 0x8137:
+            case 0x8138:
+            case 0x8139:
+            case 0x8140:
+            case 0x80D0:
+                // fn 0 is the info or the value, and the ones after it the values.
+                foreach (int fn in Reads[id]) reader.Show("fn " + fn, id, fn);
+                break;
             case 0x8370:
                 foreach (var field in new[] { "mute", "gain", "smart audio lock" }.Select((name, i) => new { name, i }))
                     reader.Show(field.name, id, 2, 0, (byte)field.i);
