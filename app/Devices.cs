@@ -159,7 +159,7 @@ static class Devices
                 Name = name, Kind = kind, Link = pid == "0AF7" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
             if (device.IsA50X || device.IsProX2) CenturionBattery(device);
-            if (pid == "C294") device.Version = Version(device.Path);
+            if (kind == "wheel") device.Version = Version(device.Path);
             if (device.IsG29 || device.IsG29InOtherMode) device.Name = PlainNames["C24F"][0];
             plain.Add(device);
         }
@@ -168,7 +168,7 @@ static class Devices
 
     class HidPort { public string Id, Group, LongPath, ShortPath; }
 
-    static void ReadHidCaps(string path, out int page, out int outputLength)
+    public static void ReadHidCaps(string path, out int page, out int outputLength)
     {
         page = 0; outputLength = 0;
         using (var handle = Open(path))
@@ -201,7 +201,9 @@ static class Devices
         {
             int colAt = id.IndexOf("&COL", StringComparison.OrdinalIgnoreCase), slash = id.LastIndexOf('\\'),
                 ampAt = id.LastIndexOf('&');
-            if (colAt < 0 || slash < 0 || ampAt < slash || PlainModels.IsMatch(id)) continue;
+            if (colAt < 0 || slash < 0 || ampAt < slash || PlainModels.IsMatch(id)
+                // The G29 in firmware mode: nothing is sent to it.
+                || id.Contains("PID_AAB8")) continue;
             var group = id.Substring(0, colAt) + "|" + id.Substring(slash, ampAt - slash);
             int page, outputLength;
             var path = PathOf(id);

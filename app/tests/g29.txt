@@ -16,6 +16,15 @@ slide Centering spring 100
 slide Centering spring 0
   set output  00 F5
   = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+press Rotation range
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+drag Rotation range
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=700 Centering spring=0 [Test] [Revert (off)]
+drag Rotation range
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
+let go of Rotation range
+  set output  00 F8 81 68 01
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
 press Test the rev lights
   set output  00 F8 12 01
   set output  00 F8 12 03
@@ -23,20 +32,20 @@ press Test the rev lights
   set output  00 F8 12 0F
   set output  00 F8 12 1F
   set output  00 F8 12
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
 menu More preset actions > Save as new preset…
   menu: Save as new preset… | Rename… (off) | Delete (off)
-  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
 type Rally
-  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Set by G-Lite, not saved to the wheel" [Report] [Save] [Cancel] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
 press Save
-  = status "Saved the preset Rally" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Saved the preset Rally" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
 slide Rotation range 900
   set output  00 F8 81 84 03
   = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally • [Update] […] View=Settings Rotation range=900 Centering spring=0 [Test] [Revert]
 press Revert changes
-  set output  00 F8 81 1C 02
-  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  set output  00 F8 81 68 01
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]
 pick View Bindings
   = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Rally [Update (off)] […] View=Bindings D-pad up=Default D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Default Right paddle=Default Cross=Default Square=Default [Revert (off)] Circle=Default Triangle=Default L2=Default R2=Default L3=Default R3=Default Share=Default Options=Default PS=Default Enter=Default +=Default −=Default Dial left=Default Dial right=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Reverse=Default [Reset (off)]
 pick Left paddle Volume down
@@ -69,4 +78,4 @@ press Calibration back
   calibration Clutch 0 128 255
   = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Calibration [Start] [Reset (off)] [Revert (off)]
 pick View Settings
-  = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]
+  = status "Calibration reset in Windows. Restart a game that's running." [Report] G-Lite preset=Rally [Update (off)] […] View=Settings Rotation range=360 Centering spring=0 [Test] [Revert (off)]

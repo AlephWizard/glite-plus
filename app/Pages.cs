@@ -535,6 +535,9 @@ abstract class DevicePage : Control, IPage
         return label;
     }
 
+    // What a plain HID device's screen adds to its report, off the UI thread.
+    protected virtual string MoreReport() { return ""; }
+
     void Collect(Action<string, string> done)
     {
         if (found.IsA50X || found.IsProX2)
@@ -554,7 +557,7 @@ abstract class DevicePage : Control, IPage
             Task.Run(() =>
             {
                 string plain = null, error = null;
-                try { plain = Report.PlainHidReport(device, screen); }
+                try { plain = Report.PlainHidReport(device, screen) + MoreReport(); }
                 catch (Exception ex) { error = ex.Message; }
                 if (IsHandleCreated) BeginInvoke((Action)(() => done(plain, error)));
             });

@@ -366,6 +366,8 @@ class FakeWheel : Hidpp
 
         public override AxisRange[] Read() { return (AxisRange[])kept.Clone(); }
 
+        public override string Report() { return "in memory\r\n"; }
+
         public override void Write(AxisRange[] ranges)
         {
             for (int axis = 0; axis < ranges.Length; axis++)

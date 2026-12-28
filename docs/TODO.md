@@ -11,7 +11,7 @@ Only what's left: finished work goes to the CHANGELOG and to its device's doc. T
 - [audit-2026-12-23.md](audit-2026-12-23.md): what a review of the whole project found: bugs, simplifications, devices, docs and the site, in the order to do them.
 - [readability-plan.md](readability-plan.md): the code's readability.
 - [research/app-review.md](research/app-review.md): what the facts from G HUB, Options+ and LGS say to fix and add, by device group, and in which order. The calls are in [research/ghub-calls.md](research/ghub-calls.md).
-- [research/g29.md](research/g29.md): the G29 is untested: a report from a real one, whether it takes the 17-byte commands on Windows (rev lights first), the switch to PC mode, and which games follow the calibration.
+- [research/g29.md](research/g29.md): the G29 is untested: a report from a real one, whether it takes the 17-byte commands on Windows without Logitech's driver (rev lights first), the switch to PC mode, and which games follow the calibration.
 - [webcams-plan.md](webcams-plan.md): the C920 and other webcams, out of scope for now.
 
 ## Devices that would add the most

@@ -1,0 +1,16 @@
+open
+  set output  00 F8 81 68 01
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=360 Centering spring=60 [Test] [Revert (off)]
+slide Rotation range 500
+  set output  00 F8 81 F4 01
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=500 Centering spring=60 [Test] [Revert (off)]
+press Centering spring
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=500 Centering spring=60 [Test] [Revert (off)]
+let go of Centering spring
+  set output  00 FE 0D 05 05 73
+  set output  00 14
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=– [New…] […] View=Settings Rotation range=500 Centering spring=60 [Test] [Revert (off)]
+pick G-Lite preset Loose
+  set output  00 F8 81 1C 02
+  set output  00 F5
+  = status "Set by G-Lite, not saved to the wheel" [Report] G-Lite preset=Loose [Update (off)] […] View=Settings Rotation range=540 Centering spring=0 [Test] [Revert (off)]

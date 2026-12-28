@@ -95,6 +95,19 @@ static class SelfTest
             && !found("c294", 0x1106).IsG29InOtherMode && !found("c24f", 0).IsG29InOtherMode,
             "the G29 gets its screen in PC mode, and the switch to it in its other modes; an old Driving Force gets neither");
 
+        Func<int, int, WindowsCalibration.Axis> windowsAxis = (usage, id) => new WindowsCalibration.Axis { Id = id, UsagePage = 1, Usage = usage };
+        var direct = new[] { windowsAxis(0x30, 1), windowsAxis(0x32, 2), windowsAxis(0x35, 3) }.ToList();
+        Check(WindowsCalibration.Ids(direct.Concat(new[] { windowsAxis(0x31, 4) }).ToList()).SequenceEqual(new[] { 1, 2, 3, 4 })
+            && WindowsCalibration.Ids(direct.Concat(new[] { windowsAxis(0x36, 5) }).ToList()).SequenceEqual(new[] { 1, 2, 3, 5 })
+            && WindowsCalibration.Ids(direct).SequenceEqual(new[] { 1, 2, 3, 0 }),
+            "the G29's clutch is Windows' Y axis, or a slider with Logitech's driver");
+        var seen = new WheelSeen();
+        Check(seen.Report() == "nothing received\r\n", "nothing received from the wheel yet");
+        seen.Add(WheelState.Decode(Hex("00180000000080FFFFFF000000"), 13));
+        seen.Add(WheelState.Decode(Hex("000800000000100A21FF010203"), 13));
+        Check(seen.Report().StartsWith("last=00 08 00 00 00 00 10 0A 21 FF 01 02 03\r\nSteering=4096..32768\r\nAccelerator=10..255\r\nBrake=33..255\r\n"
+            + "Clutch=255..255\r\npressed, in order: Cross\r\nnot pressed yet: D-pad up, "), "the wheel's report has what was received");
+
         var sent = new List<string>();
         var buttons = new WheelButtons("", (binding, down) => sent.Add((down ? "+" : "-") + BitConverter.ToString(binding)));
         Check(buttons.ToText() == "" && !buttons.Any, "wheel buttons start unbound");

@@ -1113,6 +1113,7 @@ static class Traces
             script.Slide("Centering spring", 40);
             script.Slide("Centering spring", 100);
             script.Slide("Centering spring", 0);
+            script.Drag("Rotation range", 540, 700, 360);
             script.Press("Test the rev lights");
             script.Menu("More preset actions", "Save as new preset…");
             script.Type("Rally");
@@ -1133,6 +1134,25 @@ static class Traces
             script.Press("Calibration back");
             script.Press("Calibration back");
             script.Pick("View", "Settings");
+            return script.Text;
+        }
+    }
+
+    // A G29 with a range and a spring kept from before: only the range is sent, until the spring's slider is clicked.
+    static string G29Kept()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g29", Name = "G29 Driving Force", Kind = "wheel", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24f&mi_00"
+        };
+        Settings.Set("wheel." + found.SettingsKey, "360,60");
+        Settings.Set("profile." + found.SettingsKey + ".Loose", "540,-1");
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeWheel())))
+        {
+            script.Slide("Rotation range", 500);
+            script.Drag("Centering spring", 60);
+            script.Pick("G-Lite preset", "Loose");
             return script.Text;
         }
     }
@@ -3648,6 +3668,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g510", G510);
         yield return new KeyValuePair<string, Func<string>>("g19", G19);
         yield return new KeyValuePair<string, Func<string>>("g29", G29);
+        yield return new KeyValuePair<string, Func<string>>("g29kept", G29Kept);
         yield return new KeyValuePair<string, Func<string>>("prox60", Generic);
         yield return new KeyValuePair<string, Func<string>>("rapid", RapidTkl);
         yield return new KeyValuePair<string, Func<string>>("rapidanalog", RapidAnalog);

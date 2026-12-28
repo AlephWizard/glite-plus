@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 
 // Windows' own calibration of a wheel's axes, the one joy.cpl sets, through DirectInput (DIPROP_CALIBRATION; docs/research/g29.md).
 // Windows keeps it, and applies it in games that read the wheel with DirectInput.
@@ -48,8 +50,12 @@ class WindowsCalibration
     // In DIDEVICEINSTANCEW: the instance's GUID, then the product's, which starts with the product and vendor ids. In
     // DIDEVICEOBJECTINSTANCEW: the object's id, and its HID usage page and usage.
     const int InstanceAt = 4, ProductAt = 20, ObjectIdAt = 24, UsagePageAt = 564, UsageAt = 566;
-    // Usage page 1: X, Z, Rz and Y, in WheelState's order (measured, docs/research/g29.md).
-    static readonly int[] Usages = { 0x30, 0x32, 0x35, 0x31 };
+    const int NameAt = 32;
+    // Usage page 1: X, Z, Rz and Y, in WheelState's order (measured, docs/research/g29.md). Logitech's driver can show the clutch as a
+    // slider (its lgjoyhid.inf puts it on axis 6).
+    static readonly int[][] Usages = { new[] { 0x30 }, new[] { 0x32 }, new[] { 0x35 }, new[] { 0x31, 0x36 } };
+
+    public class Axis { public int Id, UsagePage, Usage; public string Name; }
 
     readonly int productId;
 
@@ -59,8 +65,9 @@ class WindowsCalibration
     public virtual AxisRange[] Read()
     {
         var ranges = new AxisRange[WheelState.Axes];
-        WithDevice((directInput, device, ids) =>
+        WithDevice((directInput, device, axes) =>
         {
+            var ids = Ids(axes);
             for (int axis = 0; axis < ids.Length; axis++)
             {
                 if (ids[axis] == 0) continue;
@@ -75,12 +82,16 @@ class WindowsCalibration
     // The axes given (null leaves one as it is), then read back.
     public virtual void Write(AxisRange[] ranges)
     {
-        WithDevice((directInput, device, ids) =>
+        WithDevice((directInput, device, axes) =>
         {
+            var ids = Ids(axes);
+            // Before any is written, so a missing one doesn't leave half of them.
+            for (int axis = 0; axis < ids.Length; axis++)
+                if (ranges[axis] != null && ids[axis] == 0)
+                    throw new RefusedException("Windows doesn't list the wheel's " + WheelState.AxisNames[axis].ToLowerInvariant());
             for (int axis = 0; axis < ids.Length; axis++)
             {
                 if (ranges[axis] == null) continue;
-                if (ids[axis] == 0) throw new RefusedException("Windows doesn't list the wheel's " + WheelState.AxisNames[axis].ToLowerInvariant());
                 var property = Property(ids[axis]);
                 property.Min = ranges[axis].Min;
                 property.Center = ranges[axis].Center;
@@ -98,6 +109,32 @@ class WindowsCalibration
                 throw new RefusedException("Windows didn't keep the calibration");
     }
 
+    // Each axis's object id, in WheelState's order, 0 for one Windows doesn't list.
+    public static int[] Ids(List<Axis> axes)
+    {
+        return Usages.Select(usages => usages
+            .Select(usage => axes.Where(axis => axis.UsagePage == 1 && axis.Usage == usage).Select(axis => axis.Id).FirstOrDefault())
+            .FirstOrDefault(id => id != 0)).ToArray();
+    }
+
+    // For the device report: every axis Windows lists, with its calibration.
+    public virtual string Report()
+    {
+        var text = new StringBuilder();
+        WithDevice((directInput, device, axes) =>
+        {
+            foreach (var axis in axes)
+            {
+                var property = Property(axis.Id);
+                int result = device.GetProperty(CalibrationId, ref property);
+                text.AppendLine("axis id=" + axis.Id.ToString("X") + " page=" + axis.UsagePage.ToString("X4") + " usage=" + axis.Usage.ToString("X4")
+                    + " name=" + axis.Name + " calibration=" + (result >= 0 ? property.Min + " " + property.Center + " " + property.Max
+                        : "error " + result.ToString("X8")));
+            }
+        });
+        return text.ToString();
+    }
+
     static CalibrationProperty Property(int objectId)
     {
         return new CalibrationProperty
@@ -109,7 +146,7 @@ class WindowsCalibration
         if (result < 0) throw new RefusedException(what + " (0x" + result.ToString("X8") + ")");
     }
 
-    void WithDevice(Action<IDirectInput8, IDirectInputDevice8, int[]> work)
+    void WithDevice(Action<IDirectInput8, IDirectInputDevice8, List<Axis>> work)
     {
         IDirectInput8 directInput;
         IDirectInputDevice8 device = null;
@@ -127,15 +164,18 @@ class WindowsCalibration
             Check(directInput.EnumDevices(GameControllers, found, IntPtr.Zero, AttachedOnly), "Windows didn't list its game controllers");
             if (instance == Guid.Empty) throw new RefusedException("Windows doesn't list the wheel among its game controllers");
             Check(directInput.CreateDevice(ref instance, out device, IntPtr.Zero), "Windows didn't open the wheel");
-            var ids = new int[WheelState.Axes];
+            var axes = new List<Axis>();
             EnumerateCallback axisFound = (entry, context) =>
             {
-                int axis = Marshal.ReadInt16(entry, UsagePageAt) == 1 ? Array.IndexOf(Usages, Marshal.ReadInt16(entry, UsageAt)) : -1;
-                if (axis >= 0 && ids[axis] == 0) ids[axis] = Marshal.ReadInt32(entry, ObjectIdAt);
+                axes.Add(new Axis
+                {
+                    Id = Marshal.ReadInt32(entry, ObjectIdAt), UsagePage = (ushort)Marshal.ReadInt16(entry, UsagePageAt),
+                    Usage = (ushort)Marshal.ReadInt16(entry, UsageAt), Name = Marshal.PtrToStringUni(entry + NameAt)
+                });
                 return Continue;
             };
             Check(device.EnumObjects(axisFound, IntPtr.Zero, AbsoluteAxes), "Windows didn't list the wheel's axes");
-            work(directInput, device, ids);
+            work(directInput, device, axes);
         }
         finally
         {

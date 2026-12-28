@@ -24,6 +24,8 @@ class WheelState
 
     public readonly int[] Values = new int[Axes];
     public int Down;
+    // The report as it came, for the device report.
+    public byte[] Raw = new byte[0];
 
     public static int Full(int axis) { return axis == Steering ? 0xFFFF : 0xFF; }
 
@@ -50,6 +52,7 @@ class WheelState
         state.Values[Accelerator] = report[7];
         state.Values[Brake] = report[8];
         state.Values[Clutch] = report[9];
+        state.Raw = report.Take(length).ToArray();
         return state;
     }
 }
@@ -171,6 +174,49 @@ class WheelCalibration
     }
 }
 
+// For the device report: each axis's ends and the buttons, in the order first pressed, since the screen was made.
+class WheelSeen
+{
+    readonly int[] lowest = Enumerable.Repeat(int.MaxValue, WheelState.Axes).ToArray(), highest = new int[WheelState.Axes];
+    readonly List<int> pressed = new List<int>();
+    WheelState last;
+    byte[] unknown;
+
+    // The first report that isn't laid out as expected.
+    public void AddUnknown(byte[] report) { lock (pressed) if (unknown == null) unknown = report; }
+
+    // On the listener's thread.
+    public void Add(WheelState state)
+    {
+        lock (pressed)
+        {
+            last = state;
+            for (int axis = 0; axis < WheelState.Axes; axis++)
+            {
+                lowest[axis] = Math.Min(lowest[axis], state.Values[axis]);
+                highest[axis] = Math.Max(highest[axis], state.Values[axis]);
+            }
+            for (int button = 0; state.Down != 0 && button < WheelState.Names.Length; button++)
+                if ((state.Down >> button & 1) != 0 && !pressed.Contains(button)) pressed.Add(button);
+        }
+    }
+
+    public string Report()
+    {
+        lock (pressed)
+        {
+            string other = unknown == null ? "" : "not understood=" + BitConverter.ToString(unknown).Replace("-", " ") + "\r\n";
+            if (last == null) return other == "" ? "nothing received\r\n" : other;
+            Func<IEnumerable<int>, string> names = buttons => string.Join(", ", buttons.Select(button => WheelState.Names[button]).DefaultIfEmpty("none"));
+            return other + "last=" + BitConverter.ToString(last.Raw).Replace("-", " ") + "\r\n"
+                + string.Concat(Enumerable.Range(0, WheelState.Axes)
+                    .Select(axis => WheelState.AxisNames[axis] + "=" + lowest[axis] + ".." + highest[axis] + "\r\n"))
+                + "pressed, in order: " + names(pressed) + "\r\n"
+                + "not pressed yet: " + names(WheelState.Order.Where(button => !pressed.Contains(button))) + "\r\n";
+        }
+    }
+}
+
 // Reads the wheel's input reports and passes on each one that differs from the last. Overlapped reads: the callbacks run on a thread
 // pool thread. It ends when the wheel goes away.
 class WheelListener : IDisposable
@@ -179,17 +225,17 @@ class WheelListener : IDisposable
     readonly int reportLength;
     volatile bool done;
 
-    public WheelListener(string path, Action<WheelState> changed, Action<string> ended)
+    public WheelListener(string path, Action<WheelState> changed, Action<string> ended, Action<byte[]> notUnderstood)
     {
         var handle = Devices.Open(path);
         if (handle.IsInvalid) throw new IOException("Can't listen to the wheel (error " + Marshal.GetLastWin32Error() + ")");
         reportLength = Hidpp.InputLength(handle);
         // One report a read, as GKeyListener: a larger buffer would lose a dial click between two reports.
         stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
-        Listen(changed, ended);
+        Listen(changed, ended, notUnderstood);
     }
 
-    async void Listen(Action<WheelState> changed, Action<string> ended)
+    async void Listen(Action<WheelState> changed, Action<string> ended, Action<byte[]> notUnderstood)
     {
         byte[] buffer = new byte[Math.Max(10, reportLength)], before = new byte[10];
         string why = "the wheel stopped answering";
@@ -205,7 +251,7 @@ class WheelListener : IDisposable
             for (int i = 0; same && i < before.Length; i++) same = buffer[i] == before[i];
             if (same) continue;
             var state = WheelState.Decode(buffer, read);
-            if (state == null) continue;
+            if (state == null) { notUnderstood(buffer.Take(read).ToArray()); continue; }
             Array.Copy(buffer, before, before.Length);
             any = true;
             try { if (!done) changed(state); }
