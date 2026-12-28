@@ -118,7 +118,7 @@ class MousePage : DevicePage
     bool loading, dirty, lightSet;
     // The DPI slider moved in a drag not yet let go (dpi.Released).
     bool dpiDragged;
-    // The DPI shift slider (the G300's and G600's) moved in a drag not yet let go.
+    // The DPI shift slider (the G300's, G600's and G602's) moved in a drag not yet let go.
     bool shiftDragged;
     int sequence;
     // The profile the mouse runs, as the work queue last saw it: a change made for another one isn't sent.
@@ -554,6 +554,12 @@ class MousePage : DevicePage
         var shown = current.Clone();
         var preset = MouseSettings.FromText(text);
         if (preset.StageDpis == null) { shown.StageDpis = null; shown.Stage = -1; }
+        // The G602's stage is the one its DPI buttons went to, or its third when just turned on: no change of a preset's.
+        if (found.IsG602 && state != null && preset.Stage >= 0 && preset.Stage < state.Stages.Length)
+        {
+            shown.Stage = preset.Stage;
+            shown.Dpi = current.StageDpi(preset.Stage, state.Stages[preset.Stage]);
+        }
         if (preset.ShiftStage < 0) shown.ShiftStage = -1;
         if (preset.ShiftDpi < 0) shown.ShiftDpi = -1;
         // A rate this mouse doesn't offer wasn't applied (ApplyPreset).
@@ -1094,7 +1100,7 @@ class MousePage : DevicePage
         bool buttons = stored != null && !Bindings.Same(current.AllButtons, stored.AllButtons);
         bool rate = stored != null && state.Onboard && current.Rate > 0 && current.Rate != stored.Rate;
         // A format 6 to 8 mouse only takes its stages' DPI, so an edited stage waits for the save (HidppMouse.SendDpi). On a mouse
-        // with nothing live (the G300 and G600, SaveOnly) everything does, the picked stage and the lighting too.
+        // with nothing live (the G300, G600 and G602, SaveOnly) everything does, the picked stage and the lighting too.
         // On any mouse, a stage edited other than the picked one waits for the save too.
         bool otherStages = state.Savable
             && state.Stages.Where((saved, index) => index != current.Stage && current.StageDpi(index, saved) != saved).Any();
@@ -1104,7 +1110,7 @@ class MousePage : DevicePage
             && (current.Dpi != state.Stages[current.Stage] || (state.SaveOnly && stored != null && current.Stage != stored.Stage));
         // A factory effect (Immerse, Pulsar Point) is never sent live either.
         bool lightingWaits = (state.SaveOnly || (current.Light != null && MouseProtocol.IsFactoryEffect(current.Light.Effect)))
-            && stored != null && current.Light != null && !current.Light.Same(stored.Light);
+            && state.HasLight && stored != null && current.Light != null && !current.Light.Same(stored.Light);
         bool timing = stored != null && (current.Sleep != stored.Sleep || current.PowerOff != stored.PowerOff);
         bool shift = stored != null && (current.ShiftStage != stored.ShiftStage || current.ShiftDpi != stored.ShiftDpi);
         var waiting = new List<string>();
@@ -1130,7 +1136,7 @@ class MousePage : DevicePage
             && (eachLed || (!MouseProtocol.State.KnownFormat(state.Format) && !state.SavesRgbLight))
             && stored != null && current.Light != null && !current.Light.Same(stored.Light);
         ShowStatus(liveLight && eachLed && !dirty ? "Each LED applied to the mouse"
-            : !dirty ? "Matches the mouse"
+            : !dirty || state.SaveOnly ? "Matches the mouse"
             : liveLight && !eachLed ? "Lighting applied to the mouse; Save to mouse doesn't keep it on this mouse"
             : state.Savable ? "Applied to the mouse, not saved on it yet"
             : "Applied to the mouse, not saved on it");
@@ -1751,18 +1757,18 @@ class MousePage : DevicePage
 
     public override void Shown()
     {
-        // A mouse with nothing live (the G300 and G600) has its unsaved changes only here, so coming back to it keeps them.
+        // A mouse with nothing live (the G300, G600 and G602) has its unsaved changes only here, so coming back to it keeps them.
         if (state != null && state.SaveOnly && dirty) ClearStatus();
         else base.Shown();
         if (showingButtons) StartSpy();
         var g9xMouse = mouse as G9xMouse;
         if (!Manual && g9xMouse != null && g9xMouse.Pages) follow.Start();
         if (!Manual && found.IsG602 && found.Path != null && g602Buttons == null)
-            try
-            {
-                g602Buttons = new G602Buttons(bits => { if (IsHandleCreated) BeginInvoke((Action)(() => G602Pressed(bits))); });
-            }
-            catch (IOException) { }
+        {
+            StartG602Buttons();
+            // Unsaved changes aren't read over, but the stage may have changed meanwhile.
+            if (dirty) G602Pressed(0);
+        }
     }
 
     // The logo's control goes back to the mouse a second after the light was set last (HidppMouse.SetLight), or when the screen
@@ -1931,6 +1937,20 @@ class MousePage : DevicePage
 
     // Listens while the screen shows.
     G602Buttons g602Buttons;
+
+    void StartG602Buttons()
+    {
+        g602Buttons = new G602Buttons(found.Path, bits => { if (IsHandleCreated) BeginInvoke((Action)(() => G602Pressed(bits))); });
+    }
+
+    // A receiver unplugged and back before a scan saw it gone keeps this screen, whose listener has ended.
+    public override void SetFound(FoundDevice device)
+    {
+        base.SetFound(device);
+        if (g602Buttons == null || !g602Buttons.Ended || device.Path == null) return;
+        StopG602Buttons();
+        StartG602Buttons();
+    }
 
     void StopG602Buttons()
     {

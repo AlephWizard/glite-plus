@@ -2805,14 +2805,13 @@ static class Traces
         using (var script = Begin(() => DeviceTable.For(found).Make(found, again))) return first + "with G HUB stopped\n" + script.Text;
     }
 
-    // Nothing live, as on the G300: the stage, rate, light and DPI shift wait for Save to mouse, which writes mode 1's report in one
-    // go and reads it back; then mode 3 picked on the mouse, and its 20 buttons in the Bindings view.
     // Everything waits for Save, which writes the profile, waits out the reads it refuses, and picks the stage.
     static string G602()
     {
         var device = new FakeG602();
         var original = (byte[])device.Profile.Clone();
         var found = DemoDevices.Scan().First(candidate => candidate.Key == "demo|g602");
+        string text;
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
             script.Pick("DPI stage", "2000");
@@ -2839,9 +2838,21 @@ static class Traces
             script.Pick("G9", "Back");
             script.Do("the mouse's DPI down with unsaved changes", () => { device.Stage = 1; page.G602Pressed(0x400); });
             script.Press("Save to mouse");
-            return script.Text;
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Work");
+            script.Press("Save");
+            script.Pick("G-Lite preset", "–");
+            script.Pick("G-Lite preset", "Work");
+            text = script.Text;
         }
+        // Turned off and on, it's on its third stage: the preset, on the second, still matches.
+        device.Stage = 2;
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            return text + script.Text;
     }
+
+    // Nothing live, as on the G300: the stage, rate, light and DPI shift wait for Save to mouse, which writes mode 1's report in one
+    // go and reads it back; then mode 3 picked on the mouse, and its 20 buttons in the Bindings view.
     static string G600()
     {
         var device = new FakeG600();

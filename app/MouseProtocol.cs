@@ -66,7 +66,7 @@ static class MouseProtocol
         // Every slot of the G-Shift layer, the ones past the buttons too (LayerSlots; the G600's 20 buttons), as read; null without one.
         public byte[][] ShiftButtons;
         public byte[][] AllButtons { get { return Bindings.Both(Buttons, ShiftButtons); } }
-        // The G300's and G600's DPI shift, a DPI (0 off), and what it can be set to; -1 and empty on the others.
+        // The G300's, G600's and G602's DPI shift, a DPI (0 off), and what it can be set to; -1 and empty on the others.
         public int ShiftDpi = -1;
         public int[] ShiftDpis = new int[0];
         // The DPI shift has no Off: only a button set to it switches (the G602).

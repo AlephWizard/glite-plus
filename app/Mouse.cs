@@ -61,7 +61,7 @@ class MouseSettings
     // Seconds idle before the mouse sleeps and turns off, as its profile holds them (MouseProtocol.DefaultTimeout for its own);
     // -1 leaves them. Not in presets.
     public int Sleep = -1, PowerOff = -1;
-    // The stage a DPI shift button switches to while held (MouseProtocol.State.ShiftStage), or on the G300 and G600 the DPI it
+    // The stage a DPI shift button switches to while held (MouseProtocol.State.ShiftStage), or on the G300, G600 and G602 the DPI it
     // switches to, 0 off (State.ShiftDpi); -1 on a mouse without it.
     public int ShiftStage = -1, ShiftDpi = -1;
     // 0x2230 (MouseProtocol.State.AngleSnapping); null on a mouse without it. Not in presets.

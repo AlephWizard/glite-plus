@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-// The G602 speaks HID++ 2.0 but has no 0x8100: its one onboard profile is 45 bytes behind its own 0x8080, in three chunks. It refuses
+// The G602 speaks HID++ 2.0 but has no 0x8100: its one onboard profile is behind its own 0x8080: 42 bytes, sent as 45 in three chunks. It refuses
 // a DPI or a report rate set live (error 05), so a change applies when the profile is saved, then read back and compared. Layout and
 // calls: docs/research/g602.md.
 class G602Mouse : IMouse
@@ -38,8 +38,8 @@ class G602Mouse : IMouse
         return Decode(ReadMemory(hidpp), LiveStage(hidpp));
     }
 
-    // The stage the mouse runs, which its DPI buttons change.
-    public static int LiveStage(Hidpp hidpp) { return hidpp.Call(hidpp.FeatureIndex(0x8080), 5)[0]; }
+    // The stage the mouse runs, which its DPI buttons change. Read at every G button press, so kept out of the log.
+    public static int LiveStage(Hidpp hidpp) { return hidpp.CallUnlogged(hidpp.FeatureIndex(0x8080), 5)[0]; }
 
     static byte[] ReadMemory(Hidpp hidpp)
     {
@@ -82,8 +82,9 @@ class G602Mouse : IMouse
         return profile.Skip(StagesAt).Take(StageCount).TakeWhile(units => units >= 1 && units <= MaxUnits).Select(units => units * DpiUnit).ToArray();
     }
 
-    // The stages' DPI, the picked stage as the default (where Default DPI goes), the rate, the DPI shift and the buttons that changed; every other byte stays as read.
-    public static byte[] Build(byte[] old, MouseSettings want)
+    // The stages' DPI, the rate, the DPI shift and the buttons that changed; every other byte stays as read. A stage other than the one
+    // the mouse runs was picked on the screen, so it's the default (where Default DPI goes) too: one the DPI buttons went to isn't.
+    public static byte[] Build(byte[] old, MouseSettings want, int liveStage)
     {
         var built = (byte[])old.Clone();
         var stages = StagesOf(old);
@@ -94,7 +95,7 @@ class G602Mouse : IMouse
                 throw new RefusedException("The G602 takes 250 to 2500 DPI in steps of 250");
             built[StagesAt + stage] = (byte)units;
         }
-        if (want.Stage >= 0 && want.Stage < stages.Length) built[DefaultStageAt] = (byte)want.Stage;
+        if (want.Stage != liveStage && want.Stage >= 0 && want.Stage < stages.Length) built[DefaultStageAt] = (byte)want.Stage;
         if (want.Rate > 0)
         {
             int code = Array.IndexOf(RateByCode, want.Rate);
@@ -149,7 +150,7 @@ class G602Mouse : IMouse
     public void Setup(Hidpp hidpp, MouseProtocol.State state, MouseSettings want) { throw new RefusedException("The G602 needs no setup"); }
     public void Save(Hidpp hidpp, MouseProtocol.State state, byte[] now, MouseSettings want)
     {
-        var built = Build(now, want);
+        var built = Build(now, want, state.Stage);
         if (!built.SequenceEqual(now)) Write(hidpp, built);
         if (want.Stage >= 0) hidpp.Call(hidpp.FeatureIndex(0x8080), 6, (byte)want.Stage);
     }
@@ -193,13 +194,18 @@ class G602Buttons : IDisposable
 {
     readonly FileStream stream;
     volatile bool done;
+    // Not listening: it couldn't open, or the receiver was unplugged.
+    public volatile bool Ended;
 
-    public G602Buttons(Action<int> changed)
+    // devicePath: the mouse's HID++ collection, on the same receiver: \\?\HID#<ids>#<instance>&<collection>#<class>.
+    public G602Buttons(string devicePath, Action<int> changed)
     {
-        var id = Devices.PlainIds("C537").FirstOrDefault(candidate => candidate.Contains("MI_01&COL06"));
-        if (id == null) throw new IOException("The G602's receiver has no button reports");
+        var instance = devicePath.Split('#')[2].ToUpperInvariant();
+        var buttons = "&MI_01&COL06\\" + instance.Substring(0, instance.LastIndexOf('&') + 1);
+        var id = Devices.PlainIds("C537").FirstOrDefault(candidate => candidate.Contains(buttons));
+        if (id == null) { Ended = true; return; }
         var handle = Devices.Open(Devices.PathOf(id));
-        if (handle.IsInvalid) throw new IOException("Can't listen to the G602's buttons");
+        if (handle.IsInvalid) { Ended = true; return; }
         stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
         Task.Run(() =>
         {
@@ -208,11 +214,15 @@ class G602Buttons : IDisposable
             {
                 int read;
                 try { read = stream.Read(buffer, 0, buffer.Length); }
-                catch (Exception) { return; }
+                catch (Exception) { Ended = true; return; }
                 if (read >= 3 && buffer[0] == 0x80) changed(buffer[1] | buffer[2] << 8);
             }
         });
     }
 
-    public void Dispose() { done = true; stream.Dispose(); }
+    public void Dispose()
+    {
+        done = true;
+        if (stream != null) stream.Dispose();
+    }
 }
