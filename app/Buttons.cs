@@ -380,13 +380,13 @@ static class Bindings
 // The mouse and keyboard screens share it; the screen keeps the bindings and gets each change through Assigned.
 class ButtonRows
 {
-    // A row each, in the rows layout (Rows): up to 20, the G600's.
-    const int Max = 20;
+    // A row each, in the rows layout (Rows): 20 unless the screen asks for more, the G600's.
+    readonly int max;
     readonly Control parent;
     readonly ButtonAction[] actions;
     public readonly Label Hint;
-    readonly Label[] rowNames = new Label[Max];
-    readonly Dropdown[] rowDropdowns = new Dropdown[Max];
+    readonly Label[] rowNames;
+    readonly Dropdown[] rowDropdowns;
     readonly TextField keyField;
     string[] names = new string[0];
     byte[][] bindings;
@@ -438,15 +438,18 @@ class ButtonRows
     // The macros a slot's Macros row opens as its submenu, null for none (then picking Macros raises MacroAsked).
     public Func<int, ToolStripItem[]> MacroItems;
 
-    public ButtonRows(Control parent, ButtonAction[] actions, Label hint, bool offerMacros = false)
+    public ButtonRows(Control parent, ButtonAction[] actions, Label hint, bool offerMacros = false, int rowCount = 20)
     {
+        max = rowCount;
+        rowNames = new Label[max];
+        rowDropdowns = new Dropdown[max];
         this.parent = parent;
         this.actions = actions;
         Hint = hint;
         offersMacros = offerMacros;
         var actionNames = actions.Select(action => action.Name).Concat(new[] { "Keystroke…" })
             .Concat(offerMacros ? new[] { "Macros" } : new string[0]).ToList();
-        for (int i = 0; i < Max; i++)
+        for (int i = 0; i < max; i++)
         {
             int row = i, y = i * Ui.RowHeight;
             // A row title like the other rows', so the names line up with theirs (a plain label adds its own padding).
@@ -575,8 +578,8 @@ class ButtonRows
     void Sync()
     {
         int slots = bindings == null ? 0 : Math.Min(names.Length, bindings.Length);
-        int count = Math.Min(Max, order == null ? slots : order.Count(slot => slot < slots));
-        for (int i = 0; i < Max; i++)
+        int count = Math.Min(max, order == null ? slots : order.Count(slot => slot < slots));
+        for (int i = 0; i < max; i++)
         {
             bool on = i < count;
             int slot = on ? Slot(i) : -1;

@@ -71,6 +71,12 @@ The details behind the README's [Supported devices](../README.md#supported-devic
 | G560 Gaming Speaker | USB | Lighting effects, colour, speed, brightness and profiles, on all four zones or each one (bottom left, bottom right, top left, top right), on a picture of the speakers, and the Screen effect. Not saved to the speaker. Not yet: the audio visualizer effect, the equalizer. See [G560.md](G560.md). |
 | POWERPLAY (the mat, on its receiver) | LIGHTSPEED receiver | The logo's lighting: Off, Static, Cycle and Breathe, colour, brightness and speed, set live and set again when G-Lite starts. Its startup effect is shown; switching it is untried. Not yet: turning charging off. |
 
+## Wheels
+
+| Device | Connection | What G-Lite can do |
+|---|---|---|
+| G29 Driving Force | USB | Untested: a live picture of the wheel, the pedals and every button; rotation range (40 to 900 degrees), centering spring and a test of the rev lights, sent again when G-Lite finds the wheel; each button, paddle, gear and D-pad direction as a key, click or media key, sent by G-Lite while it runs (games get the wheel's own button too); pedal and steering calibration, written to Windows, which applies it in DirectInput games. In PS4 or compatibility mode, a button switches it to PC mode. Not done: sensitivity curves and combined pedals, which need a driver. See [research/g29.md](research/g29.md). |
+
 ## Lights
 
 | Device | Connection | What G-Lite can do |

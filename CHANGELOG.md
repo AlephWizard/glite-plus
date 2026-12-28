@@ -4,6 +4,7 @@
 
 ### Added
 
+- **G29 Driving Force** (untested): a live picture of the wheel, pedals and buttons; rotation range, centering spring and a test of the rev lights; buttons as keys, clicks or media keys; pedal and steering calibration, kept by Windows for DirectInput games.
 - G502 X, G502 X LIGHTSPEED and G502 X PLUS on their newer firmware (profile format 10): the DPI stages and bindings are shown, not saved yet (untested).
 
 ### Fixed

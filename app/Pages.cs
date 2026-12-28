@@ -1053,7 +1053,7 @@ class InfoPage : Control
         text.AutoSize = false;
         text.Size = new Size(440, 60);
         again = Ui.Add(state, new FlatButton { Text = "Scan again", Icon = "refresh" }, 616 - 14 - 130, 36, 130, 32);
-        again.Click += (s, e) => rescan();
+        again.Click += (s, e) => { if (found.IsG29InOtherMode) SwitchWheel(); else rescan(); };
         create = Ui.Add(state, new FlatButton { Style = ButtonStyle.Primary, Text = "Create report" }, 616 - 14 - 130, 36, 130, 32);
         media = Ui.Add(state, new Toggle { AccessibleName = "Use F1–F12 as media keys" }, 14, 42, 34, 18);
         media.Changed += () => SendMedia(media.Checked, true);
@@ -1106,6 +1106,29 @@ class InfoPage : Control
         });
     }
 
+    // The wheel goes away and comes back in PC mode, which a scan then finds.
+    void SwitchWheel()
+    {
+        var device = found;
+        again.Enabled = false;
+        Log.Add(device.ShortName, "you", "Switch to PC mode");
+        Task.Run(() =>
+        {
+            string problem = null;
+            try
+            {
+                using (var hidpp = new Hidpp(device.Path, device.Index) { DeviceLabel = device.ShortName })
+                    WheelProtocol.SwitchToPcMode(hidpp, device.IsG29InPs4Mode);
+            }
+            catch (Exception ex) { problem = ex.Message; }
+            if (IsHandleCreated) BeginInvoke((Action)(() =>
+            {
+                again.Enabled = true;
+                if (problem != null) text.Text = "The wheel didn't take the switch to PC mode: " + problem;
+            }));
+        });
+    }
+
     void SendMedia(bool on, bool chosen)
     {
         var device = found;
@@ -1155,9 +1178,19 @@ class InfoPage : Control
         text.Text = device.Asleep
             ? "It's paired but didn't answer. Wake it with a key press or a click, and G-Lite picks it up."
             : "G-Lite can't change this device yet. A report of what it supports helps add it. G-Lite only reads the device, and nothing is sent until you paste the report somewhere.";
-        again.Visible = device.Asleep;
+        bool switches = device.IsG29InOtherMode;
+        if (switches)
+        {
+            head.Text = device.IsG29InPs4Mode ? "PS4 mode" : "Compatibility mode";
+            text.Text = "G-Lite and PC games use this wheel in PC mode. It stays in it until it's unplugged. The wheel turns by itself to "
+                + "find its ends: keep your hands off.";
+        }
+        again.Text = switches ? "PC mode" : "Scan again";
+        again.AccessibleName = switches ? "Switch to PC mode" : "Scan again";
+        again.Icon = switches ? null : "refresh";
+        again.Visible = device.Asleep || switches;
         reportButton.Visible = !device.Asleep;
-        create.Visible = !device.Asleep && !keys;
+        create.Visible = !device.Asleep && !keys && !switches;
         if (device.Asleep && report.Visible) report.Close();
         link.Text = device.Link + device.Slot + (device.WirelessId != 0 ? ", ID " + device.WirelessId.ToString("X4") : "");
         battery.Text = device.Battery < 0 ? "–"

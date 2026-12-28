@@ -582,7 +582,7 @@ class MainWindow : Form
             item.Value = device.BatteryText;
             item.Icon = device.IsG560 ? "speaker"
                 : device.Kind == "light" || device.Kind == "keyboard" || device.Kind == "mouse" || device.Kind == "headset"
-                    || device.Kind == "microphone" ? device.Kind
+                    || device.Kind == "microphone" || device.Kind == "wheel" ? device.Kind
                 : "device";
             item.AccessibleName = device.ShortName;
             item.Location = new Point(S(10), S(y));

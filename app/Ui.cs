@@ -382,6 +382,13 @@ static class Icons
                     graphics.DrawLine(pen, 12, 17, 12, 21);
                     graphics.DrawLine(pen, 9, 21, 15, 21);
                     break;
+                case "wheel":
+                    graphics.DrawEllipse(pen, 3, 3, 18, 18);
+                    graphics.DrawEllipse(pen, 9.5f, 9.5f, 5, 5);
+                    graphics.DrawLine(pen, 3.5f, 11, 9.5f, 12);
+                    graphics.DrawLine(pen, 20.5f, 11, 14.5f, 12);
+                    graphics.DrawLine(pen, 12, 14.5f, 12, 21);
+                    break;
                 case "light":
                     using (var path = Ui.Round(new RectangleF(3, 4, 18, 6), 2)) graphics.DrawPath(pen, path);
                     graphics.DrawLine(pen, 12, 10, 12, 20);

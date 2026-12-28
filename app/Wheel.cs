@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+
+// What the G29 (C24F) says in one input report (docs/research/g29.md): the axes as sent, the buttons and the D-pad's directions as bits.
+class WheelState
+{
+    public const int Steering = 0, Accelerator = 1, Brake = 2, Clutch = 3, Axes = 4, ButtonCount = 25;
+    public static readonly string[] AxisNames = { "Steering", "Accelerator", "Brake", "Clutch" };
+
+    // Bit order is the report's, which G HUB numbers from 1; then the D-pad's four directions.
+    public static readonly string[] Names =
+    {
+        "Cross", "Square", "Circle", "Triangle", "Right paddle", "Left paddle", "R2", "L2", "Share", "Options", "R3", "L3",
+        "Gear 1", "Gear 2", "Gear 3", "Gear 4", "Gear 5", "Gear 6", "Reverse", "+", "−", "Dial right", "Dial left", "Enter", "PS",
+        "D-pad up", "D-pad right", "D-pad down", "D-pad left"
+    };
+
+    // Where each stands in the picture and in the Bindings view.
+    public static readonly int[] Order =
+        { 25, 27, 28, 26, 5, 4, 0, 1, 2, 3, 7, 6, 11, 10, 8, 9, 24, 23, 19, 20, 22, 21, 12, 13, 14, 15, 16, 17, 18 };
+
+    public readonly int[] Values = new int[Axes];
+    public int Down;
+
+    public static int Full(int axis) { return axis == Steering ? 0xFFFF : 0xFF; }
+
+    // Centred, the pedals up.
+    public static WheelState AtRest()
+    {
+        var state = new WheelState();
+        state.Values[Steering] = 0x8000;
+        for (int axis = Accelerator; axis < Axes; axis++) state.Values[axis] = 0xFF;
+        return state;
+    }
+
+    // Windows puts the report id, 0, in front. Null for another report.
+    public static WheelState Decode(byte[] report, int length)
+    {
+        if (length < 10 || report[0] != 0) return null;
+        var state = new WheelState { Down = report[1] >> 4 | report[2] << 4 | report[3] << 12 | (report[4] & 0x1F) << 20 };
+        int hat = report[1] & 0x0F;
+        // 0 is up, then clockwise: a diagonal is two directions.
+        for (int direction = 0; direction < 4 && hat < 8; direction++)
+            if (hat == direction * 2 || hat == direction * 2 + 1 || hat == (direction * 2 + 7) % 8)
+                state.Down |= 1 << ButtonCount + direction;
+        state.Values[Steering] = report[5] | report[6] << 8;
+        state.Values[Accelerator] = report[7];
+        state.Values[Brake] = report[8];
+        state.Values[Clutch] = report[9];
+        return state;
+    }
+}
+
+// The rotation range and the centering spring, 0 and -1 until they're set: the wheel can't be asked for them.
+class WheelSettings
+{
+    public const int MinRange = 40, MaxRange = 900;
+    public readonly int Range, Spring;
+
+    public WheelSettings(int range, int spring)
+    {
+        // Never outside: a G29 demo calls 924 "possibly damaging" (docs/research/g29.md).
+        Range = range <= 0 ? 0 : Math.Max(MinRange, Math.Min(MaxRange, range));
+        Spring = spring < 0 ? -1 : Math.Min(100, spring);
+    }
+
+    public bool Any { get { return Range > 0 || Spring >= 0; } }
+
+    public string ToText() { return Any ? Range + "," + Spring : ""; }
+
+    public static WheelSettings FromText(string text)
+    {
+        var parts = (text ?? "").Split(',');
+        int range = 0, spring = -1;
+        return parts.Length == 2 && int.TryParse(parts[0], out range) && int.TryParse(parts[1], out spring)
+            ? new WheelSettings(range, spring) : new WheelSettings(0, -1);
+    }
+}
+
+// The commands of Logitech's older wheels, 7 bytes in an output report (hid-lg4ff, facts only; docs/research/g29.md).
+static class WheelProtocol
+{
+    public static void SetRange(Hidpp hidpp, int degrees)
+    {
+        degrees = Math.Max(WheelSettings.MinRange, Math.Min(WheelSettings.MaxRange, degrees));
+        hidpp.SetOutput(0, 0xF8, 0x81, (byte)degrees, (byte)(degrees >> 8), 0, 0, 0);
+    }
+
+    // The five rev lights, bit 0 the first to light.
+    public static void SetLights(Hidpp hidpp, int mask) { hidpp.SetOutput(0, 0xF8, 0x12, (byte)(mask & 0x1F), 0, 0, 0, 0); }
+
+    // Linux's autocenter: up to two thirds, slope and strength grow at one rate, then at another.
+    public static void SetSpring(Hidpp hidpp, int percent)
+    {
+        if (percent <= 0) { hidpp.SetOutput(0, 0xF5, 0, 0, 0, 0, 0, 0); return; }
+        const int bend = 0xAAAA;
+        int force = Math.Min(100, percent) * 0xFFFF / 100, low = Math.Min(force, bend), high = force - low;
+        byte slope = (byte)((12 * low + 6 * high) / 2 / bend), strength = (byte)((128 * low + 255 * high) / bend);
+        hidpp.SetOutput(0, 0xFE, 0x0D, slope, slope, strength, 0, 0);
+        hidpp.SetOutput(0, 0x14, 0, 0, 0, 0, 0, 0);
+    }
+
+    // From compatibility or PS4 mode to PC mode: the wheel leaves and comes back as C24F, until it's unplugged. In PS4 mode (C260)
+    // the same commands go in output report 30.
+    public static void SwitchToPcMode(Hidpp hidpp, bool fromPs4)
+    {
+        byte id = (byte)(fromPs4 ? 0x30 : 0x00);
+        hidpp.SetOutput(id, 0xF8, 0x0A, 0, 0, 0, 0, 0);
+        hidpp.SetOutput(id, 0xF8, 0x09, 0x05, 0x01, 0x01, 0, 0);
+    }
+}
+
+// An axis's calibration as Windows keeps it: the values, as the wheel sends them, that count as one end, the middle and the other end.
+class AxisRange
+{
+    public readonly int Min, Center, Max;
+
+    public AxisRange(int min, int center, int max) { Min = min; Center = center; Max = max; }
+
+    public static AxisRange Whole(int axis) { return Pedal(0, WheelState.Full(axis)); }
+
+    // The middle halfway, so the pedal stays linear.
+    public static AxisRange Pedal(int min, int max) { return new AxisRange(min, (min + max + 1) / 2, max); }
+
+    public bool Near(AxisRange other)
+    {
+        return Math.Abs(Min - other.Min) <= 1 && Math.Abs(Center - other.Center) <= 1 && Math.Abs(Max - other.Max) <= 1;
+    }
+
+    // How far a pedal is pressed, 0 to 1: it sends its highest value when it's up.
+    public double Pressed(int value) { return Max <= Min ? 0 : Math.Max(0, Math.Min(1, (Max - value) / (double)(Max - Min))); }
+
+    // Where the wheel is turned, -1 to 1.
+    public double Turned(int value)
+    {
+        int side = value < Center ? Center - Min : Max - Center;
+        return side <= 0 ? 0 : Math.Max(-1, Math.Min(1, (value - Center) / (double)side));
+    }
+}
+
+// The axes' ends met while the user presses each pedal and turns the wheel.
+class WheelCalibration
+{
+    // Let go or pressed to the end, a pedal may stop a step or two short.
+    const int DeadZone = 3, LeastTravel = 64, LeastTurn = 0x1000, FarthestCenter = 0x2000;
+    readonly int[] lowest = Enumerable.Repeat(int.MaxValue, WheelState.Axes).ToArray(), highest = new int[WheelState.Axes];
+    WheelState last;
+
+    public void Add(WheelState state)
+    {
+        last = state;
+        for (int axis = 0; axis < WheelState.Axes; axis++)
+        {
+            lowest[axis] = Math.Min(lowest[axis], state.Values[axis]);
+            highest[axis] = Math.Max(highest[axis], state.Values[axis]);
+        }
+    }
+
+    // An axis's calibration with the pedals up and the wheel straight now; null for one that hasn't moved enough.
+    public AxisRange Result(int axis)
+    {
+        if (last == null) return null;
+        int now = last.Values[axis];
+        if (axis == WheelState.Steering)
+            return highest[axis] - lowest[axis] < LeastTurn || Math.Abs(now - 0x8000) > FarthestCenter ? null
+                : new AxisRange(0, now, WheelState.Full(axis));
+        return now - lowest[axis] < LeastTravel ? null : AxisRange.Pedal(lowest[axis] + DeadZone, now - DeadZone);
+    }
+}
+
+// Reads the wheel's input reports and passes on each one that differs from the last. Overlapped reads: the callbacks run on a thread
+// pool thread. It ends when the wheel goes away.
+class WheelListener : IDisposable
+{
+    readonly FileStream stream;
+    readonly int reportLength;
+    volatile bool done;
+
+    public WheelListener(string path, Action<WheelState> changed, Action<string> ended)
+    {
+        var handle = Devices.Open(path);
+        if (handle.IsInvalid) throw new IOException("Can't listen to the wheel (error " + Marshal.GetLastWin32Error() + ")");
+        reportLength = Hidpp.InputLength(handle);
+        // One report a read, as GKeyListener: a larger buffer would lose a dial click between two reports.
+        stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
+        Listen(changed, ended);
+    }
+
+    async void Listen(Action<WheelState> changed, Action<string> ended)
+    {
+        byte[] buffer = new byte[Math.Max(10, reportLength)], before = new byte[10];
+        string why = "the wheel stopped answering";
+        bool any = false;
+        while (!done)
+        {
+            int read;
+            try { read = await stream.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false); }
+            catch (Exception ex) { why = ex.Message; break; }
+            if (read <= 0) break;
+            // The wheel may send a report every few milliseconds, most of them the same.
+            bool same = any && read >= before.Length;
+            for (int i = 0; same && i < before.Length; i++) same = buffer[i] == before[i];
+            if (same) continue;
+            var state = WheelState.Decode(buffer, read);
+            if (state == null) continue;
+            Array.Copy(buffer, before, before.Length);
+            any = true;
+            try { if (!done) changed(state); }
+            catch (Exception ex) { Log.Add("Wheel", "error", ex.Message); }
+        }
+        // An exception leaving an async void would end G-Lite.
+        try { if (!done) ended(why); }
+        catch (Exception ex) { Log.Add("Wheel", "error", ex.Message); }
+    }
+
+    public void Dispose() { done = true; stream.Dispose(); }
+}
+
+// The buttons' bindings, a binding each (Buttons.cs's four bytes), sent by G-Lite as they're pressed. The wheel keeps none, and games
+// get the wheel's own button all the same.
+class WheelButtons
+{
+    public static readonly ButtonAction[] Actions = Bindings.KeyboardActions
+        .Select(action => action.Bytes.SequenceEqual(G510Keys.Unbound) ? new ButtonAction("Default", "80000000") : action).ToArray();
+
+    public readonly byte[][] Bound;
+    readonly byte[][] pressed = new byte[WheelState.Names.Length][];
+    readonly Action<byte[], bool> send;
+    // The buttons down in the last state; -1 before the first: a gear already in then isn't a press.
+    int down = -1;
+
+    public WheelButtons(string text, Action<byte[], bool> send)
+    {
+        Bound = G510Keys.FromText(text, WheelState.Names.Length);
+        this.send = send;
+    }
+
+    public string ToText() { return Any ? G510Keys.ToText(Bound) : ""; }
+
+    public bool Any { get { return Bound.Any(BindingInput.Acts); } }
+
+    // On the listener's thread. What a button sent is kept, so its release matches when its binding changed meanwhile.
+    public void Update(int nowDown)
+    {
+        lock (pressed)
+        {
+            int changed = down < 0 ? 0 : nowDown ^ down;
+            down = nowDown;
+            for (int button = 0; changed != 0 && button < pressed.Length; button++)
+            {
+                if ((changed >> button & 1) == 0) continue;
+                if ((nowDown >> button & 1) == 0) Release(button);
+                else if (BindingInput.Acts(Bound[button]))
+                {
+                    pressed[button] = Bound[button];
+                    send(pressed[button], true);
+                }
+            }
+        }
+    }
+
+    // The wheel isn't listened to any more: nothing stays held.
+    public void ReleaseAll()
+    {
+        lock (pressed)
+        {
+            for (int button = 0; button < pressed.Length; button++) Release(button);
+            down = -1;
+        }
+    }
+
+    void Release(int button)
+    {
+        if (pressed[button] == null) return;
+        send(pressed[button], false);
+        pressed[button] = null;
+    }
+}

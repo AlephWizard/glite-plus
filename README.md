@@ -91,7 +91,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G733 | Its own receiver | Works | Lighting, sidetone, auto-off, battery, an equalizer (experimental). |
 | A50 X, A50 Gen 5 | Base station, USB | Untested | Volume, game and voice mix, sidetone, noise gate, equalizers, the base station's light, auto-off, battery. |
 
-### Speakers, lights, microphones and POWERPLAY
+### Speakers, lights, microphones, wheels and POWERPLAY
 
 | Device | Connection | Status | What G-Lite can do |
 |---|---|---|---|
@@ -99,6 +99,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | POWERPLAY | LIGHTSPEED | Works | The logo's lighting: effect, colour, brightness, speed. |
 | Litra Beam LX, Beam, Glow | USB | Untested | Front light brightness and warmth; the Beam LX's back light and its effects. |
 | Yeti Orb, Yeti GX | USB | Untested | The light's effects and voice effects that follow your voice; the GX's mute, gain and Smart Audio Lock. |
+| G29 Driving Force | USB | Untested | A live picture of the wheel, pedals and buttons; rotation range, centering spring, rev lights test; buttons as keys, clicks or media keys while G-Lite runs; pedal and steering calibration, kept by Windows. |
 
 ### Other Logitech mice and keyboards
 
@@ -172,6 +173,7 @@ Reports help the most, and need no code. To build G-Lite, add a device or send a
 - [lumen](https://github.com/orhunakkan/lumen) (MIT) by Orhun Akkan. How the Yeti Orb's light is set. See [docs/microphones.md](docs/microphones.md).
 - [yeti-gx-linux](https://github.com/hicham-bouchikhi/yeti-gx-linux) (MIT) by Hicham Bouchikhi. The Yeti GX's microphone settings (0x8370) and mute event. See [docs/microphones.md](docs/microphones.md).
 - The Linux kernel's HID drivers (`hid-lg`, `xpad`, `hid-ids.h`) and the "hid: Support for Litra Glow" patch (GPL-2.0), and [SDL_GameControllerDB](https://github.com/gabomdq/SDL_GameControllerDB). Gamepad ids and names, and the Litra's events. Facts only. See [docs/gamepads.md](docs/gamepads.md).
+- [new-lg4ff](https://github.com/berarma/new-lg4ff) (GPL-2.0), [SDL](https://github.com/libsdl-org/SDL) (zlib), [OpenGHub](https://github.com/Slyvan25/OpenGHub) (MIT), [g29-mac](https://github.com/karrvel/g29-mac) (MIT) and others: the G29's modes, input report and commands. Facts only. See [docs/research/g29.md](docs/research/g29.md).
 - [LibreHub](https://github.com/CharlExMachina/LibreHub) by CharlExMachina. The A50 X's protocol, byte by byte, from a real one. Facts only (it has no licence). [AstroBar](https://github.com/nichtlegacy/AstroBar) (MIT) by nichtlegacy, [a50x-balance-lock](https://github.com/pabloski2300/a50x-balance-lock) (MIT), [dockcue](https://github.com/ugurozdagli/dockcue) (MIT) and [astro-a50x-media-pause](https://github.com/alkitect/astro-a50x-media-pause) (MIT): the A50 X's battery, mix and dock state. [HeadsetControl](https://github.com/Sapd/HeadsetControl) by Sapd and its contributors: the A50 Gen 5's indexes and its equalizer write, tried on a real one. Facts only (GPL). [HeadsetControlA50Gui](https://github.com/lluiseduardo-silva/HeadsetControlA50Gui) by lluiseduardo-silva: the Gen 5's events. Facts only (no licence). See [docs/research/a50x.md](docs/research/a50x.md).
 - [HeadsetControl](https://github.com/Sapd/HeadsetControl) and [Solaar](https://github.com/pwr-Solaar/Solaar) and their contributors: the PRO X 2 LIGHTSPEED's Centurion bridge, its battery, sidetone, auto sleep and onboard equalizer with its coefficients, and Solaar's dump of a real one. Facts only (GPL). See [docs/research/prox2.md](docs/research/prox2.md).
 - [Lghub](https://github.com/HolyJoey/Lghub) (MIT), G HUB reverse-engineered for Linux. How G HUB talks to Logitech G headsets, mice, keyboards and other devices, over USB, LIGHTSPEED, Unifying, Bolt and Bluetooth. G HUB's key-to-LED table for the G915's logo, G keys and media keys comes from it.
