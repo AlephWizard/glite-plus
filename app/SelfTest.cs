@@ -1163,6 +1163,10 @@ static class SelfTest
         Check(HeadsetProtocol.Read(new FakeHeadset { Lights = true, LightsInfoRefused = true },
             new FoundDevice { Name = "G935 Gaming Headset", Path = "hid#vid_046d&pid_0a87", Features = new[] { 0x8070 } }, false).Zones == null,
             "another headset that refuses it gets no lights");
+        var silentState = HeadsetProtocol.Read(new FakeHeadset { Lights = true, LightsInfoRefused = true, SilentLights = true },
+            new FoundDevice { Name = "G733 Gaming Headset", Path = "hid#vid_046d&pid_0afe", Features = new[] { 0x8070 } }, false);
+        Check(silentState.HasSidetone && silentState.Zones.Count == 2 && silentState.Set.Lights.All(light => light == null),
+            "one that doesn't say what its zones run still gets them, and its sidetone");
         var lightsRoundTrip = HeadsetSettings.FromText(new HeadsetSettings
         {
             Sidetone = 20, AutoOffMinutes = 15, Lights = new[] { new MouseLight { Effect = 0x01, Color = 0xFF2020 }, null }
