@@ -22,6 +22,9 @@ static class Devices
     [DllImport("hid.dll")] static extern bool HidD_GetPreparsedData(SafeFileHandle handle, out IntPtr data);
     [DllImport("hid.dll")] static extern bool HidD_FreePreparsedData(IntPtr data);
     [DllImport("hid.dll")] static extern int HidP_GetCaps(IntPtr data, short[] caps);
+    [StructLayout(LayoutKind.Sequential)]
+    struct HidAttributes { public int Size; public ushort Vendor, Product, Version; }
+    [DllImport("hid.dll")] static extern bool HidD_GetAttributes(SafeFileHandle handle, ref HidAttributes attributes);
     [DllImport("hid.dll", CharSet = CharSet.Unicode)]
     static extern bool HidD_GetProductString(SafeFileHandle handle, System.Text.StringBuilder buffer, int length);
 
@@ -30,7 +33,7 @@ static class Devices
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_Interface_List(ref Guid interfaceClass, string deviceId, char[] buffer, int length, int flags);
 
-    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219)", RegexOptions.IgnoreCase);
+    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|C24F|C260|C294)", RegexOptions.IgnoreCase);
     // Audio devices, and old devices that may not speak HID++ (or answer it): listed for their report when the HID++ scan didn't find them.
     // Ids from docs/research/device-map.md and usb-id-registry.md. Each keyboard by its G-key or LCD component, so it's listed once.
     static readonly Regex UnfoundModels = new Regex(
@@ -42,6 +45,10 @@ static class Devices
         { "C216", new[] { "Gamepad F310", "gamepad" } },
         { "C218", new[] { "Rumble Gamepad F510", "gamepad" } },
         { "C219", new[] { "Wireless Gamepad F710", "gamepad" } },
+        { "C24F", new[] { "G29 Driving Force", "wheel" } },
+        { "C260", new[] { "G29 Driving Force", "wheel" } },
+        // Older wheels start as a Driving Force too: FoundDevice.IsG29InOtherMode tells the G29 by its version.
+        { "C294", new[] { "Driving Force", "wheel" } },
         { "C01E", new[] { "MX518 Optical Mouse", "mouse" } },
         { "C051", new[] { "MX518 Optical Mouse", "mouse" } },
         { "C041", new[] { "G5 Laser Mouse", "mouse" } },
@@ -133,9 +140,10 @@ static class Devices
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
             // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
             // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
-            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md).
+            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md). The G29 takes its commands on its joystick collection, page 1.
             int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
-                : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" ? 0xFFA0 : 0;
+                : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" ? 0xFFA0
+                : pid == "C24F" || pid == "C260" || pid == "C294" ? 0x0001 : 0;
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
                 {
@@ -151,6 +159,8 @@ static class Devices
                 Name = name, Kind = kind, Link = pid == "0AF7" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
             if (device.IsA50X || device.IsProX2) CenturionBattery(device);
+            if (kind == "wheel") device.Version = Version(device.Path);
+            if (device.IsG29 || device.IsG29InOtherMode) device.Name = PlainNames["C24F"][0];
             plain.Add(device);
         }
         return plain;
@@ -158,7 +168,7 @@ static class Devices
 
     class HidPort { public string Id, Group, LongPath, ShortPath; }
 
-    static void ReadHidCaps(string path, out int page, out int outputLength)
+    public static void ReadHidCaps(string path, out int page, out int outputLength)
     {
         page = 0; outputLength = 0;
         using (var handle = Open(path))
@@ -174,6 +184,16 @@ static class Devices
         }
     }
 
+    // The USB version (bcdDevice), 0 when it can't be read.
+    static int Version(string path)
+    {
+        using (var handle = Open(path))
+        {
+            var attributes = new HidAttributes { Size = Marshal.SizeOf(typeof(HidAttributes)) };
+            return !handle.IsInvalid && HidD_GetAttributes(handle, ref attributes) ? attributes.Version : 0;
+        }
+    }
+
     static List<HidPort> Ports(string[] ids)
     {
         var groups = new Dictionary<string, HidPort>();
@@ -181,7 +201,9 @@ static class Devices
         {
             int colAt = id.IndexOf("&COL", StringComparison.OrdinalIgnoreCase), slash = id.LastIndexOf('\\'),
                 ampAt = id.LastIndexOf('&');
-            if (colAt < 0 || slash < 0 || ampAt < slash || PlainModels.IsMatch(id)) continue;
+            if (colAt < 0 || slash < 0 || ampAt < slash || PlainModels.IsMatch(id)
+                // The G29 in firmware mode: nothing is sent to it.
+                || id.Contains("PID_AAB8")) continue;
             var group = id.Substring(0, colAt) + "|" + id.Substring(slash, ampAt - slash);
             int page, outputLength;
             var path = PathOf(id);

@@ -9,7 +9,7 @@ class FoundDevice
     // model apart in MacroList.
     public string UnitId = "";
     public byte Index;
-    public int WirelessId, Battery = -1, Millivolts, BatteryId;
+    public int WirelessId, Version, Battery = -1, Millivolts, BatteryId;
     public byte BatteryFeature;
     public bool BatteryFromVoltage, Charging, Asleep, Hidpp10, PlainHid, BatteryGoodOrLowOnly, HasVendorCollection;
     public int[] Features = new int[0];
@@ -84,6 +84,24 @@ class FoundDevice
     public bool IsProX2
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0AF7", RegexOptions.IgnoreCase); }
+    }
+    // The G29 in PC mode, with its joystick collection found (docs/research/g29.md).
+    public bool IsG29
+    {
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C24F", RegexOptions.IgnoreCase); }
+    }
+    // The G29 in PS4 mode (C260), or starting as a Driving Force (C294), where its USB version tells it (new-lg4ff, facts only).
+    public bool IsG29InPs4Mode
+    {
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C260", RegexOptions.IgnoreCase); }
+    }
+    public bool IsG29InOtherMode
+    {
+        get
+        {
+            return IsG29InPs4Mode || (PlainHid && HasVendorCollection && Path != null
+                && Regex.IsMatch(Path, @"PID_C294", RegexOptions.IgnoreCase) && ((Version & 0xFFF8) == 0x1350 || (Version & 0xFF00) == 0x8900));
+        }
     }
     public bool IsG602 { get { return WirelessId == 0x402C; } }
     // The G300 too, on the same FF80 collection (G300.cs).

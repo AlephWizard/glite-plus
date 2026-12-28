@@ -355,6 +355,57 @@ class FakeG510 : Hidpp
     }
 }
 
+// A G29: it takes commands and answers none. Windows' calibration is in memory.
+class FakeWheel : Hidpp
+{
+    class MemoryCalibration : WindowsCalibration
+    {
+        readonly AxisRange[] kept = Enumerable.Range(0, WheelState.Axes).Select(AxisRange.Whole).ToArray();
+
+        public MemoryCalibration() : base(0xC24F) { }
+
+        public override AxisRange[] Read() { return (AxisRange[])kept.Clone(); }
+
+        public override string Report() { return "in memory\r\n"; }
+
+        public override void Write(AxisRange[] ranges)
+        {
+            for (int axis = 0; axis < ranges.Length; axis++)
+            {
+                if (ranges[axis] == null) continue;
+                kept[axis] = ranges[axis];
+                if (Tap != null)
+                    Tap("calibration " + WheelState.AxisNames[axis] + " " + kept[axis].Min + " " + kept[axis].Center + " " + kept[axis].Max);
+            }
+        }
+    }
+
+    public readonly WindowsCalibration Calibration = new MemoryCalibration();
+    public readonly List<byte[]> Written = new List<byte[]>();
+
+    public FakeWheel() : base(false) { }
+
+    public override void Dispose() { }
+
+    protected override void WriteOutput(byte[] report)
+    {
+        Latency.Pause();
+        Written.Add(report);
+    }
+
+    // The demo's wheel: it turns from side to side, the pedals and the buttons pressed in turn.
+    public static WheelState Moving(DateTime time)
+    {
+        double seconds = time.TimeOfDay.TotalSeconds;
+        var state = WheelState.AtRest();
+        state.Values[WheelState.Steering] = 0x8000 + (int)(0x3000 * Math.Sin(seconds * 0.8));
+        for (int axis = WheelState.Accelerator; axis < WheelState.Axes; axis++)
+            state.Values[axis] = 0xFF - (int)(0xFF * Math.Max(0, Math.Sin(seconds * 1.1 + axis * 2)));
+        state.Down = 1 << WheelState.Order[(int)(seconds * 1.5) % WheelState.Order.Length];
+        return state;
+    }
+}
+
 // A G602 with a real one's profile (docs/research/g602.md): its 0x8080 only, which refuses reads for a moment after a write.
 class FakeG602 : Hidpp
 {
@@ -2794,6 +2845,8 @@ static class DemoDevices
             new FoundDevice { Key = "demo|powerplay", Name = "POWERPLAY", Kind = "device",
                 Link = "LIGHTSPEED", Index = 7, WirelessId = 0x405F, Firmware = "CC 07.00, build 0010",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070 } },
+            new FoundDevice { Key = "demo|g29", Name = "G29 Driving Force", Kind = "wheel", Models = "USB C24F",
+                Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24f&mi_00" },
             new FoundDevice { Key = "demo|litra", Name = "Litra Beam LX", Kind = "light",
                 Link = "USB", Index = 0xFF, Firmware = "U1 03.02, build 0011",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1990, 0x8040, 0x8071, 0x8081 } },

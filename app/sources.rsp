@@ -16,6 +16,9 @@ StartupEffect.cs
 ZonesPage.cs
 G510.cs
 G510Page.cs
+Wheel.cs
+WindowsCalibration.cs
+WheelPage.cs
 LitraProtocol.cs
 LightPage.cs
 Microphone.cs

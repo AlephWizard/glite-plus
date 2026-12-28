@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.26")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.26")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.26-beta")]
+[assembly: System.Reflection.AssemblyVersion("0.1.27")]
+[assembly: System.Reflection.AssemblyFileVersion("0.1.27")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.1.27-beta")]
 [assembly: System.Reflection.AssemblyTitle("G-Lite")]
 [assembly: System.Reflection.AssemblyProduct("G-Lite")]
 [assembly: System.Reflection.AssemblyCompany("g-lite.org")]
@@ -582,7 +582,7 @@ class MainWindow : Form
             item.Value = device.BatteryText;
             item.Icon = device.IsG560 ? "speaker"
                 : device.Kind == "light" || device.Kind == "keyboard" || device.Kind == "mouse" || device.Kind == "headset"
-                    || device.Kind == "microphone" ? device.Kind
+                    || device.Kind == "microphone" || device.Kind == "wheel" ? device.Kind
                 : "device";
             item.AccessibleName = device.ShortName;
             item.Location = new Point(S(10), S(y));

@@ -351,15 +351,37 @@ class Hidpp : IDisposable
         }
     }
 
+    // An output report outside HID++ (the G29's commands), padded to the length the collection takes; id 0 where it has no ids.
+    public void SetOutput(byte id, params byte[] command)
+    {
+        var report = new[] { id }.Concat(command).ToArray();
+        if (Tap != null) Tap("set output" + Bytes(report, 16));
+        try
+        {
+            WriteOutput(report);
+            if (DeviceLabel != null) Log.Add(DeviceLabel, "sent", "output" + Bytes(report, 16), "ok");
+        }
+        catch (IOException) { if (DeviceLabel != null) Log.Add(DeviceLabel, "sent", "output" + Bytes(report, 16), "error"); throw; }
+    }
+
+    protected virtual void WriteOutput(byte[] report)
+    {
+        var buffer = new byte[Math.Max(report.Length, ReportLength(longStream.SafeFileHandle, HidCaps.OutputLength))];
+        Array.Copy(report, buffer, report.Length);
+        longStream.Write(buffer, 0, buffer.Length);
+    }
+
     // The collection's input report length with its id, at least 1.
-    public static int InputLength(SafeFileHandle handle)
+    public static int InputLength(SafeFileHandle handle) { return ReportLength(handle, HidCaps.InputLength); }
+
+    static int ReportLength(SafeFileHandle handle, int kind)
     {
         IntPtr data;
         if (!HidD_GetPreparsedData(handle, out data)) return 1;
         var caps = new short[HidCaps.Length];
         HidP_GetCaps(data, caps);
         HidD_FreePreparsedData(data);
-        return Math.Max(1, (int)caps[HidCaps.InputLength]);
+        return Math.Max(1, (int)caps[kind]);
     }
 
     int FeatureLength(SafeFileHandle handle)

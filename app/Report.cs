@@ -162,14 +162,72 @@ static class Report
                 + (found.Charging ? ", charging" : "")
             : HeadsetBattery(reader));
 
+        Sections(reader, found);
+        return output.ToString();
+    }
+
+    static void Sections(Reader reader, FoundDevice found)
+    {
         var ids = Features(reader, found);
         foreach (var id in ids.Where(Reads.ContainsKey).Where(feature => feature != 0x0001))
         {
-            output.AppendLine();
-            output.AppendLine(id.ToString("X4") + " " + Name(id));
+            reader.Output.AppendLine();
+            reader.Output.AppendLine(id.ToString("X4") + " " + Name(id));
             Section(reader, found, id);
         }
-        return output.ToString();
+    }
+
+    // What a G29 has beside its joystick collection: its USB version, HID++ on its second interface (G HUB opens it as a HID++
+    // device; what it answers isn't known), and the driver of every id it has had on this computer (docs/research/g29.md).
+    static void Wheel(StringBuilder text, FoundDevice found, string pid)
+    {
+        text.AppendLine();
+        text.AppendLine("USB version=" + found.Version.ToString("X4"));
+        foreach (var id in Devices.PlainIds(pid))
+        {
+            int page, outputLength;
+            Devices.ReadHidCaps(Devices.PathOf(id), out page, out outputLength);
+            if (page < 0xFF00 || outputLength != 20) continue;
+            text.AppendLine();
+            text.AppendLine("HID++ on " + id.Split('\\')[1]);
+            var reader = new Reader();
+            string problem = null;
+            try
+            {
+                using (reader.Device = new Hidpp(Devices.PathOf(id), 0xFF))
+                    if (reader.ReadOnlyCall(0x0001, 0) == null) problem = reader.Error;
+                    else Sections(reader, found);
+            }
+            catch (Exception ex) { problem = ex.Message; }
+            text.Append(reader.Output);
+            if (problem != null) text.AppendLine(problem);
+        }
+        text.AppendLine();
+        text.AppendLine("Drivers, also of the ids it had before");
+        foreach (var line in new[] { "USB", "HID" }.SelectMany(bus => Drivers(bus, "PID_(C24F|C260|C294)")).Distinct()) text.AppendLine(line);
+    }
+
+    // Without the instance: it can hold a serial number.
+    static List<string> Drivers(string bus, string ids)
+    {
+        var lines = new List<string>();
+        try
+        {
+            using (var devices = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + bus))
+                foreach (var device in devices.GetSubKeyNames().Where(name => Regex.IsMatch(name, ids, RegexOptions.IgnoreCase)))
+                    using (var instances = devices.OpenSubKey(device))
+                        foreach (var instance in instances.GetSubKeyNames())
+                            using (var key = instances.OpenSubKey(instance))
+                            using (var driver = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\" + key.GetValue("Driver")))
+                            {
+                                Func<string, string> filters = name => string.Join(" ", key.GetValue(name) as string[] ?? new string[0]);
+                                lines.Add(bus + " " + device + " service=" + key.GetValue("Service")
+                                    + " lower=" + filters("LowerFilters") + " upper=" + filters("UpperFilters")
+                                    + (driver == null ? "" : " driver=" + driver.GetValue("ProviderName") + " " + driver.GetValue("DriverVersion")));
+                            }
+        }
+        catch (Exception ex) { lines.Add(bus + ": " + ex.Message); }
+        return lines;
     }
 
     public static string Registers(Hidpp device, FoundDevice found, string screen)
@@ -252,12 +310,14 @@ static class Report
             var name = Regex.Replace(id.Split('\\')[1], @"^VID_[0-9A-F]{4}&PID_[0-9A-F]{4}&?", "");
             text.AppendLine();
             text.AppendLine("collection " + (name == "" ? "main" : name));
-            Collection(text, Devices.PathOf(id));
+            Collection(text, Devices.PathOf(id), !found.IsG29InPs4Mode);
         }
+        if (found.Kind == "wheel") Wheel(text, found, pid);
         return text.ToString();
     }
 
-    static void Collection(StringBuilder text, string path)
+    // Without the feature reports' contents for a wheel in PS4 mode: a PS4 controller's can hold its identity.
+    static void Collection(StringBuilder text, string path, bool readsFeatures)
     {
         bool shared = false;
         var handle = Devices.OpenSync(path, 0xC0000000);
@@ -294,6 +354,7 @@ static class Report
                 FeatureIds(ids, data, caps[HidCaps.ValueCaps + featureAt], false);
                 if (caps[HidCaps.FeatureLength] <= 0 || ids.Count == 0) return;
                 text.AppendLine("feature ids=" + string.Join(" ", ids.Select(id => id.ToString("X2"))));
+                if (!readsFeatures) return;
                 foreach (var reportId in ids)
                 {
                     var buffer = new byte[caps[HidCaps.FeatureLength]];

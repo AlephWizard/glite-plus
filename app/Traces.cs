@@ -1091,6 +1091,72 @@ static class Traces
         }
     }
 
+    // The G29: its commands, its buttons and Windows' calibration, from input reports.
+    static string G29()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g29", Name = "G29 Driving Force", Kind = "wheel", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24f&mi_00"
+        };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeWheel())))
+        {
+            var page = (WheelPage)script.Page;
+            Action<string> report = hex => script.Do("report " + hex, () =>
+            {
+                var bytes = FakeHidpp.Hex("00" + hex);
+                page.Received(WheelState.Decode(bytes, bytes.Length));
+                page.ShowLive();
+            });
+            report("08000000 0080 FFFFFF 000000".Replace(" ", ""));
+            script.Slide("Rotation range", 540);
+            script.Slide("Centering spring", 40);
+            script.Slide("Centering spring", 100);
+            script.Slide("Centering spring", 0);
+            script.Drag("Rotation range", 540, 700, 360);
+            script.Press("Test the rev lights");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Rally");
+            script.Press("Save");
+            script.Slide("Rotation range", 900);
+            script.Press("Revert changes");
+            script.Pick("View", "Bindings");
+            script.Pick("Left paddle", "Volume down");
+            script.Pick("D-pad up", "Play or pause");
+            script.Press("Reset the buttons");
+            script.Pick("View", "Calibration");
+            script.Press("Calibrate");
+            // The accelerator to 0A, the brake to 21 and back to FA, the clutch left alone; the wheel turned, then held a little right.
+            report("08000000 0010 0A21FF 000000".Replace(" ", ""));
+            report("08000000 4080 FFFAFF 000000".Replace(" ", ""));
+            script.Press("Calibrate");
+            script.Press("Calibrate");
+            script.Press("Calibration back");
+            script.Press("Calibration back");
+            script.Pick("View", "Settings");
+            return script.Text;
+        }
+    }
+
+    // A G29 with a range and a spring kept from before: only the range is sent, until the spring's slider is clicked.
+    static string G29Kept()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g29", Name = "G29 Driving Force", Kind = "wheel", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24f&mi_00"
+        };
+        Settings.Set("wheel." + found.SettingsKey, "360,60");
+        Settings.Set("profile." + found.SettingsKey + ".Loose", "540,-1");
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeWheel())))
+        {
+            script.Slide("Rotation range", 500);
+            script.Drag("Centering spring", 60);
+            script.Pick("G-Lite preset", "Loose");
+            return script.Text;
+        }
+    }
+
     // The POWERPLAY mat's logo on 0x8070, one zone: no zone row, no picture, no Screen effect.
     static string Powerplay()
     {
@@ -3601,6 +3667,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g413", G413);
         yield return new KeyValuePair<string, Func<string>>("g510", G510);
         yield return new KeyValuePair<string, Func<string>>("g19", G19);
+        yield return new KeyValuePair<string, Func<string>>("g29", G29);
+        yield return new KeyValuePair<string, Func<string>>("g29kept", G29Kept);
         yield return new KeyValuePair<string, Func<string>>("prox60", Generic);
         yield return new KeyValuePair<string, Func<string>>("rapid", RapidTkl);
         yield return new KeyValuePair<string, Func<string>>("rapidanalog", RapidAnalog);

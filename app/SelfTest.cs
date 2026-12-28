@@ -58,6 +58,94 @@ static class SelfTest
         catch (RefusedException) { return true; }
     }
 
+    // The G29 (docs/research/g29.md): its commands' bytes, its input report, its modes, its bindings and the calibration measured.
+    static void CheckWheel()
+    {
+        var wheel = new FakeWheel();
+        Func<string> written = () =>
+        {
+            var text = string.Join(" ", wheel.Written.Select(report => BitConverter.ToString(report).Replace("-", "")));
+            wheel.Written.Clear();
+            return text;
+        };
+        WheelProtocol.SetRange(wheel, 900);
+        WheelProtocol.SetRange(wheel, 924);
+        WheelProtocol.SetRange(wheel, 0);
+        Check(written() == "00F8818403000000 00F8818403000000 00F8812800000000", "the G29's range is never outside 40 to 900 degrees");
+        WheelProtocol.SetLights(wheel, 0xFF);
+        WheelProtocol.SetSpring(wheel, 0);
+        WheelProtocol.SetSpring(wheel, 50);
+        WheelProtocol.SetSpring(wheel, 100);
+        Check(written() == "00F8121F00000000 00F5000000000000 00FE0D04045F0000 0014000000000000 00FE0D0707FF0000 0014000000000000",
+            "the G29's rev lights, and its spring as Linux sends it");
+        WheelProtocol.SwitchToPcMode(wheel, true);
+        WheelProtocol.SwitchToPcMode(wheel, false);
+        Check(written() == "30F80A0000000000 30F8090501010000 00F80A0000000000 00F8090501010000", "the G29's switch to PC mode");
+
+        var state = WheelState.Decode(Hex("0011018010347F0AFF05000000"), 13);
+        Check(state.Down == (1 << 0 | 1 << 4 | 1 << 19 | 1 << 24 | 1 << 25 | 1 << 26) && state.Values.SequenceEqual(new[] { 0x7F34, 0x0A, 0xFF, 0x05 })
+            && WheelState.Decode(Hex("0008000000"), 5) == null && WheelState.Decode(Hex("00080000000080FFFFFF"), 10).Down == 0
+            && WheelState.Order.OrderBy(button => button).SequenceEqual(Enumerable.Range(0, WheelState.Names.Length)),
+            "the G29's report: Cross, the right paddle, +, PS, and up-right on the D-pad as two directions");
+
+        Func<string, int, FoundDevice> found = (id, version) => new FoundDevice
+            { Name = "G29 Driving Force", PlainHid = true, HasVendorCollection = true, Version = version, Path = @"\\?\hid#vid_046d&pid_" + id };
+        Check(DeviceTable.For(found("c24f", 0)).Screen == typeof(WheelPage) && DeviceTable.For(found("c260", 0)) == null
+            && found("c260", 0).IsG29InOtherMode && found("c294", 0x1350).IsG29InOtherMode && found("c294", 0x8900).IsG29InOtherMode
+            && !found("c294", 0x1106).IsG29InOtherMode && !found("c24f", 0).IsG29InOtherMode,
+            "the G29 gets its screen in PC mode, and the switch to it in its other modes; an old Driving Force gets neither");
+
+        Func<int, int, WindowsCalibration.Axis> windowsAxis = (usage, id) => new WindowsCalibration.Axis { Id = id, UsagePage = 1, Usage = usage };
+        var direct = new[] { windowsAxis(0x30, 1), windowsAxis(0x32, 2), windowsAxis(0x35, 3) }.ToList();
+        Check(WindowsCalibration.Ids(direct.Concat(new[] { windowsAxis(0x31, 4) }).ToList()).SequenceEqual(new[] { 1, 2, 3, 4 })
+            && WindowsCalibration.Ids(direct.Concat(new[] { windowsAxis(0x36, 5) }).ToList()).SequenceEqual(new[] { 1, 2, 3, 5 })
+            && WindowsCalibration.Ids(direct).SequenceEqual(new[] { 1, 2, 3, 0 }),
+            "the G29's clutch is Windows' Y axis, or a slider with Logitech's driver");
+        var seen = new WheelSeen();
+        Check(seen.Report() == "nothing received\r\n", "nothing received from the wheel yet");
+        seen.Add(WheelState.Decode(Hex("00180000000080FFFFFF000000"), 13));
+        seen.Add(WheelState.Decode(Hex("000800000000100A21FF010203"), 13));
+        Check(seen.Report().StartsWith("last=00 08 00 00 00 00 10 0A 21 FF 01 02 03\r\nSteering=4096..32768\r\nAccelerator=10..255\r\nBrake=33..255\r\n"
+            + "Clutch=255..255\r\npressed, in order: Cross\r\nnot pressed yet: D-pad up, "), "the wheel's report has what was received");
+
+        var sent = new List<string>();
+        var buttons = new WheelButtons("", (binding, down) => sent.Add((down ? "+" : "-") + BitConverter.ToString(binding)));
+        Check(buttons.ToText() == "" && !buttons.Any, "wheel buttons start unbound");
+        buttons.Bound[12] = Hex("80020005");
+        buttons.Bound[5] = Hex("800300EA");
+        buttons.Update(1 << 12);
+        buttons.Update(1 << 12 | 1 << 5);
+        buttons.Bound[5] = Hex("800300E9");
+        buttons.Update(0);
+        buttons.Update(1 << 12);
+        buttons.ReleaseAll();
+        Check(string.Join(" ", sent) == "+80-03-00-EA -80-03-00-EA +80-02-00-05 -80-02-00-05"
+            && new WheelButtons(buttons.ToText(), null).Bound[12].SequenceEqual(Hex("80020005")),
+            "a gear in at the start isn't a press; a release matches its press after a new binding, and when the wheel goes away");
+
+        var calibration = new WheelCalibration();
+        Action<int, int, int, int> add = (steering, accelerator, brake, clutch) =>
+        {
+            var next = new WheelState();
+            next.Values[0] = steering; next.Values[1] = accelerator; next.Values[2] = brake; next.Values[3] = clutch;
+            calibration.Add(next);
+        };
+        Check(calibration.Result(0) == null, "nothing measured, no calibration");
+        add(0x8000, 255, 255, 255);
+        add(0x1000, 0, 33, 240);
+        Check(calibration.Result(0) == null && calibration.Result(1) == null, "a calibration waits for the pedals up and the wheel straight");
+        add(0x8100, 255, 250, 255);
+        var brakeRange = calibration.Result(2);
+        Check(calibration.Result(0).Center == 0x8100 && calibration.Result(0).Max == 0xFFFF && calibration.Result(1).Min == 3
+            && calibration.Result(1).Max == 252 && brakeRange.Min == 36 && brakeRange.Max == 247 && brakeRange.Center == 142
+            && calibration.Result(3) == null && brakeRange.Pressed(33) == 1 && brakeRange.Pressed(250) == 0
+            && calibration.Result(0).Turned(0x8100) == 0 && calibration.Result(0).Turned(0) == -1,
+            "a calibration takes each pedal's own ends and the wheel's center, and leaves a pedal that wasn't pressed");
+        Check(new WheelSettings(540, 20).ToText() == "540,20" && WheelSettings.FromText("540,20").Range == 540
+            && WheelSettings.FromText("2000,300").Range == 900 && WheelSettings.FromText("2000,300").Spring == 100
+            && !WheelSettings.FromText("").Any && new WheelSettings(0, -1).ToText() == "", "the wheel's settings as text, within its limits");
+    }
+
     // The G515 RAPID TKL's save refuses what it can't check (docs/G515-RAPID.md), reads a directory with or without the G515's ending
     // FF, and a backup mends a save that stopped between the profile and the directory.
     static void CheckRapidSaves()
@@ -2453,6 +2541,7 @@ static class SelfTest
             && KeyLayout.Load("g19.json").KeyIds().Count(id => id >= 0) == 12 + 104,
             "the G19 gets the G510's screen, with its colour in feature 07 and its M keys lit in 05 (M3 as 20); 12 G keys, all lit in "
                 + "its picture with the 104 others");
+        CheckWheel();
         var keyBTap = Macros.Taps(new[] { new byte[] { 0x00, 0x05 } });
         var presetButtons = new[] { new byte[] { 0x80, 0x01, 0x00, 0x01 }, new byte[] { 0x00, 0x06, 0x00, 0x00 }, keyBTap };
         Func<byte[], byte[]> presetSteps = binding => Macros.IsNew(binding) ? Macros.NewBody(binding)
