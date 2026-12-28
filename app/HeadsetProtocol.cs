@@ -277,13 +277,17 @@ static class HeadsetProtocol
     // 0x8070 (docs/lighting-control.md; the G733's from its report, docs/reports/g733-0ab5.txt, and g733-control): fn 14
     // `<zone> 00 00` reads what a zone runs (source 0), its effect index at 1 and the parameters at 2–11, when fn 0's extended
     // capabilities have bit 0. A zone that won't say stays null: the headset's own lighting until one is picked.
+    // Some G733 firmware (0AFE) answers fn 0 with an internal error though it has the two zones, and fn 1 and fn 3 work (libratbag
+    // 1aec93b, tried on one): they're taken as there, and fn 14 is asked without its capability known, so it may go unanswered.
     static void ReadLights(Hidpp hidpp, FoundDevice found, State state)
     {
         bool monochrome;
-        var zones = ZoneLighting.Zones(hidpp, out monochrome);
+        var zones = ZoneLighting.Zones(hidpp, out monochrome, found.IsG733 ? 2 : 0);
         if (zones.Count == 0) return;
         byte feature = hidpp.FeatureIndex(0x8070);
-        bool readable = (hidpp.Call(feature, 0)[4] & 0x01) != 0;
+        bool readable = true;
+        try { readable = (hidpp.Call(feature, 0)[4] & 0x01) != 0; }
+        catch (HidppError) { }
         var lights = new MouseLight[zones.Count];
         for (int zone = 0; readable && zone < zones.Count; zone++)
             try
@@ -297,6 +301,7 @@ static class HeadsetProtocol
                 lights[zone] = MouseProtocol.Decode(record);
             }
             catch (HidppError) { }
+            catch (TimeoutException) { break; }
         state.Zones = zones;
         state.Set.Lights = lights;
         try { state.PowerOn = StartupEffect.Read(hidpp, found); }

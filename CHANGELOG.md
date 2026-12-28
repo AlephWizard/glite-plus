@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- G733: the lighting shows on headsets whose firmware doesn't say how many lights they have (USB id 0AFE), from [libratbag](https://github.com/libratbag/libratbag)'s fix (untested).
+
 ## [0.1.26-beta] - 2026-12-28
 
 ### Added

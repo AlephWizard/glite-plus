@@ -2220,6 +2220,10 @@ class FakeHeadset : Hidpp
     // each with Off, Static, Breathe and Cycle as these fn 2 replies, fn 14 readable, the startup effect on. Each zone runs Cycle at
     // first; Slots and Parameters are what fn 3 set, LightPersistence its last byte.
     public bool Lights;
+    // A G733 whose 0x8070 fn 0 answers an internal error, as some 0AFE firmware does (libratbag).
+    public bool LightsInfoRefused;
+    // Its fn 14 not answered.
+    public bool SilentLights;
     public int[] Slots = { 3, 3 };
     public byte[][] Parameters = { new byte[] { 0, 0, 0, 0, 0, 0x27, 0x10, 100, 0, 0 }, new byte[] { 0, 0, 0, 0, 0, 0x27, 0x10, 100, 0, 0 } };
     public int LightPersistence = -1;
@@ -2254,6 +2258,8 @@ class FakeHeadset : Hidpp
         {
             int zone = parameters.Length > 0 ? parameters[0] : 0;
             if (fn != 0 && fn != 4 && fn != 5 && zone > 1) throw new HidppError(2, "invalid argument");
+            if (fn == 0 && LightsInfoRefused) throw new HidppError(5, "internal error");
+            if (fn == 14 && SilentLights) throw new TimeoutException("no answer");
             if (fn == 0) { reply[0] = 2; reply[2] = 0x01; reply[4] = 0x03; }
             if (fn == 1) { reply[0] = (byte)zone; reply[1] = 0xFF; reply[2] = (byte)(zone == 0 ? 2 : 1); reply[3] = 4; }
             if (fn == 2)

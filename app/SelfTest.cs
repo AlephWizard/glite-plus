@@ -1155,6 +1155,18 @@ static class SelfTest
         Check(g733.Slots[1] == 2 && g733.LightPersistence == 1
             && g733.Parameters[1].SequenceEqual(new byte[] { 0x30, 0x80, 0xFF, 0x0F, 0xA0, 0, 50, 0, 0, 0 }),
             "a headset zone's Breathe goes as g733-control encodes it, with persistence 1");
+        var refusingG733 = new FakeHeadset { Lights = true, LightsInfoRefused = true };
+        var refusingState = HeadsetProtocol.Read(refusingG733,
+            new FoundDevice { Name = "G733 Gaming Headset", Path = "hid#vid_046d&pid_0afe", Features = new[] { 0x8070 } }, false);
+        Check(refusingState.Zones != null && refusingState.Zones.Count == 2 && refusingState.Set.Lights.All(light => light != null && light.Effect == 0x03),
+            "a G733 that refuses 0x8070 fn 0 still gets its two zones");
+        Check(HeadsetProtocol.Read(new FakeHeadset { Lights = true, LightsInfoRefused = true },
+            new FoundDevice { Name = "G935 Gaming Headset", Path = "hid#vid_046d&pid_0a87", Features = new[] { 0x8070 } }, false).Zones == null,
+            "another headset that refuses it gets no lights");
+        var silentState = HeadsetProtocol.Read(new FakeHeadset { Lights = true, LightsInfoRefused = true, SilentLights = true },
+            new FoundDevice { Name = "G733 Gaming Headset", Path = "hid#vid_046d&pid_0afe", Features = new[] { 0x8070 } }, false);
+        Check(silentState.HasSidetone && silentState.Zones.Count == 2 && silentState.Set.Lights.All(light => light == null),
+            "one that doesn't say what its zones run still gets them, and its sidetone");
         var lightsRoundTrip = HeadsetSettings.FromText(new HeadsetSettings
         {
             Sidetone = 20, AutoOffMinutes = 15, Lights = new[] { new MouseLight { Effect = 0x01, Color = 0xFF2020 }, null }

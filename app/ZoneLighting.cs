@@ -111,13 +111,20 @@ static class ZoneLighting
 
     // fn 0 bytes 3–4 are the extended capabilities, and bit 3 says the LEDs have one colour (docs/lighting-control.md): set on a
     // G413 Silver, whose backlight is white (docs/reports/g413-c33a.txt), clear on the G213 and the G560.
-    public static List<Dictionary<int, int>> Zones(Hidpp hidpp, out bool monochrome)
+    // countIfRefused: the zones to take when the device answers fn 0 with an error (HeadsetProtocol.ReadLights), 0 to pass it on.
+    public static List<Dictionary<int, int>> Zones(Hidpp hidpp, out bool monochrome, int countIfRefused = 0)
     {
         byte feature = hidpp.FeatureIndex(0x8070);
         var zones = new List<Dictionary<int, int>>();
-        var device = hidpp.Call(feature, 0);
-        monochrome = (device[4] & 0x08) != 0;
-        int count = device[0];
+        int count = countIfRefused;
+        monochrome = false;
+        try
+        {
+            var device = hidpp.Call(feature, 0);
+            monochrome = (device[4] & 0x08) != 0;
+            count = device[0];
+        }
+        catch (HidppError) { if (countIfRefused == 0) throw; }
         for (int zone = 0; zone < count; zone++)
         {
             var info = hidpp.Call(feature, 1, (byte)zone, 0xFF, 0);
