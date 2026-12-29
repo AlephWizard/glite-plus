@@ -7,7 +7,7 @@ description: Retake G-Lite's screenshots for the site (site/img) and the README 
 
 `take.ps1` in this folder takes every picture from the installed demo, `%LOCALAPPDATA%\GLite\GLite.exe --demo --few`: a G515 TKL, a G Pro Wireless, a headset and a Litra Beam LX in the sidebar, nothing else.
 
-1. Build first (`app\build.cmd`) so the installed exe is the current one. Closing GLite to build is fine.
+1. Build first (`app\build-fast.cmd`) so the installed exe is the current one. Closing GLite to build is fine.
 2. Run `powershell -ExecutionPolicy Bypass -File .claude\skills\screenshots\take.ps1 -Out <scratchpad>\shots`. It takes about 40 s; don't touch the window meanwhile. It closes the AppData GLite before and after.
 3. Look at every picture (Read) before copying: the right screen, no tooltip or open menu, the effect animated.
 4. Copy them:
