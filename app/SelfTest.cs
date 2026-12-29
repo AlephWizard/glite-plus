@@ -1429,6 +1429,10 @@ static class SelfTest
         Check(silent.Set.Volume == 15 && silent.Set.Sidetone == 3 && silent.Set.Mix == 6 && silent.Set.Light == 50
             && silent.Equalizers[A50XProtocol.Headphones] != null && silent.Set.SleepMinutes == -1, "an A50 X read without root");
         // The A30's frames as captured on a real one (docs/research/a30.md): volume 16 set, and the headset's volume and battery events.
+        // The dongle's five collections in a30-004f-20261229-1325.txt: page, output length.
+        var a30Collections = new[] { new[] { 0x000C, 0 }, new[] { 0xFF03, 0 }, new[] { 0xFF03, 0 }, new[] { 0xFF03, 271 }, new[] { 0xFF00, 0 } };
+        Check(Array.FindIndex(a30Collections, collection => Devices.IsVendorCollection(0xFF03, collection[0], collection[1])) == 3
+            && Devices.IsVendorCollection(0xFF00, 0xFF00, 0), "the A30's collection is the one that takes reports");
         var volumeFrame = A30Dongle.Frame(0x07, 0x11, new byte[] { 0x10 });
         Check(volumeFrame.Length == 47 && volumeFrame.Take(19).SequenceEqual(Hex("F200011E0C8240 0000F20004000000 00071110".Replace(" ", "")))
             && volumeFrame.Skip(19).All(value => value == 0), "an A30 volume frame");

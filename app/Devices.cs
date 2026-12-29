@@ -116,6 +116,13 @@ static class Devices
         return foundPaths.Any(path => path != null && path.IndexOf("PID_" + pid, StringComparison.OrdinalIgnoreCase) >= 0) ? null : pid;
     }
 
+    // The A30's dongle has two more collections on its page, small inputs for its buttons, listed before the one that takes reports
+    // (#60).
+    public static bool IsVendorCollection(int vendorPage, int page, int outputLength)
+    {
+        return page == vendorPage && (page != 0xFF03 || outputLength > 0);
+    }
+
     static List<FoundDevice> FindPlainHid(string[] ids, List<FoundDevice> found)
     {
         var foundPaths = found.Select(device => device.Path).ToList();
@@ -158,7 +165,7 @@ static class Devices
                 {
                     int page, outputLength;
                     ReadHidCaps(path, out page, out outputLength);
-                    return page == vendorPage;
+                    return IsVendorCollection(vendorPage, page, outputLength);
                 })
                 : null;
             var device = new FoundDevice
