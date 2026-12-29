@@ -5,6 +5,7 @@
 ### Added
 
 - **G316 X 98 and G316 X 75** (untested, a report from a real one helps): their own key pictures, and the light bar, with the keys or with its own effect, and in the Screen and live effects (#57). The G316 X 75's key and light bar ids are a guess.
+- **G522 LIGHTSPEED** (untested, a report from a real one helps), through its receiver: sidetone, the equalizer (ten bands from −6 to +6 dB, and G HUB's presets), lighting (Static, Two colors, Breathe, Cycle, Wave or Off), Turn off after and battery (#56). Built from [HeadsetLink](https://github.com/JOCKER3201/headsetlink), HeadsetControl and Solaar's notes.
 
 ### Changed
 

@@ -3,40 +3,52 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-// What the PRO X 2 LIGHTSPEED holds (docs/research/prox2.md); -1 for what it didn't answer.
+// What the PRO X 2 LIGHTSPEED or the G522 holds (docs/research/prox2.md, docs/research/g522.md); -1 for what it didn't answer.
 class ProX2Settings : ICenturionSettings<ProX2Settings>
 {
     public int Sidetone = -1, SleepMinutes = -1;
     // The equalizer's band gains in dB, −12 to +12; null without it.
     public int[] Gains;
+    // The G522's: its equalizer's whole bands (G522Protocol.Fields each), null without it, and its light, null while it isn't known.
+    public int[] Bands;
+    public G522Light Light;
 
     public ProX2Settings Clone()
     {
         var copy = (ProX2Settings)MemberwiseClone();
         if (Gains != null) copy.Gains = (int[])Gains.Clone();
+        if (Bands != null) copy.Bands = (int[])Bands.Clone();
+        if (Light != null) copy.Light = Light.Clone();
         return copy;
     }
 
     public bool SameGains(ProX2Settings other) { return Centurion.SameGains(Gains, other == null ? null : other.Gains); }
 
-    // `<sidetone>,<minutes>`, then the gains after a | when there's an equalizer.
+    // `<sidetone>,<minutes>`, then the gains after a | when there's an equalizer; on a G522 `|<bands>|<light>`, each empty without it.
     public string ToText()
     {
         var text = Sidetone + "," + SleepMinutes;
+        if (Bands != null || Light != null)
+            return text + "|" + (Bands == null ? "" : string.Join(" ", Bands)) + "|" + (Light == null ? "" : Light.ToText());
         return Gains == null ? text : text + "|" + string.Join(" ", Gains);
     }
 
-    // Null when it isn't a PRO X 2 preset.
+    // Null when it isn't a preset of either headset.
     public static ProX2Settings FromText(string text)
     {
         var sections = (text ?? "").Split('|');
         var parts = sections[0].Split(',');
         int sidetone, minutes;
-        if (sections.Length > 2 || parts.Length != 2 || !int.TryParse(parts[0], out sidetone) || !int.TryParse(parts[1], out minutes))
+        if (sections.Length > 3 || parts.Length != 2 || !int.TryParse(parts[0], out sidetone) || !int.TryParse(parts[1], out minutes))
             return null;
         var settings = new ProX2Settings { Sidetone = sidetone, SleepMinutes = minutes };
         if (sections.Length == 2)
             settings.Gains = Centurion.GainsFrom(sections[1], -ProX2Protocol.MostGain, ProX2Protocol.MostGain, ProX2Protocol.BandCount);
+        if (sections.Length == 3)
+        {
+            settings.Bands = G522Protocol.BandsFrom(sections[1]);
+            settings.Light = G522Light.FromText(sections[2]);
+        }
         return settings;
     }
 }
@@ -52,6 +64,8 @@ class ProX2State
     // The equalizer's bands as read; null without one.
     public int[] Frequencies;
     public byte[] Qs;
+    // Whether it has the G522's light, also when what it runs isn't known.
+    public bool HasLight;
 }
 
 static class ProX2Protocol
@@ -90,7 +104,8 @@ static class ProX2Protocol
             if (state.SidetoneVersion >= 2)
             {
                 var info = Centurion.Read(hidpp, Sidetone, 2);
-                if (info != null && info[2] > 1) state.SidetoneLevels = info[2];
+                // The G522's ten without an answer: it ignores a level past them (Solaar, HeadsetControl).
+                state.SidetoneLevels = info != null && info[2] > 1 ? info[2] : 10;
             }
             set.Sidetone = Math.Min(state.SidetoneLevels - 1, (int)reply[state.SidetoneVersion >= 2 ? 3 : 2]);
         }
@@ -104,7 +119,9 @@ static class ProX2Protocol
             state.Sleep = reply.Take(length).ToArray();
             set.SleepMinutes = reply[state.SleepAt];
         }
-        ReadEqualizer(hidpp, state);
+        var dongle = hidpp as ProX2Dongle;
+        if (dongle != null && dongle.IsG522) G522Protocol.Read(hidpp, state);
+        else ReadEqualizer(hidpp, state);
         return state;
     }
 
@@ -137,10 +154,12 @@ static class ProX2Protocol
         hidpp.Call(hidpp.FeatureIndex(Sidetone), 1, parameters);
     }
 
-    // The bytes as read with the minutes changed: a G522 refuses a write that changes its light timers (HeadsetControl).
+    // The bytes as read with the minutes changed. The G522 refuses a write without its light timers (HeadsetControl), which another
+    // app may have set since the screen was read: they're read again.
     public static void SetSleep(Hidpp hidpp, ProX2State state, int minutes)
     {
-        var parameters = (byte[])state.Sleep.Clone();
+        var reply = state.Sleep.Length > 1 ? Centurion.Read(hidpp, Sleep, 0) : null;
+        var parameters = (reply ?? state.Sleep).Take(state.Sleep.Length).ToArray();
         parameters[state.SleepAt] = (byte)minutes;
         hidpp.Call(hidpp.FeatureIndex(Sleep), 1, parameters);
     }
@@ -241,6 +260,9 @@ static class ProX2Protocol
         if (want.SleepMinutes >= 0 && state.Sleep != null && (sent == null || want.SleepMinutes != sent.SleepMinutes))
             SetSleep(hidpp, state, want.SleepMinutes);
         if (state.Frequencies != null && want.Gains != null && !want.SameGains(sent)) SetEqualizer(hidpp, state, want.Gains);
+        if (want.Bands != null && !Centurion.SameGains(want.Bands, sent == null ? null : sent.Bands))
+            G522Protocol.SetEqualizer(hidpp, want.Bands);
+        if (want.Light != null && !want.Light.Same(sent == null ? null : sent.Light)) G522Protocol.SetLight(hidpp, want.Light);
     }
 
     // FeatureSet (0x0001): fn 0 the count, fn 1 `<index>` the records from there; the first one's id is at bytes 1 and 2
@@ -260,6 +282,15 @@ static class ProX2Protocol
     {
         new[] { DeviceInfo, 0 }, new[] { Battery, 0 }, new[] { Sleep, 0 }, new[] { Sidetone, 0, 2 }, new[] { MicrophoneNoise, 0 },
         new[] { Equalizer, 0 }
+    };
+
+    // The G522's, `<feature>, <fn>, <parameters>`, by the names G HUB gives them (docs/research/g522.md): its equalizer and lights,
+    // what its screen doesn't have, and the mute and voice prompts nobody has read.
+    static readonly int[][] G522Reads =
+    {
+        new[] { 0x020D, 0 }, new[] { 0x020D, 1, 0x00, 0x00 }, new[] { 0x020D, 3, 0x00 }, new[] { 0x0601, 0 }, new[] { 0x0601, 3 },
+        new[] { 0x060B, 0 }, new[] { 0x060B, 4 }, new[] { 0x0611, 0 }, new[] { 0x0611, 1 }, new[] { 0x0618, 0 }, new[] { 0x0621, 0 },
+        new[] { 0x0621, 1, 0x00 }, new[] { 0x0621, 2, 0x00 }
     };
 
     // The dongle's features, the bridge's state, then the headset's features and what the getters answer, for a report.
@@ -290,6 +321,14 @@ static class ProX2Protocol
             text.AppendLine("0100 fn1 00=" + (firmware == null ? "none" : Centurion.Hex(firmware, 16)));
             var bands = Centurion.Read(dongle, Equalizer, 1, 0x00);
             text.AppendLine("0636 fn1 00=" + (bands == null ? "none" : Centurion.Hex(bands, 2 + 4 * 10)));
+            if (dongle.IsG522)
+                foreach (var read in G522Reads)
+                {
+                    var parameters = read.Skip(2).Select(value => (byte)value).ToArray();
+                    var reply = Centurion.Read(dongle, read[0], read[1], parameters);
+                    text.AppendLine(string.Format("{0:X4} fn{1}{2}={3}", read[0], read[1],
+                        parameters.Length == 0 ? "" : " " + Centurion.Hex(parameters, parameters.Length), reply == null ? "none" : Centurion.Hex(reply, 54)));
+                }
             foreach (var feature in new[] { Sidetone, Sleep })
                 text.AppendLine(string.Format("{0:X4} version {1}", feature, Version(dongle, feature)));
         }

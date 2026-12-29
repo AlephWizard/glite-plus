@@ -3877,6 +3877,62 @@ static class Traces
         }
     }
 
+    // The G522 on the same screen (docs/research/g522.md): ten sidetone levels, the sleep timer written with its light timers, an
+    // equalizer preset, which moves the frequencies, and a band of it dragged, each light effect with its rows, a preset saved and loaded
+    // again, a light the headset can't be set to, then the headset turned off.
+    static string G522()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g522", Name = "G522 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 0B18",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03"
+        };
+        var headset = new FakeG522();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            script.Drag("Sidetone", 6, 9);
+            script.Pick("Turn off after", "15 min");
+            script.Pick("Equalizer preset", "Gaming FPS");
+            script.Drag("1.3 kHz", 18, 16, 14);
+            script.Press("Second color 30D050");
+            script.Pick("Effect", "Breathe");
+            script.Drag("Brightness", 80, 40);
+            script.Slide("Speed", 70);
+            script.Pick("Effect", "Cycle");
+            script.Pick("Effect", "Wave");
+            script.Pick("Direction", "Reverse vertical");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Loud");
+            script.Press("Save");
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Pick("Effect", "Off");
+            script.Pick("Equalizer preset", "Flat");
+            script.Slide("Sidetone", 0);
+            script.Pick("Turn off after", "Never");
+            script.Press("Revert changes");
+            script.Do("check the headset's settings", () =>
+            {
+                if (headset.Sidetone != 9 || !headset.SleepTimers.SequenceEqual(new byte[] { 15, 0x01, 0x10 }))
+                    throw new InvalidOperationException("sidetone " + headset.Sidetone + ", timers " + string.Join(" ", headset.SleepTimers));
+                // The 1250 Hz band dragged to +1 dB, its Q 2 kept, and the preset's Wave at 40%.
+                if (!headset.BandBytes.Skip(25).Take(5).SequenceEqual(new byte[] { 0x04, 0xE2, 0x40, 0x00, 0x8C })
+                    || headset.Light[2] != 2 || headset.Light[3] != 40 || headset.Light[7] != 3)
+                    throw new InvalidOperationException("bands " + BitConverter.ToString(headset.BandBytes) + ", light "
+                        + BitConverter.ToString(headset.Light));
+            });
+            script.Do("the headset runs a custom effect and is read again", () =>
+            {
+                headset.Light = new byte[] { 0, 0, 5, 0, 0, 0, 0, 0, 0, 0 };
+                ((DevicePage)script.Page).Load();
+            });
+            script.Pick("Effect", "Static");
+            script.Press("Revert changes");
+            script.Do("the headset turns off and the screen is read again", () => { headset.Off = true; ((DevicePage)script.Page).Load(); });
+            return script.Text;
+        }
+    }
+
     static IEnumerable<KeyValuePair<string, Func<string>>> All()
     {
         yield return new KeyValuePair<string, Func<string>>("g515", G515);
@@ -3954,6 +4010,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("a50xlouder", A50XLouder);
         yield return new KeyValuePair<string, Func<string>>("a30", A30);
         yield return new KeyValuePair<string, Func<string>>("prox2", ProX2);
+        yield return new KeyValuePair<string, Func<string>>("g522", G522);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
         yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);
         yield return new KeyValuePair<string, Func<string>>("mxmaster", MxMaster);

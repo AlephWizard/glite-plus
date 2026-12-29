@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-// What the Centurion devices share (the A50 X's base station, A50XBaseStation; the PRO X 2 LIGHTSPEED's dongle, ProX2Dongle): 64-byte
+// What the Centurion devices share (the A50 X's base station, A50XBaseStation; the PRO X 2's and the G522's dongle, ProX2Dongle): 64-byte
 // reports on a vendor collection, each device with its own framing around a message shaped like HID++ 2.0's. Calls, the log and
 // feature lookup are Hidpp's.
 abstract class CenturionDevice : Hidpp

@@ -80,7 +80,7 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [LogitechGDeviceInfo](https://github.com/infinitysky/LogitechGDeviceInfo) | Readme lead; terms not checked | Windows dynamic-feature discovery and candid unsupported-family list |
 | [HaloDaemon-plugins](https://github.com/TimP4w/HaloDaemon-plugins) | Published index lead; terms not checked | Separate Logitech G560 and HID++ protocol documents |
 | [hypercolor](https://github.com/hyperb1iss/hypercolor) | Compatibility index lead; terms not checked | Logitech G13/G19/G560/G600 driver-family pointers; not independent device verification |
-| [headsetlink](https://github.com/JOCKER3201/headsetlink) | Protocol page read; MIT | G522 0B18: Centurion frames, feature list and settings, most writes tried on firmware 7.126 |
+| [headsetlink](https://github.com/JOCKER3201/headsetlink) | Protocol page and source read; MIT | G522 0B18: Centurion frames, feature list and settings, on firmware 7.126; its writes only put back the value read ([g522.md](g522.md)) |
 | [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) | Controller code read; GPL-2.0-or-later in its source header, facts only | G735 0AD8: Centurion in 271-byte F2 reports on FF03, live colours for both sides |
 | [LogiWheelHost](https://github.com/botsofcog/LogiWheelHost) | Header read; MIT | G923 PlayStation: switch to PC mode (C267, report 30, `F8 09 07 01 01`), buttons and rev lights confirmed on a C266 |
 

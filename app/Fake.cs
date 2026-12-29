@@ -2304,22 +2304,26 @@ class FakeProX2 : ProX2Dongle
     // The last equalizer payload written, whole, for the self-test.
     public byte[] LastEqualizer;
     const byte BridgeIndex = 3;
-    static readonly int[] DongleFeatures = { 0x0000, 0x0001, 0x0100, 0x0003, 0x010A };
-    static readonly int[] HeadsetFeatures = { 0x0000, 0x0001, 0x0101, 0x0100, 0x0104, 0x010A, 0x0108, 0x0604, 0x0602, 0x0636 };
+    protected int[] DongleFeatures = { 0x0000, 0x0001, 0x0100, 0x0003, 0x010A };
+    protected int[] HeadsetFeatures = { 0x0000, 0x0001, 0x0101, 0x0100, 0x0104, 0x010A, 0x0108, 0x0604, 0x0602, 0x0636 };
     readonly Queue<byte[]> replies = new Queue<byte[]>();
     // A bridge call that comes in parts: its bridge tag, the length the first part announced, and what came so far.
     List<byte> message;
     int messageLength;
     byte messageTag;
 
+    public FakeProX2() : this(Unaddressed) { }
+
+    protected FakeProX2(byte[] framePrefix) : base(framePrefix) { }
+
     public override void Dispose() { }
 
     protected override void WriteFrame(byte[] frame)
     {
         Latency.Pause();
-        if (frame.Length != ReportLength || frame[0] != 0x51) return;
-        byte flags = frame[2];
-        var payload = frame.Skip(3).Take(frame[1] - 1).ToArray();
+        if (frame.Length != ReportLength || !frame.Take(Prefix.Length).SequenceEqual(Prefix)) return;
+        byte flags = frame[Prefix.Length + 1];
+        var payload = frame.Skip(Prefix.Length + 2).Take(frame[Prefix.Length] - 1).ToArray();
         if (message != null && (flags >> 1) > 0)
         {
             message.AddRange(payload);
@@ -2329,28 +2333,27 @@ class FakeProX2 : ProX2Dongle
         byte featureIndex = payload[0], tag = payload[1];
         if (featureIndex == BridgeIndex && tag >> 4 == 1)
         {
-            if (Off) { replies.Enqueue(Frame(0, new byte[] { 0xFF, BridgeIndex, tag, 0x05 })); return; }
+            if (Off) { replies.Enqueue(Frame(Prefix, 0, new byte[] { 0xFF, BridgeIndex, tag, 0x05 })); return; }
             messageTag = tag;
             messageLength = (payload[2] & 0x0F) << 8 | payload[3];
             message = payload.Skip(4).ToList();
             if ((flags & 1) == 0) Bridged();
             return;
         }
-        try { replies.Enqueue(Frame(0, new[] { featureIndex, tag }.Concat(DongleAnswer(featureIndex, tag >> 4, payload.Skip(2).ToArray())).ToList())); }
-        catch (HidppError ex) { replies.Enqueue(Frame(0, new byte[] { 0xFF, featureIndex, tag, (byte)ex.Code })); }
+        try { replies.Enqueue(Frame(Prefix, 0, new[] { featureIndex, tag }.Concat(DongleAnswer(featureIndex, tag >> 4, payload.Skip(2).ToArray())).ToList())); }
+        catch (HidppError ex) { replies.Enqueue(Frame(Prefix, 0, new byte[] { 0xFF, featureIndex, tag, (byte)ex.Code })); }
     }
 
     void Bridged()
     {
         var subMessage = message.Take(messageLength).ToArray();
         message = null;
-        replies.Enqueue(Frame(0, new byte[] { BridgeIndex, messageTag }));
+        replies.Enqueue(Frame(Prefix, 0, new byte[] { BridgeIndex, messageTag }));
         byte featureIndex = subMessage[1], tag = subMessage[2];
         byte[] answer;
         try { answer = new[] { featureIndex, tag }.Concat(HeadsetAnswer(featureIndex, tag >> 4, subMessage.Skip(3).ToArray())).ToArray(); }
         catch (HidppError ex) { answer = new byte[] { 0xFF, featureIndex, tag, (byte)ex.Code }; }
-        int length = answer.Length + 1;
-        replies.Enqueue(Frame(0, new byte[] { BridgeIndex, 0x10, (byte)(length >> 8), (byte)length, 0x00 }.Concat(answer).ToList()));
+        foreach (var frame in Parts(Prefix, BridgeIndex, 0x10, new byte[] { 0x00 }.Concat(answer).ToList())) replies.Enqueue(frame);
     }
 
     protected override byte[] ReadFrame(DateTime deadline) { return replies.Count == 0 ? null : replies.Dequeue(); }
@@ -2363,7 +2366,7 @@ class FakeProX2 : ProX2Dongle
         return new byte[] { 1, (byte)(id >> 8), (byte)id, 0, 0 };
     }
 
-    byte[] DongleAnswer(byte featureIndex, int fn, byte[] parameters)
+    protected virtual byte[] DongleAnswer(byte featureIndex, int fn, byte[] parameters)
     {
         int feature = featureIndex < DongleFeatures.Length ? DongleFeatures[featureIndex] : -1;
         switch (feature)
@@ -2383,7 +2386,7 @@ class FakeProX2 : ProX2Dongle
         throw new HidppError(2, "no such function");
     }
 
-    byte[] HeadsetAnswer(byte featureIndex, int fn, byte[] parameters)
+    protected virtual byte[] HeadsetAnswer(byte featureIndex, int fn, byte[] parameters)
     {
         var none = new byte[0];
         int feature = featureIndex < HeadsetFeatures.Length ? HeadsetFeatures[featureIndex] : -1;
@@ -2442,6 +2445,106 @@ class FakeProX2 : ProX2Dongle
                 }
                 break;
             case -1: throw new HidppError(5, "unknown feature");
+        }
+        throw new HidppError(2, "no such function");
+    }
+}
+
+// The G522's dongle and headset (docs/research/g522.md): HeadsetLink's feature lists of a real one and the values HeadsetControl and
+// HeadsetLink read. FeatureSet's fn 1 answers every record from the index on, three frames for the headset's. A sidetone level past 9
+// is ignored, a sleep write without the light timers refused, and the mute's fn 1, which sets it, refused without a value.
+class FakeG522 : FakeProX2
+{
+    public byte[] SleepTimers = { 0x1E, 0x01, 0x10 };
+    // 0x020D's ten bands and 0x0621's cluster 0, as written: flat at G HUB's frequencies, and G HUB's capture of two colours.
+    public byte[] BandBytes = new[] { 20, 50, 125, 250, 500, 1000, 2500, 5000, 10000, 20000 }
+        .SelectMany(hertz => new byte[] { (byte)(hertz >> 8), (byte)hertz, 0x16, 0x00, 0x78 }).ToArray();
+    public byte[] Light = { 0x00, 0x00, 0x04, 0x00, 0xB8, 0xFC, 0xFF, 0x00, 0xAB, 0x64 };
+    static readonly int[] HeadsetVersions =
+        { 3, 2, 1, 6, 6, 3, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 4, 2, 4, 2, 1, 1, 2, 1, 1, 1 };
+    static readonly int[] DongleVersions = { 3, 2, 6, 1, 6, 3 };
+
+    public FakeG522() : base(Addressed)
+    {
+        Battery = 47;
+        Sidetone = 4;
+        DongleFeatures = new[] { 0x0000, 0x0001, 0x0100, 0x0003, 0x010A, 0x0309 };
+        HeadsetFeatures = new[]
+        {
+            0x0000, 0x0001, 0x0005, 0x0100, 0x010A, 0x0104, 0x0900, 0x0903, 0x0904, 0x0905, 0x0907, 0x0902, 0x0901, 0x0604, 0x020E,
+            0x020D, 0x0908, 0x0620, 0x0621, 0x0622, 0x0108, 0x0601, 0x0004, 0x0002, 0x0617, 0x0618, 0x060B, 0x0611, 0x0623, 0x0305
+        };
+    }
+
+    static byte[] Records(int[] features, int[] versions, byte[] parameters)
+    {
+        FakeCenturion.Need(parameters, 1);
+        if (parameters[0] >= features.Length) throw new HidppError(0x0B, "out of range");
+        var records = new List<byte> { (byte)(features.Length - parameters[0]) };
+        for (int i = parameters[0]; i < features.Length; i++)
+            records.AddRange(new byte[] { (byte)(features[i] >> 8), (byte)features[i], 0, (byte)versions[i] });
+        return records.ToArray();
+    }
+
+    protected override byte[] DongleAnswer(byte featureIndex, int fn, byte[] parameters)
+    {
+        if (featureIndex == 1 && fn == 1) return Records(DongleFeatures, DongleVersions, parameters);
+        if (featureIndex == 2 && fn == 0) return new byte[] { 0x32, 0xFF, 0x05, 0x08 };
+        if (featureIndex == 2 && fn == 1) return new byte[] { 0x01, 0x03, 0x07, 0x7E };
+        return base.DongleAnswer(featureIndex, fn, parameters);
+    }
+
+    protected override byte[] HeadsetAnswer(byte featureIndex, int fn, byte[] parameters)
+    {
+        var none = new byte[0];
+        int feature = featureIndex < HeadsetFeatures.Length ? HeadsetFeatures[featureIndex] : -1;
+        switch (feature << 4 | fn)
+        {
+            // The headset answers index 0 for a feature it lacks (HeadsetLink), its dongle error 05.
+            case 0x00000:
+                FakeCenturion.Need(parameters, 2);
+                int index = Math.Max(0, Array.IndexOf(HeadsetFeatures, parameters[0] << 8 | parameters[1]));
+                return new byte[] { (byte)index, 0, (byte)(index == 0 ? 0 : HeadsetVersions[index]) };
+            case 0x00011: return Records(HeadsetFeatures, HeadsetVersions, parameters);
+            case 0x01000: return new byte[] { 0x33, 0xFF, 0x05, 0x08 };
+            case 0x01001: return new byte[] { 0x01, 0x03, 0x07, 0x7E };
+            case 0x01080: return (byte[])SleepTimers.Clone();
+            case 0x01081:
+                FakeCenturion.Need(parameters, 3);
+                if (parameters[1] == 0 || parameters[2] == 0) throw new HidppError(0x0B, "out of range");
+                SleepTimers = parameters.Take(3).ToArray();
+                return none;
+            case 0x020D0: return new byte[] { 0, 0, 0xFA, 0x06, 0x00, 0xF1, 0, 1, 0, 0, 16, 0, 0 };
+            // The direction, ten bands and three bytes more: one past what a single frame holds.
+            case 0x020D1:
+                FakeCenturion.Need(parameters, 2);
+                if (parameters[1] != 0) throw new HidppError(0x0B, "out of range");
+                return new[] { parameters[0] }.Concat(BandBytes).Concat(new byte[3]).ToArray();
+            case 0x020D2:
+                FakeCenturion.Need(parameters, 53);
+                if (parameters[0] != 0 || parameters[1] != 0 || parameters[2] != 0) throw new HidppError(0x0B, "out of range");
+                BandBytes = parameters.Skip(3).Take(50).ToArray();
+                return none;
+            case 0x020D3: return new byte[] { 0 };
+            case 0x06010: return new byte[] { 0 };
+            case 0x06011: FakeCenturion.Need(parameters, 1); return none;
+            case 0x06040: return new byte[] { 0x01, 0x01, (byte)(Sidetone == 0 ? 0 : 0x39), (byte)Sidetone };
+            case 0x06041:
+                FakeCenturion.Need(parameters, 3);
+                if (parameters[0] != 0x01 || parameters[1] != 0xFF) throw new HidppError(0x0B, "out of range");
+                if (parameters[2] < 10) Sidetone = parameters[2];
+                return none;
+            case 0x06042: return new byte[] { 0, 0, 10 };
+            case 0x06110: return new byte[] { 0xF4, 0x0F };
+            case 0x06111: return new byte[] { 0 };
+            case 0x06180: return new byte[] { 0 };
+            case 0x06212: return (byte[])Light.Clone();
+            case 0x06213:
+                FakeCenturion.Need(parameters, 10);
+                if (parameters[0] != 0 || parameters[1] != 0 || parameters[2] > 4) throw new HidppError(0x0B, "out of range");
+                Light = parameters.Take(10).ToArray();
+                return none;
+            case 0x00010: case 0x01040: return base.HeadsetAnswer(featureIndex, fn, parameters);
         }
         throw new HidppError(2, "no such function");
     }
@@ -3087,6 +3190,10 @@ static class DemoDevices
             new FoundDevice { Key = "demo|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
                 Models = "USB 0AF7", PlainHid = true, HasVendorCollection = true, Battery = 97,
                 Path = @"\\?\hid#vid_046d&pid_0af7&mi_03&col03" },
+            // As the scan would find it (docs/research/g522.md).
+            new FoundDevice { Key = "demo|g522", Name = "G522 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
+                Models = "USB 0B18", PlainHid = true, HasVendorCollection = true, Battery = 47,
+                Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" },
         };
         return Few ? all.Where(device => FewKeys.Contains(device.Key)).ToList() : all;
     }

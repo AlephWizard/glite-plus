@@ -13,7 +13,7 @@ Not to be confused with the PRO X 2 that HeadsetControl lists under 0AFB and 0AF
 - The dongle's interface 3 has three collections: `000C:0001` (media keys), `FF13:0001` (reports 06 and 07, 62 bytes, unused here) and `FFA0:0001`, report **51**, 64 bytes in and out (`MI_03&COL03` in the report). Everything goes through the last.
 - A frame is `51 <length> <flags> <payload>`, padded with zeros to 64 bytes. The length counts the flags byte and the payload (a 3-byte payload gives `51 04 00 …`, HeadsetControl's test). Flags are 0 for a message that fits one frame.
 - The payload is HID++ 2.0 in shape without the device index: `<feature index> <fn << 4 | software id> <parameters>`. An error is `FF <feature index> <fn/swid> <code>`, as in HID++.
-- The G522 frames it as `50 <address> <length> <flags>` instead (Solaar): not this headset.
+- The G522 frames it as `50 <address> <length> <flags>` instead: [g522.md](g522.md).
 
 ## The dongle and its bridge
 
@@ -85,4 +85,4 @@ Look the indexes up through the bridge's root anyway (HeadsetControl does, by id
 
 - What the dongle sends when the battery changes.
 - Whether slot `80` is what keeps the equalizer after a power cycle (both slots were written), and what fn 1's byte 0 (`80` for slot 0) means: the slot the headset plays from, perhaps.
-- Answers longer than one frame (none of the reads here are).
+- Answers longer than one frame (none of the reads here are; the G522's come in parts, [g522.md](g522.md)).

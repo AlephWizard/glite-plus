@@ -116,15 +116,19 @@ Nothing new to offer. The stored settings are 0x8070 fn 4 and 5 and 0x8071 fn 3,
 
 ## Headsets on Centurion
 
-The G522, A20 X, G325 and PRO X 3 use these through the Centurion transport ([prox2.md](prox2.md), [a50x.md](a50x.md)). Function numbers only: their bytes are in the decompiled files, not worked out here.
+The G522, A20 X, G325 and PRO X 3 use these through the Centurion transport ([prox2.md](prox2.md), [a50x.md](a50x.md)). Function numbers only, G HUB's names in backquotes: their bytes are in the decompiled files, not worked out here.
 
 | Feature | G HUB's name | Functions |
 |---|---|---|
-| 0x0108 | AutoSleep | 0 read, 1 set, 2 not known |
+| 0x0104 | battery | 1 `getVoltageInfo` |
+| 0x0108 | AutoSleep | 0 read, 1 set, 2 `getSleepState` |
 | 0x0600 | RGBEffects | 0 to 8, numbered like 0x8071 |
+| 0x0601 | HeadsetMicMute | 0 the mute read, 1 `setMicMuteState`, 2 `setMicLedSupport`, 3 the light's support read (version 2) |
+| 0x060B | HeadsetTones | 0 `getToneEnabledState`, 1 set, 2 `getSonificationInfo`, 3 `getOnboardSonificationInfo`, 4 `getSonificationSet`, 5 `setSonificationSet` |
+| 0x0611 | HeadsetMicGain | 0 the range, 1 read, 2 set |
 | 0x0618 | HeadsetBatterySaverMode | 0 read, 1 set |
 | 0x0620 | RGBHostmode | 0 to 8 |
-| 0x0621 | RGBOnboardEffects | 0 to 6 |
+| 0x0621 | RGBOnboardEffects | 0 to 6, named in [g522.md](g522.md) |
 | 0x0622 | RGBSignatureEffects | 0 to 5 |
 | 0x0635 | RGBStreaming | 0 to 8 |
 

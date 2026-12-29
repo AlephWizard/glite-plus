@@ -134,6 +134,8 @@ static class Devices
             var name = paths
                 .Select(Product)
                 .Select(product => Regex.Replace(product ?? "", @"^Logitech\s+", "", RegexOptions.IgnoreCase))
+                // The G522's dongle is "G522 LIGHTSPEED - Wireless Mode" (HeadsetLink).
+                .Select(product => pid == "0B18" ? Regex.Replace(product, @"\s+-\s+Wireless Mode$", "", RegexOptions.IgnoreCase) : product)
                 .FirstOrDefault(FoundDevice.LooksG)
                 ?? (known != null ? known[0] : null);
             // A headset charging over USB also shows its charging port, like the PRO X Wireless's 0ABB "Battery Charger": it has
@@ -145,10 +147,10 @@ static class Devices
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
             // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
             // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
-            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md), the A30 on FF03 (docs/research/a30.md).
+            // PRO X 2 LIGHTSPEED and the G522 on FFA0 (docs/research/prox2.md, g522.md), the A30 on FF03 (docs/research/a30.md).
             // The G29 takes its commands on its joystick collection, page 1, and the other racing gear is listened to there.
             int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
-                : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" ? 0xFFA0
+                : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" || pid == "0B18" ? 0xFFA0
                 : pid == "004F" || pid == "0050" ? 0xFF03
                 : racing != null ? 0x0001 : 0;
             var vendor = vendorPage != 0
@@ -162,10 +164,12 @@ static class Devices
             var device = new FoundDevice
             {
                 Key = "plain|" + pid, Path = vendor ?? paths[0], HasVendorCollection = vendor != null,
-                // The PRO X 2's and the A30's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is (relabelled in ScanPort).
-                Name = name, Kind = kind, Link = pid == "0AF7" || pid == "004F" || pid == "0050" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
+                // The PRO X 2's, the G522's and the A30's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is
+                // (relabelled in ScanPort).
+                Name = name, Kind = kind,
+                Link = pid == "0AF7" || pid == "0B18" || pid == "004F" || pid == "0050" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
-            if (device.IsA50X || device.IsProX2) CenturionBattery(device);
+            if (device.IsA50X || device.IsBridgedHeadset) CenturionBattery(device);
             if (device.IsA30) { device.Battery = A30Protocol.LastBattery.Battery; device.Charging = A30Protocol.LastBattery.Charging; }
             if (racing != null) device.Version = Version(device.Path);
             if (device.IsG29 || device.IsG29InOtherMode) device.Name = RacingGear.Names["C24F"][0];
@@ -559,8 +563,9 @@ static class Devices
 
     public static FoundDevice ReadBattery(FoundDevice device)
     {
-        // A PRO X 2 that's off reads -1 while its dongle answers: a rescan wouldn't find more, and it's read again on the next turn.
-        if (device.IsProX2)
+        // A PRO X 2 or G522 that's off reads -1 while its dongle answers: a rescan wouldn't find more, and it's read again on the
+        // next turn.
+        if (device.IsBridgedHeadset)
         {
             var reading = new FoundDevice { Name = device.Name, Path = device.Path };
             return ProX2Battery(reading) ? reading : null;
@@ -593,7 +598,7 @@ static class Devices
     // it (AstroBar, dockcue; docs/research/a50x.md).
     static void CenturionBattery(FoundDevice device)
     {
-        if (device.IsProX2) { ProX2Battery(device); return; }
+        if (device.IsBridgedHeadset) { ProX2Battery(device); return; }
         try
         {
             using (var baseStation = new A50XBaseStation(device.Path, true))
@@ -607,9 +612,9 @@ static class Devices
         catch (Exception) { }
     }
 
-    // The PRO X 2 LIGHTSPEED's 0x0104 fn 0, through the dongle's bridge: `<percent> <percent> <state>`, 1 and 2 charging (Solaar,
-    // HeadsetControl). The bridge is asked first, so a headset that's off doesn't hold up the scan. Returns whether the dongle answered,
-    // the headset on or not.
+    // The PRO X 2 LIGHTSPEED's and the G522's 0x0104 fn 0, through the dongle's bridge: percent, a byte (the PRO X 2's percent
+    // again, not the G522's), then the state, 1 and 2 charging (Solaar, HeadsetControl). The bridge is asked
+    // first, so a headset that's off doesn't hold up the scan. Returns whether the dongle answered, the headset on or not.
     static bool ProX2Battery(FoundDevice device)
     {
         try

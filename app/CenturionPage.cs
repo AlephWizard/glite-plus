@@ -13,6 +13,7 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
     protected TState state;
     protected bool loading;
     protected readonly RowLayout rows;
+    protected readonly HeadsetPicture picture;
     bool dirty;
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 };
@@ -26,7 +27,7 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
         unanswered = unansweredText;
         reading = readingText;
         debounce.Tick += (s, e) => { debounce.Stop(); Send(); };
-        Ui.Add(this, new HeadsetPicture(), 20, BodyTop, Rows.Width, PictureHeight);
+        picture = Ui.Add(this, new HeadsetPicture(), 20, BodyTop, Rows.Width, PictureHeight);
         rows = new RowLayout(UseBody(BodyTop + PictureHeight + PictureGap).Sheet);
     }
 

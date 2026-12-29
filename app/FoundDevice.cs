@@ -92,6 +92,14 @@ class FoundDevice
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0AF7", RegexOptions.IgnoreCase); }
     }
+    // The G522 LIGHTSPEED's dongle (0B18), the PRO X 2's Centurion with an address in its frames (docs/research/g522.md). Not its cable
+    // (0B19), which may have no bridge.
+    public bool IsG522 { get { return PlainHid && HasVendorCollection && IsG522Path(Path); } }
+
+    public static bool IsG522Path(string path) { return path != null && Regex.IsMatch(path, @"PID_0B18", RegexOptions.IgnoreCase); }
+
+    // A headset behind a Centurion dongle's bridge (ProX2Dongle, ProX2Page).
+    public bool IsBridgedHeadset { get { return IsProX2 || IsG522; } }
     public bool IsRacingGear { get { return PlainHid && Path != null && Regex.IsMatch(Path, "PID_(" + RacingGear.Ids + ")", RegexOptions.IgnoreCase); } }
     // Settings and HID++ aren't there in a console's mode (docs/research/wheels-and-other.md).
     public bool IsInConsoleMode

@@ -63,8 +63,9 @@ The details behind the README's [Supported devices](../README.md#supported-devic
 | A50 X, A50 Gen 5 | Its base station, USB | Volume, the game and voice mix, sidetone, headset tones, the microphone's noise gate, the headphones' and microphone's equalizers, the base station's light, turning off when idle, battery, profiles. See [research/a50x.md](research/a50x.md). |
 | ASTRO A30 (USB 9886:004F, 0050) | Its 2.4 GHz dongle | Untested: volume, the game and voice mix, sidetone and noise gate for each microphone, the equalizer, battery, profiles. The headset doesn't answer through its dongle: turn it off and on once for its settings to show. Not over Bluetooth. See [research/a30.md](research/a30.md). |
 | PRO X 2 LIGHTSPEED (USB 0AF7) | Its own LIGHTSPEED receiver | Sidetone, the equalizer (five bands, G HUB's presets), turning off when idle, battery, profiles. See [research/prox2.md](research/prox2.md). |
+| G522 LIGHTSPEED (USB 0B18) | Its own LIGHTSPEED receiver | Untested: sidetone, the equalizer (ten bands, G HUB's presets), lighting, turning off when idle, battery, profiles. Not on its cable. See [research/g522.md](research/g522.md). |
 | G533, G535, G933, G935 | Their own LIGHTSPEED receiver | Untested: sidetone, turning off when idle, battery, profiles; lighting on the G933 and G935. |
-| G735, G522 and other G headsets | USB | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
+| G735 and other G headsets | USB | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
 
 ## Speakers and POWERPLAY
 

@@ -1458,14 +1458,14 @@ static class SelfTest
             && a30Fake.LastFrame[18] == 1 && a30Fake.LastFrame[19] == 40, "an A30 is only written what it said it holds");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
-        var direct = ProX2Dongle.Frame(0, new byte[] { 0x02, 0x11, 0x99 });
-        var sidetoneCall = ProX2Dongle.BridgeFrames(3, 1, 7, 1, new byte[] { 0x01, 0x1E });
+        var direct = ProX2Dongle.Frame(ProX2Dongle.Unaddressed, 0, new byte[] { 0x02, 0x11, 0x99 });
+        var sidetoneCall = ProX2Dongle.BridgeFrames(ProX2Dongle.Unaddressed, 3, 1, 7, 1, new byte[] { 0x01, 0x1E });
         Check(direct.Length == 64 && direct.Take(6).SequenceEqual(new byte[] { 0x51, 0x04, 0x00, 0x02, 0x11, 0x99 }) && direct.Skip(6).All(value => value == 0)
             && sidetoneCall.Count == 1 && sidetoneCall[0].Take(12).SequenceEqual(new byte[] { 0x51, 0x0A, 0x00, 0x03, 0x11, 0x00, 0x05, 0x00, 0x07, 0x11, 0x01, 0x1E }),
             "PRO X 2 frames, direct and through the bridge");
         // An equalizer write: 3 + 253 bytes, in five frames flagged 01 03 05 07 08, 56 bytes then 60 a frame.
         var bassBoost = ProX2Protocol.EqualizerPayload(0x00, FakeProX2.Frequencies, ProX2Protocol.Presets[1], new byte[] { 2, 2, 2, 2, 2 });
-        var equalizerFrames = ProX2Dongle.BridgeFrames(3, 2, 9, 2, bassBoost);
+        var equalizerFrames = ProX2Dongle.BridgeFrames(ProX2Dongle.Unaddressed, 3, 2, 9, 2, bassBoost);
         Check(equalizerFrames.Count == 5 && equalizerFrames.Select(frame => frame[2]).SequenceEqual(new byte[] { 0x01, 0x03, 0x05, 0x07, 0x08 })
             && equalizerFrames[0].Take(10).SequenceEqual(new byte[] { 0x51, 0x3D, 0x01, 0x03, 0x12, 0x01, 0x00, 0x00, 0x09, 0x22 })
             && equalizerFrames[1][1] == 0x3D && equalizerFrames[4][1] == 0x15
@@ -1502,6 +1502,55 @@ static class SelfTest
         try { ProX2Protocol.Read(offHeadset); }
         catch (TimeoutException) { timedOut = true; }
         Check(!offHeadset.HeadsetConnected() && timedOut, "a PRO X 2 that's off says so");
+        // The G522's frames (docs/research/g522.md): HeadsetLink's call to FeatureSet, HeadsetControl's sidetone and sleep writes, and the
+        // longest call one frame takes.
+        Func<int, byte, int, string, byte[]> g522Call = (softwareId, featureIndex, fn, parameters) => ProX2Dongle.BridgeFrames(
+            ProX2Dongle.Addressed, 3, (byte)softwareId, featureIndex, fn, parameters == "" ? new byte[0] : fromHex(parameters)).Single();
+        Func<byte[], string, bool> startsAs = (frame, text) => frame.Length == 64 && frame.Take(fromHex(text).Length).SequenceEqual(fromHex(text))
+            && frame.Skip(fromHex(text).Length).All(value => value == 0);
+        Check(startsAs(g522Call(0x0A, 1, 0, ""), "50 23 08 00 03 1A 00 03 00 01 0A")
+            && startsAs(g522Call(1, 0x0D, 1, "01 FF 04"), "50 23 0B 00 03 11 00 06 00 0D 11 01 FF 04")
+            && startsAs(g522Call(1, 0x14, 1, "0F 01 10"), "50 23 0B 00 03 11 00 06 00 14 11 0F 01 10")
+            && ProX2Dongle.BridgeFrames(ProX2Dongle.Addressed, 3, 1, 0x0F, 2, new byte[53]).Single()[2] == 0x3D, "G522 frames");
+        // Its feature list comes in three frames, its equalizer's bands in two, and the calls after them are still answered.
+        var g522 = new FakeG522();
+        var g522List = g522.CallUnlogged(1, 1, 0x00);
+        var g522Bands = g522.CallUnlogged(0x0F, 1, 0x00, 0x00);
+        Check(g522List.Length == 121 && g522List[0] == 30 && g522List.Skip(117).SequenceEqual(new byte[] { 0x03, 0x05, 0x00, 0x01 })
+            && g522Bands.Length == 54 && g522Bands.Skip(46).Take(5).SequenceEqual(new byte[] { 0x4E, 0x20, 0x16, 0x00, 0x78 })
+            && g522.HeadsetConnected(), "a G522 answer in several frames");
+        var g522State = ProX2Protocol.Read(g522);
+        // Another app sets the light timers after the screen was read.
+        g522.SleepTimers = new byte[] { 30, 5, 20 };
+        ProX2Protocol.SetSleep(g522, g522State, 15);
+        Check(g522State.Set.Sidetone == 4 && g522State.SidetoneLevels == 10 && g522State.Set.SleepMinutes == 30 && g522State.Set.Gains == null
+            && g522.SleepTimers.SequenceEqual(new byte[] { 15, 5, 20 }), "a G522 read, and its light timers kept");
+        // Its equalizer's bands and light: G HUB's captured light, each effect's bytes, and a preset's text back to the same.
+        var g522Set = g522State.Set;
+        Check(g522Set.Bands.SequenceEqual(G522Protocol.Presets[0]) && g522Set.Light.Effect == G522Light.TwoColors
+            && g522Set.Light.Color == 0x00B8FC && g522Set.Light.SecondColor == 0xFF00AB && g522Set.Light.Encode().SequenceEqual(g522.Light)
+            && ProX2Settings.FromText(g522Set.ToText()).ToText() == g522Set.ToText(), "a G522's equalizer and light read");
+        Func<int, string> g522Encoded = effect => BitConverter.ToString(new G522Light
+        {
+            Effect = effect, Color = 0x102030, SecondColor = 0x405060, Period = 0x1388, Bright = 50, Saturation = 0xFE, Direction = 2
+        }.Encode()).Replace("-", " ");
+        Check(g522Encoded(G522Light.Off) == "00 00 00 00 00 00 00 00 00 00" && g522Encoded(G522Light.Static) == "00 00 00 10 20 30 00 00 00 00"
+            && g522Encoded(G522Light.Cycle) == "00 00 01 32 13 88 FE 00 00 00" && g522Encoded(G522Light.Wave) == "00 00 02 32 13 88 FE 02 00 00"
+            && g522Encoded(G522Light.Breathe) == "00 00 03 10 20 30 32 13 88 00"
+            && g522Encoded(G522Light.TwoColors) == "00 00 04 10 20 30 40 50 60 32", "a G522's light effects");
+        Check(G522Light.Effects.All(effect => new G522Light { Effect = effect, Direction = 1 }.Same(
+                G522Light.Decode(new G522Light { Effect = effect, Direction = 1 }.Encode())))
+            && G522Light.Decode(fromHex("00 00 05 00 00 00 00 00 00 00")) == null && G522Light.FromText("0000") == null
+            && G522Protocol.BandsFrom("20 22 120") == null, "a G522 light read back, and odd ones refused");
+        G522Protocol.SetEqualizer(g522, G522Protocol.Presets[3]);
+        Check(BitConverter.ToString(g522.BandBytes).Replace("-", " ") == "00 14 16 00 78 00 32 16 00 78 00 7D 16 00 78 01 90 16 00 64 "
+            + "03 20 16 00 64 04 E2 40 00 C3 09 C4 20 00 D2 13 88 16 00 9B 27 10 16 00 96 4A 38 16 00 96", "a G522's Gaming FPS bands");
+        var g522Report = ProX2Protocol.Report(g522);
+        Check(!g522Report.Contains("stopped") && g522Report.Contains("1D 0305  01 03 05 00 01") && g522Report.Contains("0601 fn0=00")
+            && g522Report.Contains("020D fn1 00 00=00 00 14 16 00 78 00 32"), "a G522 report");
+        var g522Found = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" };
+        var g522Cable = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b19&mi_03&col03" };
+        Check(g522Found.IsG522 && !g522Found.IsProX2 && g522Found.ShortName == "G522" && !g522Cable.IsBridgedHeadset, "a G522 by its dongle's id");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         // A battery icon takes the lowest threshold its level is at or below, the charging colour while charging, else none (the taskbar's ink).
         var batteryIcon = BatteryIcon.FromText("G915|30D050|40:FF8000,20:FF2020");
