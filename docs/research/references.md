@@ -1,6 +1,6 @@
 # Reference catalog
 
-Checked/discovered 2026-11-08. **Deep** means source/recording files were inspected; **lead** means discovery/readme/issue evidence only. Licenses here describe inspected project notices, not permission to import every file or its dependencies. G-Lite's rule remains: no GPL/AGPL code. [Exact commits](snapshots.md) pin the 27 local reference checkouts; links below are navigational unless commit-pinned.
+Checked/discovered 2026-11-08; the last rows of the mouse, keyboard and audio tables on 2026-12-29 (#59). **Deep** means source/recording files were inspected; **lead** means discovery/readme/issue evidence only. Licenses here describe inspected project notices, not permission to import every file or its dependencies. G-Lite's rule remains: no GPL/AGPL code. [Exact commits](snapshots.md) pin the 27 local reference checkouts; links below are navigational unless commit-pinned.
 
 ## Broad protocol and device databases
 
@@ -36,6 +36,11 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [mayankkumar-cmd/G-Zero](https://github.com/mayankkumar-cmd/G-Zero) | Reddit-linked lead; repository not audited | Windows G304/G305 DPI utility and binding problems |
 | [AngeloCore/gpx-battery](https://github.com/AngeloCore/gpx-battery) | Readme lead; license not checked | Small Windows native mouse battery utility |
 | [lomoco](https://github.com/dougvj/lomoco) | Legacy lead; not audited | Early Logitech USB mouse control; do not assume all G100/G400/MX518 revisions |
+| [g502x-onboard-rgb](https://github.com/itsNintu/g502x-onboard-rgb) | Protocol page read; MIT | G502 X PLUS C095: a colour per LED kept on the mouse as a custom effect (0x00D0 upload, 0x8071 slots), done on a real one; its readme warns that this way of writing can damage a mouse |
+| [g604-configurator](https://github.com/frenchieb/g604-configurator) | Protocol page read; MIT | G604 measured on a real one: format 3, sleep and reply times, fn 8 stores a sector without a CRC but answers error 04 |
+| [ratslap-g305x](https://github.com/pablobc-mx/ratslap-g305x) | Readme read; GPL-3.0, facts only | G305 X SUPERLIGHT 40BB and C0A4, format 7, reading and backup tried on MPM 39.00 build 0012 |
+| [LightMouse](https://github.com/Emre1001/LightMouse) | Readme and fixture seen; AGPL-3.0, facts only | G502 X PLUS format 5, with a real one's factory profile in `tests/fixtures` |
+| [g703-mac-config](https://github.com/m-try1/g703-mac-config) | Readme read; GPL-2.0-or-later, facts only | G703 HERO, firmware 22.02: rate and DPI saved on a real one |
 
 ## Keyboards and legacy GamePanel
 
@@ -57,6 +62,7 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [G19Control](https://github.com/Deluxxfreak/G19Control) | Deep; GPL-3.0, facts only | G19 on Windows, measured on a real one: backlight 07, M key lights 05, G keys in input report 02, onboard memory 04/06, LCD over libusbK or LGPBTDD. See [G19.md](../G19.md) |
 | [henninglive/logitech-led](https://github.com/henninglive/logitech-led/blob/master/DEVICES.md) | Capability-document lead; not a raw driver | Old SDK lighting limitations by product; recheck primary SDK/manual before asserting hardware behavior |
 | [RGB.NET](https://github.com/DarthAffe/RGB.NET) | PR/release lead; file terms not checked here | New model names/layouts, G515 RAPID PR #447; identify SDK dependency before calling it direct hardware support |
+| [G316X](https://github.com/OnlyTegra/G316X) | Lighting code read; MIT | G316 X 98 C36B: 97 key ids and the 30 light bar zones over 0x8081, from [a SignalRGB plugin](https://github.com/purrk0t/g316x-signalrgb-plugin) (MIT) |
 
 ## Audio, wheels and applications
 
@@ -74,6 +80,9 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [LogitechGDeviceInfo](https://github.com/infinitysky/LogitechGDeviceInfo) | Readme lead; terms not checked | Windows dynamic-feature discovery and candid unsupported-family list |
 | [HaloDaemon-plugins](https://github.com/TimP4w/HaloDaemon-plugins) | Published index lead; terms not checked | Separate Logitech G560 and HID++ protocol documents |
 | [hypercolor](https://github.com/hyperb1iss/hypercolor) | Compatibility index lead; terms not checked | Logitech G13/G19/G560/G600 driver-family pointers; not independent device verification |
+| [headsetlink](https://github.com/JOCKER3201/headsetlink) | Protocol page read; MIT | G522 0B18: Centurion frames, feature list and settings, most writes tried on firmware 7.126 |
+| [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) | Controller code read; GPL-2.0-or-later in its source header, facts only | G735 0AD8: Centurion in 271-byte F2 reports on FF03, live colours for both sides |
+| [LogiWheelHost](https://github.com/botsofcog/LogiWheelHost) | Header read; MIT | G923 PlayStation: switch to PC mode (C267, report 30, `F8 09 07 01 01`), buttons and rev lights confirmed on a C266 |
 
 ## Vendor configuration tools and research
 
