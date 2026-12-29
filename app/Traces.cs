@@ -3806,7 +3806,7 @@ static class Traces
         var found = new FoundDevice
         {
             Key = "trace|a30", Name = "ASTRO A30", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 004F",
-            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_9886&pid_004f&mi_00&col02"
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_9886&pid_004f&mi_00&col04"
         };
         Func<string, byte[]> message = text => FakeHidpp.Hex(text.Replace(" ", ""));
         string first;
@@ -3832,6 +3832,13 @@ static class Traces
             script.Do("the wheel turns the volume to 25", () => page.Heard(message("07001900")));
             script.Do("the headset confirms the sidetone and the noise gate", () => { page.Heard(message("080002000001 64")); page.Heard(message("090002000101 03")); });
             script.Do("the phone app sets another equalizer", () => page.Heard(message("0E00820000000000")));
+            // Between the read and its result shown: the read's older volume doesn't come back.
+            script.Do("the wheel turns the volume to 9 while the screen is read again", () =>
+            {
+                page.Load();
+                page.Queue.Wait();
+                page.Heard(message("07000900"));
+            });
             script.Do("the headset turns off", () => page.Heard(message("07001F01")));
             first = script.Text;
         }

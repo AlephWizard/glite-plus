@@ -3188,7 +3188,7 @@ static class DemoDevices
                 PlainHid = true, HasVendorCollection = true, Battery = 89, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08" },
             // As the scan would find it (docs/research/a30.md).
             new FoundDevice { Key = "demo|a30", Name = "ASTRO A30", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 004F",
-                PlainHid = true, HasVendorCollection = true, Battery = 72, Path = @"\\?\hid#vid_9886&pid_004f&mi_00&col02" },
+                PlainHid = true, HasVendorCollection = true, Battery = 72, Path = @"\\?\hid#vid_9886&pid_004f&mi_00&col04" },
             // Found as the scan finds it (docs/reports/prox2-0af7-20261210-2305.txt): its FFA0 collection, MI_03&COL03.
             new FoundDevice { Key = "demo|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
                 Models = "USB 0AF7", PlainHid = true, HasVendorCollection = true, Battery = 97,

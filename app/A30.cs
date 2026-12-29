@@ -74,7 +74,7 @@ class A30State
 // even a lookup.
 class A30Dongle : Hidpp
 {
-    public const byte ReportId = 0xF2;
+    public const byte ReportId = 0xF2, LongReportId = 0xF3;
     public const int ReportLength = 47;
     const int PayloadAt = 15, LengthAt = 11, MostPayload = 32;
     readonly FileStream stream;
@@ -235,6 +235,15 @@ static class A30Protocol
         lock (lastEvents) lastEvents[message[0] << 8 | message[1]] = Centurion.Hex(message, 16);
     }
 
+    // The dongle's reports that aren't a whole message from the headset: how many, and the last one's header.
+    static int unread;
+    static string lastUnread;
+
+    public static void KeepUnread(byte[] report)
+    {
+        lock (lastEvents) { unread++; lastUnread = Centurion.Hex(report, 12); }
+    }
+
     public static string Report()
     {
         var text = new StringBuilder();
@@ -244,6 +253,7 @@ static class A30Protocol
         {
             if (lastEvents.Count == 0) text.AppendLine("none: turn the headset off and on, then make the report again");
             foreach (var line in lastEvents.Values) text.AppendLine(line);
+            text.AppendLine("reports not understood: " + unread + (unread == 0 ? "" : ", the last one's header " + lastUnread));
         }
         return text.ToString();
     }

@@ -116,11 +116,10 @@ static class Devices
         return foundPaths.Any(path => path != null && path.IndexOf("PID_" + pid, StringComparison.OrdinalIgnoreCase) >= 0) ? null : pid;
     }
 
-    // The A30's dongle has two more collections on its page, small inputs for its buttons, listed before the one that takes reports
-    // (#60).
-    public static bool IsVendorCollection(int vendorPage, int page, int outputLength)
+    // The A30's dongle has two more collections on its page, small inputs, listed before the one its reports come on, usage 1 (#60).
+    public static bool IsVendorCollection(int vendorPage, int page, int usage)
     {
-        return page == vendorPage && (page != 0xFF03 || outputLength > 0);
+        return page == vendorPage && (page != 0xFF03 || usage == 1);
     }
 
     static List<FoundDevice> FindPlainHid(string[] ids, List<FoundDevice> found)
@@ -163,9 +162,9 @@ static class Devices
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
                 {
-                    int page, outputLength;
-                    ReadHidCaps(path, out page, out outputLength);
-                    return IsVendorCollection(vendorPage, page, outputLength);
+                    int page, usage, outputLength;
+                    ReadHidCaps(path, out page, out usage, out outputLength);
+                    return IsVendorCollection(vendorPage, page, usage);
                 })
                 : null;
             var device = new FoundDevice
@@ -211,7 +210,13 @@ static class Devices
 
     public static void ReadHidCaps(string path, out int page, out int outputLength)
     {
-        page = 0; outputLength = 0;
+        int usage;
+        ReadHidCaps(path, out page, out usage, out outputLength);
+    }
+
+    static void ReadHidCaps(string path, out int page, out int usage, out int outputLength)
+    {
+        page = 0; usage = 0; outputLength = 0;
         // Without read or write access, which the caps don't need: a direct drive wheel's force collection isn't opened to write.
         using (var handle = OpenSync(path, 0))
         {
@@ -222,6 +227,7 @@ static class Devices
             HidP_GetCaps(data, caps);
             HidD_FreePreparsedData(data);
             page = (ushort)caps[HidCaps.UsagePage];
+            usage = (ushort)caps[HidCaps.Usage];
             outputLength = caps[HidCaps.OutputLength];
         }
     }

@@ -350,7 +350,8 @@ static class Report
         {
             var name = Regex.Replace(id.Split('\\')[1], @"^VID_[0-9A-F]{4}&PID_[0-9A-F]{4}&?", "");
             text.AppendLine();
-            text.AppendLine("collection " + (name == "" ? "main" : name));
+            text.AppendLine("collection " + (name == "" ? "main" : name)
+                + (found.HasVendorCollection && Devices.PathOf(id) == found.Path ? ", used by G-Lite" : ""));
             Collection(text, Devices.PathOf(id), !found.IsInPlayStationMode && pid != "004F" && pid != "0050");
         }
         if (found.IsRacingGear) Racing(text, found, pid);

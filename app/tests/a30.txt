@@ -1,7 +1,7 @@
 open
   = status "Turn the headset off and on: it says its settings when it connects" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
 the sidetone alone is heard
-  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset off and on: some settings aren't known yet" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
 the headset connects
   = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 press Volume
@@ -70,8 +70,10 @@ the headset confirms the sidetone and the noise gate
   = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud [Update (off)] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 the phone app sets another equalizer
   = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+the wheel turns the volume to 9 while the screen is read again
+  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
 the headset turns off
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
 opened again
 open
-  = status "As last heard from the headset, or sent to it" [Report] G-Lite preset=Loud • [Update] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+  = status "As last heard from the headset, or sent to it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other

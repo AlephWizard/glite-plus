@@ -27,6 +27,8 @@ class A30Page : CenturionPage<A30Settings, A30State>
     readonly HashSet<int> unconfirmed = new HashSet<int>();
     // A preset picked, until it's sent.
     volatile A30Settings presetToSend;
+    // The last event of each feature index since the last read began: the read's copy may be older.
+    readonly Dictionary<int, byte[]> heardSinceRead = new Dictionary<int, byte[]>();
     // The volume wheel sends an event a step: settings.txt is written once they stop.
     readonly Timer rememberLater = new Timer { Interval = 1000 };
 
@@ -120,10 +122,23 @@ class A30Page : CenturionPage<A30Settings, A30State>
     // Nothing is sent to read it.
     protected override A30State ReadDevice(Hidpp hidpp)
     {
+        lock (heardSinceRead) heardSinceRead.Clear();
         return new A30State { Set = rememberLater.Enabled ? sent.Clone() : A30Protocol.Remembered(found.SettingsKey), Heard = state != null && state.Heard };
     }
 
-    protected override A30Settings SettingsOf(A30State read) { return read.Set; }
+    protected override A30Settings SettingsOf(A30State read)
+    {
+        lock (heardSinceRead)
+            foreach (var message in heardSinceRead.Values)
+            {
+                A30Protocol.Heard(message, read.Set);
+                read.Heard = true;
+            }
+        return read.Set;
+    }
+
+    // After the event is in the settings, so that a read clearing it has it.
+    void KeepForRead(byte[] message) { lock (heardSinceRead) heardSinceRead[message[0]] = message; }
 
     protected override void WriteDevice(Hidpp hidpp, A30State deviceState, A30Settings want, A30Settings last)
     {
@@ -159,7 +174,10 @@ class A30Page : CenturionPage<A30Settings, A30State>
         {
             bool waits;
             lock (unconfirmed) waits = unconfirmed.Count > 0;
+            bool someUnknown = current.Volume < 0 || current.Mix < 0 || !Knows(current, A30Protocol.Sidetone)
+                || !Knows(current, A30Protocol.NoiseGate) || !Knows(current, A30Protocol.Equalizer);
             ShowStatus(waits || current.ToMemory() != sent.ToMemory() ? "Sent to the headset, which doesn't confirm it"
+                : someUnknown ? "Turn the headset off and on: some settings aren't known yet"
                 : state.Heard ? "Matches the headset" : "As last heard from the headset, or sent to it");
         }
     }
@@ -266,6 +284,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
             var remembered = A30Protocol.Remembered(found.SettingsKey);
             A30Protocol.Heard(message, remembered);
             A30Protocol.Remember(found.SettingsKey, remembered);
+            KeepForRead(message);
             return;
         }
         state.Heard = true;
@@ -275,6 +294,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         A30Protocol.Heard(message, current, sent);
         rememberLater.Stop();
         rememberLater.Start();
+        KeepForRead(message);
         RefreshControls();
         Edited();
         ClearStatus();

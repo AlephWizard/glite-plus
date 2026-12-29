@@ -477,10 +477,10 @@ class MainWindow : Form
             }));
             return;
         }
-        if (report[0] == A30Dongle.ReportId)
+        if (report[0] == A30Dongle.ReportId || report[0] == A30Dongle.LongReportId)
         {
             var message = A30Dongle.Message(report);
-            if (message == null) return;
+            if (message == null) { A30Protocol.KeepUnread(report); return; }
             BeginInvoke((Action)(() =>
             {
                 var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.IsA30);
