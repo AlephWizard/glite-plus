@@ -62,7 +62,7 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [G19Control](https://github.com/Deluxxfreak/G19Control) | Deep; GPL-3.0, facts only | G19 on Windows, measured on a real one: backlight 07, M key lights 05, G keys in input report 02, onboard memory 04/06, LCD over libusbK or LGPBTDD. See [G19.md](../G19.md) |
 | [henninglive/logitech-led](https://github.com/henninglive/logitech-led/blob/master/DEVICES.md) | Capability-document lead; not a raw driver | Old SDK lighting limitations by product; recheck primary SDK/manual before asserting hardware behavior |
 | [RGB.NET](https://github.com/DarthAffe/RGB.NET) | PR/release lead; file terms not checked here | New model names/layouts, G515 RAPID PR #447; identify SDK dependency before calling it direct hardware support |
-| [G316X](https://github.com/OnlyTegra/G316X) | Lighting code read; MIT | G316 X 98 C36B: 97 key ids and the 30 light bar zones over 0x8081, from [a SignalRGB plugin](https://github.com/purrk0t/g316x-signalrgb-plugin) (MIT) |
+| [G316X](https://github.com/OnlyTegra/G316X) | Lighting code read; MIT | G316 X 98 C36B: 97 key ids and the 30 light bar zones over 0x8081, from [a SignalRGB plugin](https://github.com/purrk0t/g316x-signalrgb-plugin) (MIT). See [G316X.md](../G316X.md) |
 
 ## Audio, wheels and applications
 

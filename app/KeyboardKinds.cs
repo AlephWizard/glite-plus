@@ -48,12 +48,17 @@ class KeyboardKinds
     // brightness steps: tried as the level above with the intensity lowered, 60% looked darker than 50% (on a real G815).
     public bool Intensity;
     public int[] Bar;
+    // The G316 X 98's light bar, left to right (OnlyTegra/G316X, from purrk0t's SignalRGB plugin, tried on a real one). The G316 X 75's
+    // is taken to be the same: a guess (docs/G316X.md).
+    public static readonly int[] G316XBar = Enumerable.Range(0xA0, 20).Concat(Enumerable.Range(0xD4, 10)).ToArray();
 
     public static string File(string name)
     {
         name = name.ToUpper();
         bool small = name.Contains("TKL");
         return name.Contains("G915 X") ? (small ? "g915-x-tkl.json" : "g915-x.json")
+            : name.Contains("G316 X 75") ? "g316-x-75.json"
+            : name.Contains("G316 X 98") ? "g316-x-98.json"
             : name.Contains(" 60") ? "g-60.json"
             : name.Contains(" 75") ? "g512-x-75.json"
             : name.Contains(" 98") ? "g-full.json"
@@ -88,7 +93,8 @@ class KeyboardKinds
         bool g915x = known && found.Has(0x8101);
         return new KeyboardKinds
         {
-            Keys = keys, Prefix = "profile." + found.SettingsKey + ".", Guessed = !known && !rapid,
+            Keys = keys, Prefix = "profile." + found.SettingsKey + ".", Guessed = !known && !rapid && file != "g316-x-98.json",
+            Bar = file.StartsWith("g316-x") ? G316XBar : null,
             SavesRunningProfile = rapid || g915x, NoIdleTimes = rapid, NoHostMode = rapid,
             AnalogSwitches = rapid || upper.Contains("G512 X"),
             RunningLength = rapid ? G515Profile.RapidLength : G515Profile.G515Length,

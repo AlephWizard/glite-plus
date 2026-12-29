@@ -681,6 +681,28 @@ static class Traces
         }
     }
 
+    // The G316 X 98 (docs/G316X.md): its keys and light bar together, then apart, through the path of the other G keyboards.
+    static string G316X()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g316x", Name = "G316 X 98", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x8071, 0x8081, 0x8040, 0x8101, 0x4540 }
+        };
+        KeyboardPage page = null;
+        using (var script = Begin(() => page = (KeyboardPage)DeviceTable.For(found).Make(found, FakeG915.G316X())))
+        {
+            script.Pick("Effect", "Wave");
+            script.Press("Lighting per zone");
+            script.Pick("Part", "Light bar");
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Press("Lighting per zone");
+            script.Do("quit", () => page.Exiting());
+            return script.Text;
+        }
+    }
+
     // The G512 X 75's Analog view (docs/G512X.md): live only, whatever 0x8101 says runs, kept by G-Lite and sent again after the
     // keyboard's switch scan and by the next page, up to 4.0 mm.
     static string G512XAnalog()
@@ -3871,6 +3893,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g915xgame", G915XGame);
         yield return new KeyValuePair<string, Func<string>>("g915xsave", G915XSave);
         yield return new KeyValuePair<string, Func<string>>("g512x", G512X);
+        yield return new KeyValuePair<string, Func<string>>("g316x", G316X);
         yield return new KeyValuePair<string, Func<string>>("g560", G560);
         yield return new KeyValuePair<string, Func<string>>("powerplay", Powerplay);
         yield return new KeyValuePair<string, Func<string>>("g512", G512);

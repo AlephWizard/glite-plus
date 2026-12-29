@@ -49,6 +49,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G512, G513 | USB | Untested | The keyboard's effects, a live picture, and live effects drawn key by key and Game mode keys, experimental. |
 | G915 | LIGHTSPEED | Untested | Lighting, brightness, the Screen and live effects, idle dimming, and saving to the keyboard. G1–G5 bindings, G-Shift, onboard macros and Game mode keys, experimental. |
 | PRO X TKL RAPID | USB | Untested | The same as the G515 RAPID TKL, with an actuation point up to 4.0 mm. |
+| G316 X 98, G316 X 75 | USB | Untested | Lighting on the keys and the light bar, together or apart, brightness, the Screen and live effects. |
 | G915 X, G713, G715, PRO X TKL, PRO X 60 and newer | LIGHTSPEED or USB | Untested | Lighting, brightness and the Screen effect. The G915 X saves into the profile it runs (untried). |
 | G PRO, G810, G910, G410 and older | USB | Untested | Off, Static, Breathe and Cycle on all zones or each one, a live picture, an Audio effect, and live effects and Game mode keys where the keyboard has them, experimental. |
 | G510, G510s | USB | Untested | Backlight colour, brightness and effects, on a picture of the keyboard. M1–M3 each with its own lighting and bindings, sent by G-Lite while it runs. |
@@ -187,6 +188,7 @@ Reports help the most, and need no code. To build G-Lite, add a device or send a
 - [GFlick](https://github.com/R4ULtv/gflick) (MIT) by Raul Carini and [onboard-lite](https://github.com/ZhichenJin/onboard-lite) (MIT). Profile format 4 on the original PRO X SUPERLIGHT, written and read back on the mouse.
 - libratbag's G600 driver and [g600prog](https://github.com/tulth/g600prog) (MIT). The G600's feature reports.
 - [PeriHub](https://github.com/hex-dump/perihub) (MIT). The G300's profile reports and how to save them, tried on a real G300; and many HID++ facts (`docs/research/more-references.md`).
+- [G316X](https://github.com/OnlyTegra/G316X) (MIT) by OnlyTegra and [g316x-signalrgb-plugin](https://github.com/purrk0t/g316x-signalrgb-plugin) (MIT) by purrk0t: the G316 X 98's key and light bar ids. [signalrgb-logitech-g316-x98](https://github.com/cyb3rgull/signalrgb-logitech-g316-x98) by cyb3rgull, which has the same light bar ids: facts only (it has no licence). See [docs/G316X.md](docs/G316X.md).
 - [G-Helper](https://github.com/seerge/g-helper), the model for the look and feel of the tray panel.
 
 ## License

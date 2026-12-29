@@ -5,7 +5,7 @@ using System.Collections.Generic;
 static class SelfTest
 {
     static readonly string[] LayoutFiles =
-        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
+        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g316-x-98.json", "g316-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
 
     static bool LightsM3(FakeG510 keyboard)
     {
@@ -1966,7 +1966,7 @@ static class SelfTest
             }.IsG915,
             "the G815 is taken as a wired G915");
         var rapid = new FoundDevice { Name = "G515 RAPID TKL", Kind = "keyboard", Features = new[] { 0x8071, 0x8040, 0x8101 } };
-        var bigBoard = KeyboardKinds.For(new FoundDevice { Name = "G316 X 75", Kind = "keyboard" });
+        var bigBoard = KeyboardKinds.For(new FoundDevice { Name = "PRO X 75", Kind = "keyboard" });
         Check(!rapid.IsG515 && rapid.IsRgbKeyboard && DeviceTable.For(rapid).Screen == typeof(KeyboardPage)
             && !KeyboardKinds.For(rapid).Guessed && !KeyboardKinds.For(rapid).Saves && KeyboardKinds.For(rapid).SavesRunningProfile
             && KeyboardKinds.For(rapid).NoHostMode && KeyboardKinds.For(rapid).NoIdleTimes
@@ -1978,8 +1978,18 @@ static class SelfTest
             && KeyboardKinds.File("G915 X LIGHTSPEED TKL") == "g915-x-tkl.json" && KeyboardKinds.File("G915 X") == "g915-x.json"
             && KeyboardKinds.File("G715") == "g515-tkl.json"
             && bigBoard.Keys.Rows.Length == 7 && KeyboardKinds.For(new FoundDevice { Name = "G915 X LIGHTSPEED TKL" }).Keys.Rows.Length == 9
-            && bigBoard.Bar == null && bigBoard.Prefix == "profile.g316x75.",
+            && bigBoard.Bar == null && bigBoard.Prefix == "profile.prox75.",
             "other G keyboards with 0x8071 get live lighting with a picture picked by their name, and only the RAPID keyboards with 0x8101 save");
+        var g316x98 = KeyboardKinds.For(new FoundDevice { Name = "G316 X 98", Kind = "keyboard" });
+        var g316x75 = KeyboardKinds.For(new FoundDevice { Name = "G316 X 75", Kind = "keyboard" });
+        Check(g316x98.Bar.Length == 30 && g316x98.Bar[19] == 0xB3 && g316x98.Bar[20] == 0xD4 && g316x98.Bar[29] == 0xDD
+            && g316x98.Keys.KeyIds().Where(id => id >= 0xA0).SequenceEqual(g316x98.Bar)
+            && g316x75.Keys.KeyIds().Where(id => id >= 0xA0).SequenceEqual(g316x75.Bar)
+            && g316x98.Keys.KeyIds().Count == 95 + 30 && g316x75.Keys.KeyIds().Count == 81 + 30
+            && g316x98.Keys.KeyIds().Distinct().Count() == 95 + 30 && g316x75.Keys.KeyIds().Distinct().Count() == 81 + 30
+            && g316x98.Bar.All(KeyLights.Present(FakeG915.G316X()).Contains)
+            && !g316x98.Guessed && g316x75.Guessed && !g316x98.SavesRunningProfile && g316x75.Prefix == "profile.g316x75.",
+            "the G316 X 98 and 75 have their own pictures, each key once, with the light bar A0 to B3 then D4 to DD, and don't save");
         Check(Devices.Unfound(@"HID\VID_046D&PID_0AD8&MI_03\8&1A2B3C&0&0000",
                 new string[] { null, @"\\?\hid#vid_046d&pid_c547&mi_02&col02#x" }) == "0AD8"
             && Devices.Unfound(@"HID\VID_046D&PID_0ABA&MI_03&COL02\8&1A2B3C&0&0001",
@@ -3320,7 +3330,7 @@ static class SelfTest
             && Enumerable.Range(0xA0, 33).All(id => !g512xGamePicture.CanPick(id)),
             "Game mode keys: G5 can be picked on the G915 X, none of the G512 X 75's light bar (ids in the G keys' range)");
 
-        foreach (var file in new[] { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json" })
+        foreach (var file in new[] { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g316-x-98.json", "g316-x-75.json", "g-full.json", "g-60.json" })
         {
             var board = KeyLayout.Load(file);
             int keys = board.Rows.Sum(row => row.Split('|').Count(cell => !cell.StartsWith("_")));
@@ -3355,7 +3365,7 @@ static class SelfTest
             && KeyboardKinds.For(new FoundDevice { Name = "PRO X 60", Kind = "keyboard" }).GameMode == GameModeSupport.None,
             "Game mode: set on the G815 and the G515, experimental on the G915s, the G915 X models and the G512 X 75, none elsewhere");
         var borrowedTkl = KeyboardKinds.For(new FoundDevice { Name = "G515 RAPID TKL", Kind = "keyboard" }).Keys;
-        var borrowed75 = KeyboardKinds.For(new FoundDevice { Name = "G316 X 75", Kind = "keyboard" }).Keys;
+        var borrowed75 = KeyboardKinds.For(new FoundDevice { Name = "PRO X 75", Kind = "keyboard" }).Keys;
         Check(borrowedTkl.Shaped == null && borrowedTkl.Rows[0].StartsWith("Esc|") && borrowedTkl.Rows.Length == 7
             && borrowed75.Shaped == null && borrowed75.Rows[0].EndsWith("|F12") && !borrowed75.Ids[0].Contains("--")
             && borrowed75.KeyNames().Count == borrowed75.KeyIds().Count && borrowedTkl.KeyNames().Count == borrowedTkl.KeyIds().Count,

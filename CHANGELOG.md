@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **G316 X 98 and G316 X 75** (untested, a report from a real one helps): their own key pictures, and the light bar, with the keys or with its own effect, and in the Screen and live effects (#57). The G316 X 75's key and light bar ids are a guess.
+
 ### Changed
 
 - Devices whose battery only has a few levels (such as the G305, with four) show the battery icon without a percentage. The tray's battery icons keep the number.

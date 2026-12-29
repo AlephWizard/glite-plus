@@ -746,6 +746,8 @@ class FakeG915 : Hidpp
     public int NvCapabilities;
     public readonly Dictionary<int, byte[]> NvSettings = new Dictionary<int, byte[]>();
     public byte Layout = 1;
+    // The light bar's ids among those 0x8081 lists: the G512 X 75's.
+    public int[] Bar = Enumerable.Range(0xA0, 33).ToArray();
     // 0x8101's files on a keyboard that has them, by address, and the directory entry that runs (fn 6 `00`, fn 9); null without.
     public Dictionary<int, byte[]> Files;
     public int RunningEntry = 1;
@@ -885,6 +887,14 @@ class FakeG915 : Hidpp
         keyboard.Index[0x1B08] = 15;
         keyboard.AnalogInfo = FakeHidpp.Hex("0105800028");
         keyboard.Files = new Dictionary<int, byte[]> { { 0x0000, FakeHidpp.Hex("B81BC3CF06018101406F15ED975F0802") } };
+        return keyboard;
+    }
+
+    // The G512 X 75's features with the G316 X's light bar: no report from one yet (docs/G316X.md).
+    public static FakeG915 G316X()
+    {
+        var keyboard = G512X();
+        keyboard.Bar = KeyboardKinds.G316XBar;
         return keyboard;
     }
 
@@ -1035,7 +1045,7 @@ class FakeG915 : Hidpp
         {
             reply[1] = parameters[1];
             for (int id = parameters[1] * 112; id < parameters[1] * 112 + 112; id++)
-                if (id <= 0x6F || (id >= 0xA0 && id <= 0xC0) || (id >= 0xF2 && id <= 0xFE))
+                if (id <= 0x6F || Bar.Contains(id) || (id >= 0xF2 && id <= 0xFE))
                     reply[2 + (id - parameters[1] * 112) / 8] |= (byte)(1 << ((id - parameters[1] * 112) % 8));
         }
         else if (!Index.ContainsValue(featureIndex)) throw new HidppError(2, "invalid argument");
@@ -2901,6 +2911,10 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g512x", Name = "G512 X 75", Kind = "keyboard",
                 Link = "USB", Index = 0xFF, Firmware = "U1 81.05, build 0020",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1B08, 0x1B10, 0x1B20, 0x4523, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 } },
+            new FoundDevice { Key = "demo|g316x98", Name = "G316 X 98", Kind = "keyboard", Link = "USB", Index = 0xFF,
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 } },
+            new FoundDevice { Key = "demo|g316x75", Name = "G316 X 75", Kind = "keyboard", Link = "USB", Index = 0xFF,
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 } },
             new FoundDevice { Key = "demo|g515rapid", Name = "G515 RAPID TKL", Kind = "keyboard",
                 Link = "USB", Index = 0xFF, Firmware = "U1 78.00, build 0004",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1B05, 0x1B08, 0x1B10, 0x4523, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 } },
