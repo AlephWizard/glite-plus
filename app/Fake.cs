@@ -3036,7 +3036,7 @@ static class DemoDevices
                 Link = "USB", Index = 0xFF, Firmware = "U1 66.00, build 0017",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1B04, 0x8040 } },
             new FoundDevice { Key = "demo|g305", Name = "G305 Lightspeed Wireless Gaming Mouse", Kind = "mouse",
-                Link = "LIGHTSPEED", Index = 6, WirelessId = 0x4074, Battery = 90, Firmware = "RQM 68.02, build 0021",
+                Link = "LIGHTSPEED", Index = 6, WirelessId = 0x4074, Battery = 90, BatteryLevels = 4, Firmware = "RQM 68.02, build 0021",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1D4B, 0x2201, 0x8060, 0x8070, 0x8100 } },
             new FoundDevice { Key = "demo|g502", Name = "G502 LIGHTSPEED Wireless Gaming Mouse", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 3, WirelessId = 0x407F, Battery = 88, BatteryFromVoltage = true, Millivolts = 4020,

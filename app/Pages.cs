@@ -1038,6 +1038,7 @@ class InfoPage : Control, IPage
 {
     readonly DeviceSubtitle subtitle;
     readonly Label title, head, text, link, battery, firmware, features, mediaLabel, mediaNote;
+    readonly DeviceSubtitle batteryIcon;
     readonly FlatButton again, create, reportButton;
     readonly Toggle media;
     readonly ReportView report;
@@ -1076,6 +1077,8 @@ class InfoPage : Control, IPage
         Ui.Text(details, "Details", 14, 12, () => Theme.Dim, 9f, Ui.Semibold);
         link = Row(details, "Connection", 40);
         battery = Row(details, "Battery", 68);
+        // It draws its icon 6 to the right.
+        batteryIcon = Ui.Add(details, new DeviceSubtitle(), 120 - 6, 68, 200, 20);
         firmware = Row(details, "Firmware", 96);
         features = Row(details, "Supports", 124);
         features.AutoSize = false;
@@ -1255,8 +1258,11 @@ class InfoPage : Control, IPage
         if (device.Asleep && report.Visible) report.Close();
         link.Text = device.Link + device.Slot + (device.WirelessId != 0 ? ", ID " + device.WirelessId.ToString("X4") : "");
         battery.Text = device.Battery < 0 ? "–"
-            : device.BatteryWords + (device.Charging ? ", charging" : "")
+            : device.BatteryText + (device.Charging ? ", charging" : "")
                 + (device.BatteryFromVoltage ? " (estimated from the voltage)" : "");
+        batteryIcon.Visible = device.Battery >= 0 && device.HasFewBatteryLevels;
+        battery.Visible = !batteryIcon.Visible;
+        batteryIcon.Set("", device.Level, "", "");
         firmware.Text = device.Firmware == "" ? "–" : device.Firmware;
         var known = device.Features.Where(x => x >= 0x0100 && x != 0x1D4B && (x < 0x1000 || x > 0x1004) && Report.Name(x) != "").ToList();
         var named = known.Select(x => Report.Name(x)).Select(name => char.ToUpper(name[0]) + name.Substring(1)).Distinct().ToList();

@@ -9,9 +9,9 @@ class FoundDevice
     // model apart in MacroList.
     public string UnitId = "";
     public byte Index;
-    public int WirelessId, Version, Battery = -1, Millivolts, BatteryId;
+    public int WirelessId, Version, Battery = -1, BatteryLevels, Millivolts, BatteryId;
     public byte BatteryFeature;
-    public bool BatteryFromVoltage, Charging, Asleep, Hidpp10, PlainHid, BatteryGoodOrLowOnly, HasVendorCollection;
+    public bool BatteryFromVoltage, Charging, ExternalPower, Asleep, Hidpp10, PlainHid, BatteryGoodOrLowOnly, HasVendorCollection;
     // Plugged in, but Windows gives no way to talk to it (Devices.UnreachableRacingGear).
     public bool Unreachable;
     public int[] Features = new int[0];
@@ -194,17 +194,11 @@ class FoundDevice
 
     public bool MediaKeys { get { return BatteryGoodOrLowOnly && Has(0x40A0); } }
 
-    public string BatteryText { get { return Battery < 0 || BatteryGoodOrLowOnly ? "" : Battery + "%"; } }
+    // Its percentage is one of a few steps (a G305 has four: 90 lasts until 50), so only the battery icon shows it. Below 10 levels
+    // is how the Linux driver tells such a device; 0 when it didn't say.
+    public bool HasFewBatteryLevels { get { return BatteryGoodOrLowOnly || BatteryLevels > 0 && BatteryLevels < 10; } }
 
-    public string BatteryWords
-    {
-        get
-        {
-            return Battery < 0 ? "–"
-                : BatteryGoodOrLowOnly ? (Battery >= 30 ? "Good" : "Low") + " (it only reports good or low)"
-                : BatteryText;
-        }
-    }
+    public string BatteryText { get { return Battery < 0 || HasFewBatteryLevels ? "" : Battery + "%"; } }
 
     // The audio-only headsets are listed through their wireless dongle, so they don't count as on a cable.
     public bool Wired { get { return Link == "USB" && !(PlainHid && Kind == "headset"); } }

@@ -78,7 +78,7 @@ class DeviceSubtitle : Control
         this.level = level;
         this.value = value;
         this.after = after;
-        AccessibleName = before + (level == Ui.Asleep ? ", asleep" : level >= 0 ? ", " + value : "") + (afterIcon != null && after != "" ? ", " : "") + after;
+        AccessibleName = before + (level == Ui.Asleep ? ", asleep" : level >= 0 && value != "" ? ", " + value : "") + (afterIcon != null && after != "" ? ", " : "") + after;
         Invalidate();
     }
 

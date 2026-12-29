@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Devices whose battery only has a few levels (such as the G305, with four) show the battery icon without a percentage. The tray's battery icons keep the number.
+
+### Fixed
+
+- The charging sign stays on once the battery is full, on devices that report a voltage (G502 LIGHTSPEED, G Pro Wireless, G703, G915 and others): it now goes off (#58).
+
 ## [0.1.29-beta] - 2026-12-29
 
 ### Added

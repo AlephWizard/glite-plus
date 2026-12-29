@@ -313,7 +313,7 @@ static class Devices
         var saved = Settings.Get(key).Split('|');
         int level, wasCharging;
         long at;
-        if (device.Charging && saved.Length == 3
+        if (device.ExternalPower && saved.Length == 3
             && int.TryParse(saved[0], out level) && long.TryParse(saved[1], out at) && int.TryParse(saved[2], out wasCharging))
         {
             long minutes = minute - at;
@@ -638,6 +638,8 @@ static class Devices
             device.BatteryFeature = featureIndex;
             device.BatteryId = id;
             Decode(device, reply);
+            var capability = id == 0x1000 ? probe.Call(device.Index, featureIndex, 1) : null;
+            if (capability != null) device.BatteryLevels = capability[0];
             return;
         }
     }
@@ -653,9 +655,12 @@ static class Devices
         }
         device.Millivolts = reply[0] << 8 | reply[1];
         device.BatteryFromVoltage = true;
-        device.Charging = device.BatteryId == 0x1001 ? (reply[2] & 0x80) != 0 : reply[2] == 3;
-        device.Battery = !device.Charging ? FoundDevice.FromVolts(device.Millivolts)
-            : device.BatteryId == 0x1001 && (reply[2] & 0x07) == 1 ? 100
+        // 0x1001 on external power (bit 7), bits 0 to 2: 0 charging, 1 full, 2 not charging (the Linux driver, OpenMouse).
+        int chargeState = reply[2] & 0x07;
+        device.ExternalPower = device.BatteryId == 0x1001 ? (reply[2] & 0x80) != 0 : reply[2] == 3;
+        device.Charging = device.ExternalPower && (device.BatteryId != 0x1001 || chargeState == 0);
+        device.Battery = !device.ExternalPower ? FoundDevice.FromVolts(device.Millivolts)
+            : device.BatteryId == 0x1001 && chargeState == 1 ? 100
             : FoundDevice.FromChargingVolts(device.Millivolts);
     }
 }

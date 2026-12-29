@@ -1641,27 +1641,38 @@ static class SelfTest
         Devices.Decode(full, new byte[] { 0x10, 0x72, 0x81 });
         var charging = new FoundDevice { BatteryId = 0x1001 };
         Devices.Decode(charging, new byte[] { 0x10, 0x72, 0x80 });
+        var notCharging = new FoundDevice { BatteryId = 0x1001 };
+        Devices.Decode(notCharging, new byte[] { 0x10, 0x72, 0x82 });
         var unplugged = new FoundDevice { BatteryId = 0x1001 };
         Devices.Decode(unplugged, new byte[] { 0x0F, 0x3C, 0x00 });
-        Check(full.Charging && full.Battery == 100 && charging.Charging && charging.Battery == 68
-            && !unplugged.Charging && unplugged.Battery == 66 && unplugged.Millivolts == 3900,
-            "battery voltage flags: charging, full, unplugged");
+        Check(!full.Charging && full.Battery == 100 && charging.Charging && charging.Battery == 68
+            && !notCharging.Charging && notCharging.ExternalPower && notCharging.Battery == 68
+            && !unplugged.Charging && !unplugged.ExternalPower && unplugged.Battery == 66 && unplugged.Millivolts == 3900,
+            "battery voltage flags: charging, full, not charging, unplugged");
         var good = new FoundDevice { Battery = 30, BatteryGoodOrLowOnly = true };
         var low = new FoundDevice { Battery = 5, BatteryGoodOrLowOnly = true };
         Check(good.Level == 100 && good.BatteryText == "" && low.Level == 5 && low.BatteryText == "",
             "a battery that only reports good or low shows a full or low icon, without a percentage");
+        var fourLevels = new FoundDevice { Battery = 50, BatteryLevels = 4 };
+        Check(fourLevels.Level == 50 && fourLevels.BatteryText == "" && BatteryIcons.Fits(fourLevels)
+            && new FoundDevice { Battery = 50, BatteryLevels = 100 }.BatteryText == "50%" && new FoundDevice { Battery = 50 }.BatteryText == "50%",
+            "a battery with a few levels shows its icon without a percentage, and can still have a tray icon");
         var pro = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 95 };
         Devices.Remember(pro, 1000);
-        pro = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, Charging = true };
+        pro = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, ExternalPower = true, Charging = true };
         Devices.Remember(pro, 1010);
-        var later = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, Charging = true };
+        var later = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, ExternalPower = true, Charging = true };
         Devices.Remember(later, 1013);
+        var chargeStopped = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, ExternalPower = true };
+        Devices.Remember(chargeStopped, 1014);
+        var stillStopped = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, ExternalPower = true };
+        Devices.Remember(stillStopped, 1020);
         var stale = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 30 };
         Devices.Remember(stale, 2000);
-        stale = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, Charging = true };
+        stale = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 68, ExternalPower = true, Charging = true };
         Devices.Remember(stale, 2100);
-        Check(pro.Battery == 95 && later.Battery == 98 && stale.Battery == 68,
-            "a charging battery keeps the level it had before and counts up");
+        Check(pro.Battery == 95 && later.Battery == 98 && chargeStopped.Battery == 99 && stillStopped.Battery == 99 && stale.Battery == 68,
+            "a charging battery keeps the level it had before and counts up, and stays there when it stops charging");
         Settings.Set("set.Night", "1,FFFFFF,5000,1,50,60,300,20");
         Settings.Remove("set.Night");
         Check(!Settings.Keys().Contains("set.Night"), "a removed set is gone from the file");
