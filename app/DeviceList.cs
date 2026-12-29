@@ -70,7 +70,7 @@ class DeviceSubtitle : Control
         BackColor = Color.Transparent;
     }
 
-    // after comes with afterIcon (an Icons name) before it, set apart from the rest. spokenLevel is read out when value is empty.
+    // after is set apart from the rest, with afterIcon (an Icons name) before it if there is one. spokenLevel is read out when value is empty.
     public void Set(string before, int level, string value, string after, string afterIcon = null, string spokenLevel = "")
     {
         this.afterIcon = afterIcon;
@@ -79,7 +79,7 @@ class DeviceSubtitle : Control
         this.value = value;
         this.after = after;
         var spoken = level == Ui.Asleep ? "asleep" : level < 0 ? "" : value != "" ? value : spokenLevel;
-        AccessibleName = before + (before != "" && spoken != "" ? ", " : "") + spoken + (afterIcon != null && after != "" ? ", " : "") + after;
+        AccessibleName = before + (before != "" && spoken != "" ? ", " : "") + spoken + (after != "" ? ", " : "") + after;
         Invalidate();
     }
 
@@ -107,10 +107,10 @@ class DeviceSubtitle : Control
             Ui.Battery(graphics, (int)x, y + (font.Height - Ui.BatteryHeight(scale)) / 2, level, scale, Theme.Dim);
             x += Ui.BatteryWidth(scale);
         }
+        if (after != "") x += 18 * scale;
         if (afterIcon != null && after != "")
         {
             float icon = 14 * scale;
-            x += 18 * scale;
             var smoothing = graphics.SmoothingMode;
             graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             Icons.Draw(graphics, afterIcon, new RectangleF(x, (Height - icon) / 2, icon, icon), Theme.Dim);

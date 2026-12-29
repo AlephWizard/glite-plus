@@ -3873,7 +3873,44 @@ static class Traces
             first = script.Text;
         }
         using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
-            return first + "opened again\n" + script.Text;
+            first += "opened again\n" + script.Text;
+        // Under another name, so with nothing remembered.
+        found.Name = "ASTRO A30 second";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the headset turns off while the screen is read again, its volume never heard", () =>
+            {
+                page.Load();
+                page.Queue.Wait();
+                page.Heard(message("07001F01"));
+            });
+            script.Do("it connects with its sidetone alone", () => page.Heard(message(FakeA30.Connecting[1])));
+            script.Slide("Volume", 12);
+            script.Slide("Boom sidetone", 60);
+            script.Press("Revert");
+            script.Do("the wheel turns the volume to 13", () => page.Heard(message("07000D00")));
+            script.Do("the noise gate and the mix are heard, not the equalizer", () => { page.Heard(message("09000200020100")); page.Heard(message("0A0007")); });
+            script.Slide("Game and voice", 10);
+            script.Pick("Equalizer preset", "Custom");
+            script.Slide("63 Hz", 15);
+            script.Press("Revert");
+            first += "another, its volume and equalizer not known\n" + script.Text;
+        }
+        // A preset saved before the equalizer was known: Revert leaves the equalizer, and an event after it doesn't mark the preset changed.
+        found.Name = "ASTRO A30 third";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("all but the equalizer is heard", () => { for (int i = 0; i < 4; i++) page.Heard(message(FakeA30.Connecting[i])); });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Quiet");
+            script.Press("Save");
+            script.Pick("Equalizer preset", "Footstep");
+            script.Press("Revert changes");
+            script.Do("the wheel turns the volume to 14", () => page.Heard(message("07000E00")));
+            return first + "a preset without an equalizer\n" + script.Text;
+        }
     }
 
     // The PRO X 2 LIGHTSPEED through its dongle's bridge (docs/research/prox2.md): sidetone dragged and set, Turn off after, an equalizer

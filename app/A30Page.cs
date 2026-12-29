@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 // The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset can't be asked: it says its settings when it
 // connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
-// be changed once it has been heard.
+// be changed once it has been heard; the volume and the equalizer sometimes before (A30Settings.LevelNotSaid, TakesEqualizer).
 class A30Page : CenturionPage<A30Settings, A30State>
 {
     static readonly string[] MicrophoneNames = { "Internal", "Boom" };
@@ -39,7 +39,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         headset = rows.Section("Headset", out heading);
         volume = AddBand(headset, "Volume", A30Protocol.MostVolume, value =>
         {
-            if (current.Volume < 0) return false;
+            if (current.Volume == -1) return false;
             current.Volume = value;
             return true;
         }, out volumeText, out volumeValue);
@@ -82,7 +82,17 @@ class A30Page : CenturionPage<A30Settings, A30State>
             bandText.Title.Text = frequency;
         }
         RefreshControls();
+        ShowBatteryHint();
     }
+
+    public override void SetFound(FoundDevice device)
+    {
+        base.SetFound(device);
+        ShowBatteryHint();
+    }
+
+    // The headset sends its battery when it changes or its cable is plugged in, and can't be asked.
+    void ShowBatteryHint() { SubtitleNote(null, found.Battery < 0 ? "Waiting for battery signal..." : ""); }
 
     void AddMicrophone(int microphone)
     {
@@ -132,13 +142,14 @@ class A30Page : CenturionPage<A30Settings, A30State>
             foreach (var message in heardSinceRead.Values)
             {
                 A30Protocol.Heard(message, read.Set);
-                read.Heard = true;
+                if (!A30Protocol.TurnedOff(message)) read.Heard = true;
             }
         return read.Set;
     }
 
     // After the event is in the settings, so that a read clearing it has it.
-    void KeepForRead(byte[] message) { lock (heardSinceRead) heardSinceRead[message[0]] = message; }
+    // Turning off is kept apart, so that it doesn't replace a volume.
+    void KeepForRead(byte[] message) { lock (heardSinceRead) heardSinceRead[A30Protocol.TurnedOff(message) ? -1 : message[0]] = message; }
 
     protected override void WriteDevice(Hidpp hidpp, A30State deviceState, A30Settings want, A30Settings last)
     {
@@ -177,14 +188,27 @@ class A30Page : CenturionPage<A30Settings, A30State>
             bool someUnknown = current.Volume < 0 || current.Mix < 0 || !Knows(current, A30Protocol.Sidetone)
                 || !Knows(current, A30Protocol.NoiseGate) || !Knows(current, A30Protocol.Equalizer);
             ShowStatus(waits || current.ToMemory() != sent.ToMemory() ? "Sent to the headset, which doesn't confirm it"
+                : someUnknown && current.Volume != -1 && current.TakesEqualizer ? "Some settings aren't known, but can be changed"
                 : someUnknown ? "Turn the headset off and on: some settings aren't known yet"
                 : state.Heard ? "Matches the headset" : "As last heard from the headset, or sent to it");
         }
     }
 
+    // A volume or an equalizer that wasn't known has nothing to go back to: it stays.
+    protected override void Revert()
+    {
+        if (stored != null && stored.Volume < 0) stored.Volume = current.Volume;
+        if (stored != null && stored.Mode < 0)
+        {
+            stored.Mode = current.Mode;
+            stored.Gains = current.Gains;
+        }
+        base.Revert();
+    }
+
     protected override string MoreReport() { return A30Protocol.Report(); }
 
-    // A preset sets only what the headset has said it holds.
+    // A preset sets only what can be changed.
     protected override void ApplyPreset(string text)
     {
         var preset = A30Settings.FromText(text);
@@ -196,7 +220,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
             if (next.NoiseGate[i] >= 0 && preset.NoiseGate[i] >= 0 && preset.NoiseGate[i] < A30Protocol.GateNames.Length)
                 next.NoiseGate[i] = preset.NoiseGate[i];
         }
-        if (next.Mode >= 0 && A30Protocol.Modes.Contains(preset.Mode) && (preset.Mode != A30Protocol.Custom || preset.Gains != null))
+        if (next.TakesEqualizer && A30Protocol.Modes.Contains(preset.Mode) && (preset.Mode != A30Protocol.Custom || preset.Gains != null))
         {
             next.Mode = preset.Mode;
             if (preset.Gains != null) next.Gains = (int[])preset.Gains.Clone();
@@ -228,7 +252,8 @@ class A30Page : CenturionPage<A30Settings, A30State>
         foreach (int row in bandRows) rows.ShowRow(equalizer, row, custom);
         FitBody(rows.Place(Scaled, true));
 
-        ShowSlider(volume, volumeText, volumeValue, ready && current.Volume >= 0, current.Volume, current.Volume + " of " + A30Protocol.MostVolume);
+        ShowSlider(volume, volumeText, volumeValue, ready && current.Volume != -1, Math.Max(0, current.Volume),
+            current.Volume < 0 ? "Not known" : current.Volume + " of " + A30Protocol.MostVolume);
         ShowSlider(mix, mixText, mixValue, ready && current.Mix >= 0, current.Mix, MixText(current.Mix));
         for (int i = 0; i < 2; i++)
         {
@@ -240,13 +265,13 @@ class A30Page : CenturionPage<A30Settings, A30State>
             gates[i].Index = hasGate ? current.NoiseGate[i] : -1;
             gates[i].Invalidate();
         }
-        bool hasMode = ready && current.Mode >= 0;
+        bool hasMode = ready && current.TakesEqualizer;
         int picked = Array.IndexOf(A30Protocol.Modes, current.Mode);
         modeText.Enable(hasMode);
         mode.Items.Clear();
         mode.Items.AddRange(A30Protocol.ModeNames);
-        // One set by another app.
-        if (hasMode && picked < 0) mode.Items.Add("Other");
+        // Other: one set by another app.
+        if (hasMode && picked < 0) mode.Items.Add(current.Mode < 0 ? "Not known" : "Other");
         mode.Enabled = hasMode;
         mode.Index = !hasMode ? -1 : picked < 0 ? mode.Items.Count - 1 : picked;
         mode.Invalidate();
@@ -273,6 +298,8 @@ class A30Page : CenturionPage<A30Settings, A30State>
     {
         int feature = A30Protocol.Heard(message);
         if (feature == 0) return;
+        bool turnedOff = A30Protocol.TurnedOff(message);
+        if (turnedOff && state != null && current.Volume != -1) return;
         if (state != null && !A30Protocol.Same(current, sent, feature)) return;
         if (!Queue.IsCompleted && IsHandleCreated)
         {
@@ -287,8 +314,11 @@ class A30Page : CenturionPage<A30Settings, A30State>
             KeepForRead(message);
             return;
         }
-        state.Heard = true;
-        lock (unconfirmed) unconfirmed.Remove(feature);
+        if (!turnedOff)
+        {
+            state.Heard = true;
+            lock (unconfirmed) unconfirmed.Remove(feature);
+        }
         // Revert keeps the wheel's and the buttons' changes, and undoes only G-Lite's.
         if (!Unsaved || !Knows(stored, feature)) A30Protocol.Heard(message, stored);
         A30Protocol.Heard(message, current, sent);

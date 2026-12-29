@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -10,10 +11,16 @@ using System.Text;
 class A30Settings : ICenturionSettings<A30Settings>
 {
     public int Volume = -1, Mix = -1, Mode = -1;
+    // A volume that can be set, its level not known: only the event of turning off gave it (A30Protocol.TurnedOff).
+    public const int LevelNotSaid = -2;
     // By microphone (A30Protocol.Internal, Boom).
     public int[] Sidetone = { -1, -1 }, NoiseGate = { -1, -1 };
     // The Custom equalizer's gains in dB, kept while another preset plays.
     public int[] Gains;
+
+    // Some headsets never say their equalizer (#60). Events for these three at their known indexes show the feature list is the one
+    // astro-a30-port read, whose app writes the equalizer at its index through the same dongle without hearing it first.
+    public bool TakesEqualizer { get { return Mode >= 0 || Mix >= 0 && Sidetone.All(level => level >= 0) && NoiseGate.All(gate => gate >= 0); } }
 
     public A30Settings Clone()
     {
@@ -82,7 +89,7 @@ class A30Dongle : Hidpp
     int calls;
 
     // The features' indexes on firmware 1.0.59, as a lookup can't be answered. A setting is only written once the headset sent an
-    // event for it that reads as one from the same index (A30Protocol.Heard).
+    // event for it that reads as one from the same index (A30Protocol.Heard); the equalizer also once the others did (TakesEqualizer).
     static readonly int[] Features =
     {
         0x0000, 0x0001, 0x0104, 0x0100, 0x0101, 0x0601, 0x060B, 0x0200, 0x0604, 0x0608, 0x0609, 0x060A, 0x0108, 0x010A, 0x0201, 0x0004
@@ -167,6 +174,12 @@ static class A30Protocol
         if (Settings.Get(MemoryKey(settingsKey)) != settings.ToMemory()) Settings.Set(MemoryKey(settingsKey), settings.ToMemory());
     }
 
+    // The volume event `1F 01`, sent when the headset turns off (AstroA30Tray).
+    public static bool TurnedOff(byte[] message)
+    {
+        return message.Length >= 4 && message[1] == 0x00 && A30Dongle.FeatureAt(message[0]) == Volume && message[2] == MostVolume && message[3] == 0x01;
+    }
+
     // An event into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
     public static int Heard(byte[] message, params A30Settings[] targets)
     {
@@ -176,7 +189,12 @@ static class A30Protocol
         switch (feature)
         {
             case Volume:
-                // `1F 01` comes when the headset turns off (AstroA30Tray), so a muted volume isn't taken.
+                // Turning off gives no level, but shows that the volume is at this index: one report had no other volume event (#60).
+                if (TurnedOff(message))
+                {
+                    foreach (var target in targets) if (target.Volume == -1) target.Volume = A30Settings.LevelNotSaid;
+                    return feature;
+                }
                 if (values.Length < 2 || values[1] != 0 || values[0] > MostVolume) return 0;
                 foreach (var target in targets) target.Volume = values[0];
                 return feature;
@@ -219,20 +237,21 @@ static class A30Protocol
     public static FoundDevice BatteryHeard(byte[] message)
     {
         if (message.Length < 4 || message[1] != 0x00) return null;
-        int feature = A30Dongle.FeatureAt(message[0]);
-        if (feature == Volume && message[2] == MostVolume && message[3] == 0x01) return lastBattery = new FoundDevice();
-        if (feature != Battery || message.Length < 5 || message[2] > 100) return null;
+        if (TurnedOff(message)) return lastBattery = new FoundDevice();
+        if (A30Dongle.FeatureAt(message[0]) != Battery || message.Length < 5 || message[2] > 100) return null;
         return lastBattery = new FoundDevice { Battery = message[2], Charging = message[4] >= 1 && message[4] <= 3 };
     }
 
-    // Each feature's last event, for a report: not the serial's or the name's.
+    // Each feature's last event and its time, for a report: not the serial's or the name's. Turning off is kept apart from the volume.
     static readonly SortedDictionary<int, string> lastEvents = new SortedDictionary<int, string>();
 
     public static void Keep(byte[] message)
     {
         int feature = A30Dongle.FeatureAt(message[0]);
         if (feature == DeviceInfo || feature == DeviceName) return;
-        lock (lastEvents) lastEvents[message[0] << 8 | message[1]] = Centurion.Hex(message, 16);
+        lock (lastEvents)
+            lastEvents[message[0] << 9 | message[1] << 1 | (TurnedOff(message) ? 1 : 0)] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                + "  " + Centurion.Hex(message, 16);
     }
 
     // The dongle's reports that aren't a whole message from the headset: how many, and the last one's header.
@@ -248,7 +267,7 @@ static class A30Protocol
     {
         var text = new StringBuilder();
         text.AppendLine();
-        text.AppendLine("Last event of each feature since G-Lite started: <feature index> <fn/swid> <values>");
+        text.AppendLine("Last event of each feature since G-Lite started: <UTC time>  <feature index> <fn/swid> <values>");
         lock (lastEvents)
         {
             if (lastEvents.Count == 0) text.AppendLine("none: turn the headset off and on, then make the report again");
@@ -266,12 +285,12 @@ static class A30Protocol
             .Concat(Frequencies.Select((frequency, i) => (byte)(mode == Custom && gains != null ? gains[i] * 10 : 0))).ToArray());
     }
 
-    // Writes, of what the headset has said it holds, what differs from sent, and all that preset holds (null without one): sent may
+    // Writes, of what the headset has said it holds (and an equalizer it takes), what differs from sent, and all that preset holds (null without one): sent may
     // be wrong, as a write made while the headset was off is lost. Returns the features written.
     public static HashSet<int> Write(Hidpp hidpp, A30Settings want, A30Settings sent, A30Settings preset)
     {
         var written = new HashSet<int>();
-        if (sent.Volume >= 0 && want.Volume != sent.Volume) { Set(hidpp, Volume, (byte)want.Volume); written.Add(Volume); }
+        if (sent.Volume != -1 && want.Volume >= 0 && want.Volume != sent.Volume) { Set(hidpp, Volume, (byte)want.Volume); written.Add(Volume); }
         if (sent.Mix >= 0 && want.Mix != sent.Mix) { Set(hidpp, Mix, (byte)want.Mix); written.Add(Mix); }
         for (int microphone = 0; microphone < 2; microphone++)
         {
@@ -290,7 +309,7 @@ static class A30Protocol
         }
         // A mode of another app's (Other) isn't written back.
         bool again = preset != null && preset.Mode >= 0 && Modes.Contains(want.Mode);
-        if (sent.Mode < 0 || !again && SameEqualizer(want, sent)) return written;
+        if (!sent.TakesEqualizer || want.Mode < 0 || !again && SameEqualizer(want, sent)) return written;
         // The phone app goes through Immersive to reach Custom.
         if (want.Mode == Custom && (again || sent.Mode != Custom))
         {

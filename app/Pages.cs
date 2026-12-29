@@ -457,7 +457,7 @@ abstract class DevicePage : Control, IPage
         subtitle.Set(found.Subtitle, found.Level, found.BatteryText, subtitleNote, subtitleIcon, found.BatterySpoken);
     }
 
-    // A note after the subtitle, with its icon: the Onboard macros view's bytes free on the device.
+    // A note after the subtitle, with its icon if any: the Onboard macros view's bytes free on the device, the A30 waiting for its battery.
     string subtitleNote = "", subtitleIcon;
     protected void SubtitleNote(string icon, string text)
     {
@@ -811,7 +811,12 @@ abstract class DevicePage : Control, IPage
         else
         {
             if (Changed())
-                try { ApplyPreset(baseline); }
+                try
+                {
+                    ApplyPreset(baseline);
+                    // It may leave a setting it doesn't know as it is (the A30's equalizer).
+                    baseline = Current();
+                }
                 catch (Exception) { ShowStatus("This preset couldn't be read from settings.txt", true); }
             if (UnsavedBesidesPreset) RevertBesidesPreset();
         }
