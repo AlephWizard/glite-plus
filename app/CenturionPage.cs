@@ -14,7 +14,8 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
     protected bool loading;
     protected readonly RowLayout rows;
     protected readonly HeadsetPicture picture;
-    bool dirty;
+    // moving: a band dragged and not sent yet (Moved), which a read landing meanwhile must keep.
+    bool dirty, moving;
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 };
     readonly string unanswered, reading;
@@ -35,7 +36,7 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
 
     protected abstract TSettings SettingsOf(TState read);
 
-    // Writes what differs from last (null: everything known).
+    // Writes what differs from last (null: everything known), noting there what was taken when it can tell.
     protected abstract void WriteDevice(Hidpp hidpp, TState deviceState, TSettings want, TSettings last);
 
     // Puts back, in want, the bands of a slider still held, from what was sent: they're sent once let go.
@@ -113,14 +114,22 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
             if (loading || state == null || !setGain(slider.Value)) return;
             if (slider.Dragging) Moved(); else Changed(false);
         };
-        slider.Released += (s, e) => { if (state != null) { debounce.Stop(); Send(); } };
+        slider.Released += (s, e) =>
+        {
+            moving = false;
+            if (state == null) return;
+            debounce.Stop();
+            // A slider let go below its least value goes to it.
+            RefreshControls();
+            Send();
+        };
         return slider;
     }
 
     // A band dragged: shown, sent once let go. The sequence stays, so a send already queued still goes.
     void Moved()
     {
-        dirty = true;
+        dirty = moving = true;
         Edited();
         RefreshControls();
         ClearStatus();
@@ -158,12 +167,19 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
         RunOnDevice(hidpp =>
         {
             if (startedAt != sequence) return;
-            WriteDevice(hidpp, deviceState, want, sent);
+            var last = sent == null ? null : sent.Clone();
+            try { WriteDevice(hidpp, deviceState, want, last); }
+            catch (Exception)
+            {
+                // What was taken before the refusal.
+                if (sent != null) sent = last;
+                throw;
+            }
             sent = want;
         }, () => { if (startedAt == sequence) ClearStatus(); }, message =>
         {
             ShowError(message);
-            if (sent != null && startedAt == sequence) { current = sent.Clone(); RefreshControls(); }
+            if (sent != null && startedAt == sequence) { current = sent.Clone(); Edited(); RefreshControls(); }
         });
     }
 
@@ -177,7 +193,7 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
         {
             state = read;
             stored = SettingsOf(read).Clone();
-            if (startedAt == sequence)
+            if (startedAt == sequence && !moving)
             {
                 current = SettingsOf(read).Clone();
                 sent = SettingsOf(read).Clone();

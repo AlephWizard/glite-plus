@@ -345,7 +345,7 @@ class HeadsetPage : DevicePage
 
     internal static string FrequencyText(int hertz)
     {
-        return hertz >= 1000 ? (hertz / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " kHz" : hertz + " Hz";
+        return hertz >= 1000 ? (hertz / 1000.0).ToString("0.##", CultureInfo.InvariantCulture) + " kHz" : hertz + " Hz";
     }
 
     internal static string RangeText(int hertz)

@@ -133,7 +133,10 @@ class Script : IDisposable
 
     // A drag with the left button: pressed where the first value is, moved to the others, then let go, each a step. A press near the
     // thumb grabs it, shifting the values by the grab, and they land on the nearest pixel: the state recorded says where.
-    public void Drag(string name, params int[] values)
+    public void Drag(string name, params int[] values) { DragWhile(name, null, null, values); }
+
+    // With something else happening before it's let go.
+    public void DragWhile(string name, string what, Action happens, params int[] values)
     {
         OpenSlider(name);
         var slider = Find<Slider>(name);
@@ -146,6 +149,7 @@ class Script : IDisposable
         });
         for (int i = 0; i < values.Length; i++)
             Do((i == 0 ? "press " : "drag ") + name, mouse(i == 0 ? "OnMouseDown" : "OnMouseMove", values[i]));
+        if (happens != null) Do(what, happens);
         Do("let go of " + name, mouse("OnMouseUp", values[values.Length - 1]));
     }
 
@@ -3879,7 +3883,7 @@ static class Traces
 
     // The G522 on the same screen (docs/research/g522.md): ten sidetone levels, the sleep timer written with its light timers, an
     // equalizer preset, which moves the frequencies, and a band of it dragged, each light effect with its rows, a preset saved and loaded
-    // again, a light the headset can't be set to, then the headset turned off.
+    // again, a light the headset can't be set to, a read while a slider is held, a setting refused among others, then the headset turned off.
     static string G522()
     {
         var found = new FoundDevice
@@ -3893,7 +3897,7 @@ static class Traces
             script.Drag("Sidetone", 6, 9);
             script.Pick("Turn off after", "15 min");
             script.Pick("Equalizer preset", "Gaming FPS");
-            script.Drag("1.3 kHz", 18, 16, 14);
+            script.Drag("1.25 kHz", 18, 16, 14);
             script.Press("Second color 30D050");
             script.Pick("Effect", "Breathe");
             script.Drag("Brightness", 80, 40);
@@ -3928,6 +3932,23 @@ static class Traces
             });
             script.Pick("Effect", "Static");
             script.Press("Revert changes");
+            // A read that lands while a slider is held keeps the drag, sent once let go.
+            script.DragWhile("Brightness", "the screen is read again", () => ((DevicePage)script.Page).Load(), 60, 20);
+            script.Do("check the drag was sent", () =>
+            {
+                if (headset.Light[3] != 20) throw new InvalidOperationException("brightness " + headset.Light[3]);
+            });
+            // Without light timers the headset refuses Turn off after: the preset's other settings are still taken.
+            script.Slide("Sidetone", 2);
+            script.Pick("Turn off after", "30 min");
+            script.Do("the light timers are turned off", () => headset.SleepTimers = new byte[] { 30, 0, 0 });
+            script.Press("Revert changes");
+            script.Do("check what was taken", () =>
+            {
+                if (headset.Sidetone != 9 || headset.SleepTimers[0] != 30 || headset.Light[3] != 40)
+                    throw new InvalidOperationException(string.Format("sidetone {0}, sleep {1}, brightness {2}", headset.Sidetone,
+                        headset.SleepTimers[0], headset.Light[3]));
+            });
             script.Do("the headset turns off and the screen is read again", () => { headset.Off = true; ((DevicePage)script.Page).Load(); });
             return script.Text;
         }

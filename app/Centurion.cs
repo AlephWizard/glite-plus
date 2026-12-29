@@ -62,6 +62,25 @@ interface ICenturionSettings<TSettings>
     string ToText();
 }
 
+// Several settings written in one go: one the headset refuses doesn't stop those after it, and each one taken is noted, so the screen
+// goes on from what the headset holds.
+class SettingsWrite
+{
+    Exception refusal;
+
+    public void Do(bool differs, Action write, Action noteTaken)
+    {
+        if (!differs) return;
+        try { write(); }
+        catch (HidppError ex) { refusal = refusal ?? ex; return; }
+        catch (RefusedException ex) { refusal = refusal ?? ex; return; }
+        noteTaken();
+    }
+
+    // Throws the first refusal.
+    public void Finish() { if (refusal != null) throw refusal; }
+}
+
 // What the Centurion headsets' protocols share (A50XProtocol, ProX2Protocol).
 static class Centurion
 {
@@ -78,15 +97,21 @@ static class Centurion
         return BitConverter.ToString(bytes, 0, Math.Min(count, bytes.Length)).Replace("-", " ");
     }
 
+    // A read's answer for a report: its first bytes, or why there are none, so one that fails costs only its own line.
+    public static string Answer(Hidpp hidpp, int feature, int fn, int count, params byte[] parameters)
+    {
+        try { return Hex(hidpp.CallUnlogged(hidpp.FeatureIndex(feature), fn, parameters), count); }
+        catch (NotSupportedException) { return "none"; }
+        catch (HidppError ex) { return "error " + ex.Code.ToString("X2"); }
+        catch (TimeoutException) { return "no answer"; }
+    }
+
     // Each getter is `<feature id>, <fn>…`: one line per function, its reply's first 16 bytes.
     public static void Getters(StringBuilder text, Hidpp hidpp, int[][] getters)
     {
         foreach (var getter in getters)
             for (int i = 1; i < getter.Length; i++)
-            {
-                var reply = Read(hidpp, getter[0], getter[i]);
-                text.AppendLine(string.Format("{0:X4} fn{1}={2}", getter[0], getter[i], reply == null ? "none" : Hex(reply, 16)));
-            }
+                text.AppendLine(string.Format("{0:X4} fn{1}={2}", getter[0], getter[i], Answer(hidpp, getter[0], getter[i], 16)));
     }
 
     public static bool SameGains(int[] gains, int[] others)

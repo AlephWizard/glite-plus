@@ -290,23 +290,31 @@ static class A50XProtocol
         return text.ToString();
     }
 
-    // Writes what differs from sent (null: everything known).
+    // Writes what differs from sent (null: everything known), and notes there what was taken.
     public static void Write(Hidpp hidpp, A50XState state, A50XSettings want, A50XSettings sent)
     {
-        Func<Func<A50XSettings, int>, bool> changed = field => field(want) >= 0 && (sent == null || field(want) != field(sent));
-        if (changed(settings => settings.Volume)) SetVolume(hidpp, want.Volume);
-        if (changed(settings => settings.Mix)) SetMix(hidpp, want.Mix);
-        if (changed(settings => settings.Sidetone))
+        sent = sent ?? new A50XSettings();
+        var write = new SettingsWrite();
+        Func<Func<A50XSettings, int>, bool> changed = field => field(want) >= 0 && field(want) != field(sent);
+        write.Do(changed(settings => settings.Volume), () => SetVolume(hidpp, want.Volume), () => sent.Volume = want.Volume);
+        write.Do(changed(settings => settings.Mix), () => SetMix(hidpp, want.Mix), () => sent.Mix = want.Mix);
+        write.Do(changed(settings => settings.Sidetone), () =>
         {
             if (want.Sidetone <= state.MostSidetone) SetSidetone(hidpp, want.Sidetone);
-            else SetLouderSidetone(hidpp, want.Sidetone, sent == null ? state.MostSidetone : sent.Sidetone);
+            else SetLouderSidetone(hidpp, want.Sidetone, sent.Sidetone < 0 ? state.MostSidetone : sent.Sidetone);
+        }, () => sent.Sidetone = want.Sidetone);
+        write.Do(changed(settings => settings.NoiseGate), () => SetNoiseGate(hidpp, want.NoiseGate), () => sent.NoiseGate = want.NoiseGate);
+        write.Do(changed(settings => settings.Light), () => SetLight(hidpp, want.Light), () => sent.Light = want.Light);
+        write.Do(changed(settings => settings.SleepMinutes),
+            () => SetSleep(hidpp, want.SleepMinutes), () => sent.SleepMinutes = want.SleepMinutes);
+        write.Do(changed(settings => settings.Tones), () => SetTones(hidpp, want.Tones), () => sent.Tones = want.Tones);
+        for (int i = 0; i < 2; i++)
+        {
+            int instance = i;
+            write.Do(state.Equalizers[instance] != null && want.Bands[instance] != null && !want.SameBands(sent, instance),
+                () => SetEqualizer(hidpp, state.Equalizers[instance], instance, want.Bands[instance]),
+                () => sent.Bands[instance] = (int[])want.Bands[instance].Clone());
         }
-        if (changed(settings => settings.NoiseGate)) SetNoiseGate(hidpp, want.NoiseGate);
-        if (changed(settings => settings.Light)) SetLight(hidpp, want.Light);
-        if (changed(settings => settings.SleepMinutes)) SetSleep(hidpp, want.SleepMinutes);
-        if (changed(settings => settings.Tones)) SetTones(hidpp, want.Tones);
-        for (int instance = 0; instance < 2; instance++)
-            if (state.Equalizers[instance] != null && want.Bands[instance] != null && !want.SameBands(sent, instance))
-                SetEqualizer(hidpp, state.Equalizers[instance], instance, want.Bands[instance]);
+        write.Finish();
     }
 }

@@ -2299,6 +2299,8 @@ class FakeProX2 : ProX2Dongle
 {
     public int Battery = 97, Sidetone = 55, SleepMinutes = 10;
     public bool Charging, Off;
+    // A feature whose calls get no answer.
+    public int Silent = -1;
     public int[] Gains = new int[5], SavedGains = new int[5];
     public static readonly int[] Frequencies = { 80, 240, 750, 2200, 6600 };
     // The last equalizer payload written, whole, for the self-test.
@@ -2350,6 +2352,7 @@ class FakeProX2 : ProX2Dongle
         message = null;
         replies.Enqueue(Frame(Prefix, 0, new byte[] { BridgeIndex, messageTag }));
         byte featureIndex = subMessage[1], tag = subMessage[2];
+        if (featureIndex < HeadsetFeatures.Length && HeadsetFeatures[featureIndex] == Silent) return;
         byte[] answer;
         try { answer = new[] { featureIndex, tag }.Concat(HeadsetAnswer(featureIndex, tag >> 4, subMessage.Skip(3).ToArray())).ToArray(); }
         catch (HidppError ex) { answer = new byte[] { 0xFF, featureIndex, tag, (byte)ex.Code }; }

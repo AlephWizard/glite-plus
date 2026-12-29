@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- A50 X, A30 and PRO X 2 LIGHTSPEED: an equalizer band dragged while the screen was being read is no longer lost. On the A50 X and PRO X 2, a setting the headset refuses no longer stops a preset's other settings, and the screen shows those it took.
 - The charging sign stays on once the battery is full, on devices that report a voltage (G502 LIGHTSPEED, G Pro Wireless, G703, G915 and others): it now goes off (#58).
 
 ## [0.1.29-beta] - 2026-12-29

@@ -253,16 +253,22 @@ static class ProX2Protocol
         return new[] { (int)(fixedPoint >> 16 & 0xFFFF), (int)(fixedPoint & 0xFFFF) };
     }
 
-    // Writes what differs from sent (null: everything known).
+    // Writes what differs from sent (null: everything known), and notes there what was taken.
     public static void Write(Hidpp hidpp, ProX2State state, ProX2Settings want, ProX2Settings sent)
     {
-        if (want.Sidetone >= 0 && (sent == null || want.Sidetone != sent.Sidetone)) SetSidetone(hidpp, state, want.Sidetone);
-        if (want.SleepMinutes >= 0 && state.Sleep != null && (sent == null || want.SleepMinutes != sent.SleepMinutes))
-            SetSleep(hidpp, state, want.SleepMinutes);
-        if (state.Frequencies != null && want.Gains != null && !want.SameGains(sent)) SetEqualizer(hidpp, state, want.Gains);
-        if (want.Bands != null && !Centurion.SameGains(want.Bands, sent == null ? null : sent.Bands))
-            G522Protocol.SetEqualizer(hidpp, want.Bands);
-        if (want.Light != null && !want.Light.Same(sent == null ? null : sent.Light)) G522Protocol.SetLight(hidpp, want.Light);
+        sent = sent ?? new ProX2Settings();
+        var write = new SettingsWrite();
+        write.Do(want.Sidetone >= 0 && want.Sidetone != sent.Sidetone,
+            () => SetSidetone(hidpp, state, want.Sidetone), () => sent.Sidetone = want.Sidetone);
+        write.Do(want.SleepMinutes >= 0 && state.Sleep != null && want.SleepMinutes != sent.SleepMinutes,
+            () => SetSleep(hidpp, state, want.SleepMinutes), () => sent.SleepMinutes = want.SleepMinutes);
+        write.Do(state.Frequencies != null && want.Gains != null && !want.SameGains(sent),
+            () => SetEqualizer(hidpp, state, want.Gains), () => sent.Gains = (int[])want.Gains.Clone());
+        write.Do(want.Bands != null && !Centurion.SameGains(want.Bands, sent.Bands),
+            () => G522Protocol.SetEqualizer(hidpp, want.Bands), () => sent.Bands = (int[])want.Bands.Clone());
+        write.Do(want.Light != null && !want.Light.Same(sent.Light),
+            () => G522Protocol.SetLight(hidpp, want.Light), () => sent.Light = want.Light.Clone());
+        write.Finish();
     }
 
     // FeatureSet (0x0001): fn 0 the count, fn 1 `<index>` the records from there; the first one's id is at bytes 1 and 2
@@ -285,12 +291,12 @@ static class ProX2Protocol
     };
 
     // The G522's, `<feature>, <fn>, <parameters>`, by the names G HUB gives them (docs/research/g522.md): its equalizer and lights,
-    // what its screen doesn't have, and the mute and voice prompts nobody has read.
+    // what its screen doesn't have, and last what nobody is known to have read.
     static readonly int[][] G522Reads =
     {
-        new[] { 0x020D, 0 }, new[] { 0x020D, 1, 0x00, 0x00 }, new[] { 0x020D, 3, 0x00 }, new[] { 0x0601, 0 }, new[] { 0x0601, 3 },
-        new[] { 0x060B, 0 }, new[] { 0x060B, 4 }, new[] { 0x0611, 0 }, new[] { 0x0611, 1 }, new[] { 0x0618, 0 }, new[] { 0x0621, 0 },
-        new[] { 0x0621, 1, 0x00 }, new[] { 0x0621, 2, 0x00 }
+        new[] { 0x020D, 0 }, new[] { 0x020D, 1, 0x00, 0x00 }, new[] { 0x020D, 3, 0x00 }, new[] { 0x0611, 0 }, new[] { 0x0611, 1 },
+        new[] { 0x0618, 0 }, new[] { 0x0621, 2, 0x00 }, new[] { 0x0621, 1, 0x00 }, new[] { 0x0621, 0 }, new[] { 0x0601, 0 },
+        new[] { 0x0601, 3 }, new[] { 0x060B, 0 }, new[] { 0x060B, 4 }
     };
 
     // The dongle's features, the bridge's state, then the headset's features and what the getters answer, for a report.
@@ -317,20 +323,18 @@ static class ProX2Protocol
         {
             ListFeatures(text, (index, fn, parameters) => dongle.CallUnlogged(index, fn, parameters), dongle.FeatureIndex(0x0001));
             Centurion.Getters(text, dongle, Getters);
-            var firmware = Centurion.Read(dongle, DeviceInfo, 1, 0x00);
-            text.AppendLine("0100 fn1 00=" + (firmware == null ? "none" : Centurion.Hex(firmware, 16)));
-            var bands = Centurion.Read(dongle, Equalizer, 1, 0x00);
-            text.AppendLine("0636 fn1 00=" + (bands == null ? "none" : Centurion.Hex(bands, 2 + 4 * 10)));
+            text.AppendLine("0100 fn1 00=" + Centurion.Answer(dongle, DeviceInfo, 1, 16, 0x00));
+            text.AppendLine("0636 fn1 00=" + Centurion.Answer(dongle, Equalizer, 1, 2 + 4 * 10, 0x00));
+            foreach (var feature in new[] { Sidetone, Sleep })
+                text.AppendLine(string.Format("{0:X4} version {1}", feature, Version(dongle, feature)));
             if (dongle.IsG522)
                 foreach (var read in G522Reads)
                 {
                     var parameters = read.Skip(2).Select(value => (byte)value).ToArray();
-                    var reply = Centurion.Read(dongle, read[0], read[1], parameters);
                     text.AppendLine(string.Format("{0:X4} fn{1}{2}={3}", read[0], read[1],
-                        parameters.Length == 0 ? "" : " " + Centurion.Hex(parameters, parameters.Length), reply == null ? "none" : Centurion.Hex(reply, 54)));
+                        parameters.Length == 0 ? "" : " " + Centurion.Hex(parameters, parameters.Length),
+                        Centurion.Answer(dongle, read[0], read[1], 54, parameters)));
                 }
-            foreach (var feature in new[] { Sidetone, Sleep })
-                text.AppendLine(string.Format("{0:X4} version {1}", feature, Version(dongle, feature)));
         }
         catch (Exception ex) { text.AppendLine("stopped: " + ex.Message); }
         return text.ToString();

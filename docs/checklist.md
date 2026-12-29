@@ -31,7 +31,8 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **Pass a `failed` callback** to `RunOnDevice` when buttons were turned off or a flag set: it puts them back (`ShowFailed`). Flags like `busy` or `saving` are cleared on every way out. (`41a832d`, `917bd08`)
 - [ ] **The next change after a failed call is sent.** `sent` says what the device holds, so forget it when that's no longer known. A loop or animation starts again too. (`dbdf447`, `ac4f248`)
 - [ ] **Catch what can be thrown**: `HidppError` (the device refused), `TimeoutException` (asleep or away), `RefusedException` (G-Lite refused), `IOException` (unplugged). Catching only the first is the usual mistake.
-- [ ] **One refused read loses only its own row**, not the whole screen or section. (`e6dcc59`, `f9abf48`, `f6af813`)
+- [ ] **One refused read loses only its own row**, not the whole screen or section. (`e6dcc59`, `f9abf48`, `f6af813`) In a report too: one that fails costs its own line, and shows its error code.
+- [ ] **Several settings in one send**: each one taken is noted as sent, so a refusal in the middle neither hides those before it nor drops those after (`SettingsWrite`). (`744cf57`)
 - [ ] **A quick replug can go unseen by the scan**, so the page stays but its listener has ended. A listener has an `Ended` flag and is started again in `SetFound`; a page that must send again has `ReopensWhenFound`. (`dbdf447`, `8a4cd75`, `a3d6679`)
 - [ ] **In the tray a page has no window handle**, and `RunOnDevice` callbacks are dropped. What G-Lite keeps for a device is sent through `SendsAgain`, not by a `Load` in the constructor. (`dbdf447`)
 - [ ] **Control taken is given back** on every way out: failure, screen hidden or closed, quit, Windows shutdown. At quit use `RunIfOpen`, so a sleeping device doesn't hold it up. (`de49d05`, `14d538d`, `dbfe9b8`)

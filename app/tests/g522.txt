@@ -1,0 +1,143 @@
+open
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  020D fn0
+  020D fn1
+  0621 fn2
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert (off)] Turn off after=30 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+press Sidetone
+  0604 fn1  01 FF 06
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=6 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=30 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+drag Sidetone
+  0604 fn1  01 FF 09
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=30 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+let go of Sidetone
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=30 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+pick Turn off after 15 min
+  0108 fn0
+  0108 fn1  0F 01 10
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+pick Equalizer preset Gaming FPS
+  020D fn2  00 00 00 00 14 16 00 78 00 32 16 00 78 00 7D 16
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Gaming FPS 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=20 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press 1.25 kHz
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=18 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+drag 1.25 kHz
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=16 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+drag 1.25 kHz
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+let go of 1.25 kHz
+  020D fn2  00 00 00 00 14 16 00 78 00 32 16 00 78 00 7D 16
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Your second color> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Second color 30D050
+  0621 fn3  00 00 04 00 B8 FC 30 D0 50 64
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Two colors <Your color> <Second color 30D050> Brightness=100 Speed=0 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Effect Breathe
+  0621 fn3  00 00 03 00 B8 FC 64 13 88
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Breathe <Your color> Brightness=100 Speed=79 [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Brightness
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Breathe <Your color> Brightness=80 Speed=79 [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+drag Brightness
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Breathe <Your color> Brightness=40 Speed=79 [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+let go of Brightness
+  0621 fn3  00 00 03 00 B8 FC 28 13 88
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Breathe <Your color> Brightness=40 Speed=79 [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+slide Speed 70
+  0621 fn3  00 00 03 00 B8 FC 28 1A 2C
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Breathe <Your color> Brightness=40 Speed=70 [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Effect Cycle
+  0621 fn3  00 00 01 28 1A 2C FF
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Cycle Brightness=40 Speed=70 [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Effect Wave
+  0621 fn3  00 00 02 28 1A 2C FF
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Horizontal [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Direction Reverse vertical
+  0621 fn3  00 00 02 28 1A 2C FF 03
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Applied to the headset" [Report] [Save] [Cancel] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+type Loud
+  = status "Applied to the headset" [Report] [Save] [Cancel] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Save
+  = status "Saved the preset Loud" [Report] G-Lite preset=Loud [Update (off)] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert (off)] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Effect Static
+  0621 fn3  00 00 00 00 B8 FC
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Static <Your color> Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Color FF2020
+  0621 fn3  00 00 00 FF 20 20
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Static <Color FF2020> Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Effect Off
+  0621 fn3
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Off Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Equalizer preset Flat
+  020D fn2  00 00 00 00 14 16 00 78 00 32 16 00 78 00 7D 16
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Off Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=15 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+slide Sidetone 0
+  0604 fn1  01 FF
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=0 [Test] Effect=Off Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=15 min Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+pick Turn off after Never
+  0108 fn0
+  0108 fn1  00 01 10
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=0 [Test] Effect=Off Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=Never Equalizer preset=Flat 20 Hz=12 50 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2.5 kHz=12 5 kHz=12 10 kHz=12 20 kHz=12
+press Revert changes
+  0604 fn1  01 FF 09
+  0108 fn0
+  0108 fn1  0F 01 10
+  020D fn2  00 00 00 00 14 16 00 78 00 32 16 00 78 00 7D 16
+  0621 fn3  00 00 02 28 1A 2C FF 03
+  = status "Applied to the headset" [Report] G-Lite preset=Loud [Update (off)] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert (off)] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+check the headset's settings
+  = status "Applied to the headset" [Report] G-Lite preset=Loud [Update (off)] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert (off)] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+the headset runs a custom effect and is read again
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  020D fn0
+  020D fn1
+  0621 fn2
+  = status "Matches the headset" [Report] G-Lite preset=Loud [Update (off)] […] Sidetone=9 [Test] Effect=- Brightness=100 (off) Speed=70 (off) [Revert (off)] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Effect Static
+  0621 fn3  00 00 00 FF FF FF
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Static <Color FFFFFF> Brightness=100 (off) Speed=70 (off) [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Revert changes
+  0621 fn3  00 00 02 28 1A 2C FF 03
+  = status "Applied to the headset" [Report] G-Lite preset=Loud [Update (off)] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert (off)] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Brightness
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=60 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+drag Brightness
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+the screen is read again
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  020D fn0
+  020D fn1
+  0621 fn2
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+let go of Brightness
+  0621 fn3  00 00 02 14 1A 2C FF 03
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+check the drag was sent
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+slide Sidetone 2
+  0604 fn1  01 FF 02
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=2 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=15 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+pick Turn off after 30 min
+  0108 fn0
+  0108 fn1  1E 01 10
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=2 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=30 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+the light timers are turned off
+  = status "Applied to the headset" [Report] G-Lite preset=Loud • [Update] […] Sidetone=2 [Test] Effect=Wave Brightness=20 Speed=70 Direction=Reverse vertical [Revert] Turn off after=30 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+press Revert changes
+  0604 fn1  01 FF 09
+  0108 fn0
+  0108 fn1  0F
+  0621 fn3  00 00 02 28 1A 2C FF 03
+  = status "Centurion error 0x0b (feature 20, fn 1)" (red) [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert] Turn off after=30 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+check what was taken
+  = status "Centurion error 0x0b (feature 20, fn 1)" (red) [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Revert] Turn off after=30 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15
+the headset turns off and the screen is read again
+  0604 fn0
+  = status "The headset didn't answer. Is it on?" [Report] G-Lite preset=Loud • [Update] […] Sidetone=9 [Test] Effect=Wave Brightness=40 Speed=70 Direction=Reverse vertical [Try again] [Revert] Turn off after=30 min Equalizer preset=Custom 20 Hz=12 50 Hz=12 125 Hz=12 400 Hz=10 800 Hz=10 1.25 kHz=14 2.5 kHz=21 5 kHz=16 10 kHz=15 19 kHz=15

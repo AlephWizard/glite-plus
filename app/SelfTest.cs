@@ -1548,6 +1548,21 @@ static class SelfTest
         var g522Report = ProX2Protocol.Report(g522);
         Check(!g522Report.Contains("stopped") && g522Report.Contains("1D 0305  01 03 05 00 01") && g522Report.Contains("0601 fn0=00")
             && g522Report.Contains("020D fn1 00 00=00 00 14 16 00 78 00 32"), "a G522 report");
+        g522.Silent = 0x0601;
+        g522Report = ProX2Protocol.Report(g522);
+        g522.Silent = -1;
+        Check(!g522Report.Contains("stopped") && g522Report.Contains("0601 fn0=no answer") && g522Report.Contains("060B fn0=error 02")
+            && g522Report.Contains("0636 fn1 00=none"), "a read that fails costs a G522 report only its line");
+        // Turn off after refused, between two settings: the others are taken, and noted as such.
+        g522.SleepTimers = new byte[] { 30, 0, 0 };
+        var g522Sent = g522State.Set.Clone();
+        var g522Want = g522Sent.Clone();
+        g522Want.Sidetone = 7; g522Want.SleepMinutes = 45; g522Want.Light = new G522Light { Effect = G522Light.Off };
+        bool sleepRefused = false;
+        try { ProX2Protocol.Write(g522, g522State, g522Want, g522Sent); }
+        catch (HidppError) { sleepRefused = true; }
+        Check(sleepRefused && g522.Sidetone == 7 && g522Sent.Sidetone == 7 && g522Sent.SleepMinutes == 30
+            && g522.Light.All(value => value == 0) && g522Sent.Light.Effect == G522Light.Off, "a refused setting stops none of the others");
         var g522Found = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" };
         var g522Cable = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b19&mi_03&col03" };
         Check(g522Found.IsG522 && !g522Found.IsProX2 && g522Found.ShortName == "G522" && !g522Cable.IsBridgedHeadset, "a G522 by its dongle's id");
