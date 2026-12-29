@@ -3767,6 +3767,7 @@ static class Traces
 
     // Sidetone Boost: on, then off, which puts back what it replaced; turned off by the sidetone, by a microphone band, and not by a
     // headphones one; kept by a screen opened again, whose off still puts back what was there; then set by hand, with nothing to put back.
+    // An off the headset refuses, in part or whole, keeps what to put back; a boost G HUB ended forgets it.
     static string A50XBoost()
     {
         var found = new FoundDevice
@@ -3790,6 +3791,14 @@ static class Traces
             script.Press("Sidetone Boost");
             check(script, "what it replaced is back", 3, broadcast);
             script.Press("Sidetone Boost");
+            script.Do("off, the equalizer refused", () => { headset.RefusedFeatures.Add(0x020D); script.Press("Sidetone Boost"); });
+            check(script, "only the sidetone is back", 3, 240);
+            script.Do("on again", () => { headset.RefusedFeatures.Clear(); script.Press("Sidetone Boost"); });
+            script.Do("off, refused", () => { headset.RefusedFeatures.UnionWith(new[] { 0x0604, 0x020D }); script.Press("Sidetone Boost"); });
+            check(script, "still the boost", 6, 240);
+            script.Do("off, taken", () => { headset.RefusedFeatures.Clear(); script.Press("Sidetone Boost"); });
+            check(script, "what it replaced is back after the refusals", 3, broadcast);
+            script.Press("Sidetone Boost");
             script.Slide("Headphones 1 kHz", 14);
             script.Slide("Sidetone", 5);
             script.Press("Sidetone Boost");
@@ -3805,11 +3814,15 @@ static class Traces
         {
             script.Press("Sidetone Boost");
             check(script, "what it replaced is back after a restart", 6, 120);
-            script.Do("G HUB sets the loudest", () =>
+            Action<int> loadGain = gain =>
             {
-                headset.Bands[0] = Enumerable.Repeat(240, 10).ToArray();
+                headset.Bands[0] = Enumerable.Repeat(gain, 10).ToArray();
                 ((DevicePage)script.Page).Load();
-            });
+            };
+            script.Pick("Microphone preset", "Broadcast");
+            script.Press("Sidetone Boost");
+            script.Do("G HUB sets it flat", () => loadGain(120));
+            script.Do("G HUB sets the loudest", () => loadGain(240));
             script.Press("Sidetone Boost");
             check(script, "it's flat", 6, 120);
             return first + "opened again\n" + script.Text;

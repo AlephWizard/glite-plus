@@ -157,9 +157,17 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
             current.Bands[A50XProtocol.Microphone] = before != null && before.Bands[A50XProtocol.Microphone] != null
                 ? before.Bands[A50XProtocol.Microphone]
                 : Enumerable.Repeat(A50XProtocol.FlatGain, A50XProtocol.BandCount).ToArray();
-            Settings.Remove(BeforeBoostKey);
         }
         Changed(true);
+    }
+
+    // The boost is over once the headset holds other microphone bands, whoever set them: what it replaced isn't put back after a later
+    // one. Not before, since a refused change leaves the boost on.
+    protected override void Settled()
+    {
+        var shown = current.Bands[A50XProtocol.Microphone];
+        var held = sent == null ? null : sent.Bands[A50XProtocol.Microphone];
+        if (shown != null && held != null && !AtMost(shown) && !AtMost(held)) Settings.Remove(BeforeBoostKey);
     }
 
     bool Holding(int instance) { return bandSliders[instance].Any(slider => slider.Dragging); }
@@ -312,6 +320,7 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         // The wheel and the buttons aren't G-Lite's changes: Revert keeps them.
         if (feature == A50XProtocol.Volume || feature == A50XProtocol.Mix) A50XProtocol.Heard(state, report, stored);
         RefreshControls();
+        Settled();
         return -1;
     }
 

@@ -2110,6 +2110,8 @@ class FakeA50X : A50XBaseStation
 {
     public int Battery = 89, Volume = 15, Mix = 6, Sidetone = 3, NoiseGate = 0, Light = 50, SleepMinutes = 30, Tones = 1;
     public bool Docked;
+    // The features whose calls are refused.
+    public HashSet<int> RefusedFeatures = new HashSet<int>();
     bool silentRoot;
     // Root answers nothing, as on an A50 Gen 5 that falls back to the known indexes.
     public bool SilentRoot { get { return silentRoot; } set { silentRoot = FallsBack = value; } }
@@ -2184,6 +2186,7 @@ class FakeA50X : A50XBaseStation
     byte[] Answer(int feature, int fn, byte[] parameters)
     {
         var none = new byte[0];
+        if (RefusedFeatures.Contains(feature)) throw new HidppError(5, "HID++ error 0x05");
         switch (feature)
         {
             case 0x0000: if (fn == 0) return FakeCenturion.Lookup(Features, parameters, 1); break;

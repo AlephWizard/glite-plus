@@ -38,6 +38,31 @@ press Sidetone Boost
   0604 fn1  01 FF 06
   020D fn2  00 03 00 00 50 16 00 F0 00 96 16 00 F0 00 FA 16
   = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+off, the equalizer refused
+  0604 fn1  01 FF 03
+  020D fn2  00 03 00 00 50 16 00 C8 00 96 16 00 C8 00 FA 16
+  = status "Centurion error 0x05 (feature 13, fn 2)" (red) [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=3 Sidetone Boost=off Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+check only the sidetone is back
+  = status "Centurion error 0x05 (feature 13, fn 2)" (red) [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=3 Sidetone Boost=off Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+on again
+  0604 fn1  01 FF 06
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+off, refused
+  0604 fn1  01 FF 03
+  020D fn2  00 03 00 00 50 16 00 C8 00 96 16 00 C8 00 FA 16
+  = status "Centurion error 0x05 (feature 9, fn 1)" (red) [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+check still the boost
+  = status "Centurion error 0x05 (feature 9, fn 1)" (red) [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+off, taken
+  0604 fn1  01 FF 03
+  020D fn2  00 03 00 00 50 16 00 C8 00 96 16 00 C8 00 FA 16
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=3 Sidetone Boost=off Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Broadcast Microphone 80 Hz=20 Microphone 150 Hz=20 Microphone 250 Hz=17 Microphone 400 Hz=15 Microphone 800 Hz=12 Microphone 1.5 kHz=12 Microphone 2.5 kHz=12 Microphone 5 kHz=12 Microphone 10 kHz=13 Microphone 19 kHz=14 Light=50 Turn off after=30 min
+check what it replaced is back after the refusals
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=3 Sidetone Boost=off Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Broadcast Microphone 80 Hz=20 Microphone 150 Hz=20 Microphone 250 Hz=17 Microphone 400 Hz=15 Microphone 800 Hz=12 Microphone 1.5 kHz=12 Microphone 2.5 kHz=12 Microphone 5 kHz=12 Microphone 10 kHz=13 Microphone 19 kHz=14 Light=50 Turn off after=30 min
+press Sidetone Boost
+  0604 fn1  01 FF 06
+  020D fn2  00 03 00 00 50 16 00 F0 00 96 16 00 F0 00 FA 16
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Gaming Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=16 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
 slide Headphones 1 kHz 14
   020D fn2  01 03 00 00 14 16 00 14 00 32 16 00 1E 00 7D 16
   = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Custom Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=14 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
@@ -97,6 +122,33 @@ press Sidetone Boost
   = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=off Headset tones=All Headphones preset=Custom Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=14 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Flat Microphone 80 Hz=12 Microphone 150 Hz=12 Microphone 250 Hz=12 Microphone 400 Hz=12 Microphone 800 Hz=12 Microphone 1.5 kHz=12 Microphone 2.5 kHz=12 Microphone 5 kHz=12 Microphone 10 kHz=12 Microphone 19 kHz=12 Light=50 Turn off after=30 min
 check what it replaced is back after a restart
   = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=off Headset tones=All Headphones preset=Custom Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=14 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Flat Microphone 80 Hz=12 Microphone 150 Hz=12 Microphone 250 Hz=12 Microphone 400 Hz=12 Microphone 800 Hz=12 Microphone 1.5 kHz=12 Microphone 2.5 kHz=12 Microphone 5 kHz=12 Microphone 10 kHz=12 Microphone 19 kHz=12 Light=50 Turn off after=30 min
+pick Microphone preset Broadcast
+  020D fn2  00 03 00 00 50 16 00 C8 00 96 16 00 C8 00 FA 16
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=off Headset tones=All Headphones preset=Custom Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=14 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Broadcast Microphone 80 Hz=20 Microphone 150 Hz=20 Microphone 250 Hz=17 Microphone 400 Hz=15 Microphone 800 Hz=12 Microphone 1.5 kHz=12 Microphone 2.5 kHz=12 Microphone 5 kHz=12 Microphone 10 kHz=13 Microphone 19 kHz=14 Light=50 Turn off after=30 min
+press Sidetone Boost
+  020D fn2  00 03 00 00 50 16 00 F0 00 96 16 00 F0 00 FA 16
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=on Headset tones=All Headphones preset=Custom Headphones 20 Hz=2 [Revert] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=14 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Custom Microphone 80 Hz=24 Microphone 150 Hz=24 Microphone 250 Hz=24 Microphone 400 Hz=24 Microphone 800 Hz=24 Microphone 1.5 kHz=24 Microphone 2.5 kHz=24 Microphone 5 kHz=24 Microphone 10 kHz=24 Microphone 19 kHz=24 Light=50 Turn off after=30 min
+G HUB sets it flat
+  0200 fn0
+  0604 fn0
+  0604 fn2
+  0609 fn0
+  0108 fn0
+  0110 fn0
+  060B fn0
+  0801 fn1
+  0801 fn3
+  020D fn3
+  020D fn1  00 03
+  020D fn5
+  020D fn5  00 01
+  020D fn5  00 02
+  020D fn3  01
+  020D fn1  01 03
+  020D fn5  01
+  020D fn5  01 01
+  020D fn5  01 02
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=6 Sidetone Boost=off Headset tones=All Headphones preset=Custom Headphones 20 Hz=2 [Revert (off)] Headphones 50 Hz=3 Headphones 125 Hz=5 Headphones 250 Hz=8 Headphones 500 Hz=12 Headphones 1 kHz=14 Headphones 2.5 kHz=18 Headphones 5 kHz=18 Headphones 10 kHz=18 Headphones 20 kHz=18 Noise gate=Off Microphone preset=Flat Microphone 80 Hz=12 Microphone 150 Hz=12 Microphone 250 Hz=12 Microphone 400 Hz=12 Microphone 800 Hz=12 Microphone 1.5 kHz=12 Microphone 2.5 kHz=12 Microphone 5 kHz=12 Microphone 10 kHz=12 Microphone 19 kHz=12 Light=50 Turn off after=30 min
 G HUB sets the loudest
   0200 fn0
   0604 fn0

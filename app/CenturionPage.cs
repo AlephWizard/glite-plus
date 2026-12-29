@@ -47,6 +47,9 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
 
     protected abstract void RefreshControls();
 
+    // The device was read, or took the last change: sent is what it holds.
+    protected virtual void Settled() { }
+
     internal override bool Busy { get { return debounce.Enabled; } }
 
     protected override bool SendsAgain { get { return true; } }
@@ -176,7 +179,7 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
                 throw;
             }
             sent = want;
-        }, () => { if (startedAt == sequence) ClearStatus(); }, message =>
+        }, () => { if (startedAt == sequence) { ClearStatus(); Settled(); } }, message =>
         {
             ShowError(message);
             if (sent != null && startedAt == sequence) { current = sent.Clone(); Edited(); RefreshControls(); }
@@ -201,6 +204,7 @@ abstract class CenturionPage<TSettings, TState> : DevicePage
             }
             RefreshControls();
             Loaded();
+            Settled();
         }, message => ShowStatus(message, true, Load, "Try again"));
     }
 }
