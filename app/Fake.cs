@@ -404,7 +404,132 @@ class FakeWheel : Hidpp
         state.Values[WheelState.Steering] = 0x8000 + (int)(0x3000 * Math.Sin(seconds * 0.8));
         for (int axis = WheelState.Accelerator; axis < WheelState.Axes; axis++)
             state.Values[axis] = 0xFF - (int)(0xFF * Math.Max(0, Math.Sin(seconds * 1.1 + axis * 2)));
-        state.Down = 1 << WheelState.Order[(int)(seconds * 1.5) % WheelState.Order.Length];
+        state.Down = 1L << WheelState.Order[(int)(seconds * 1.5) % WheelState.Order.Length];
+        return state;
+    }
+}
+
+// An RS50 as docs/research/rs50.md describes it, on its second onboard profile: each profile's settings (0 is desktop), the axes' curves,
+// and the motor behind it at 05, which keeps the center.
+class FakeRs50 : RacingHidpp
+{
+    static readonly int[] Features = { 0x8040, 0x807A, 0x80A4, 0x80D0, 0x8133, 0x8134, 0x8136, 0x8137, 0x8138, 0x8139, 0x8140 };
+    readonly Dictionary<int, byte[]>[] profiles = Enumerable.Range(0, 6).Select(profile => new Dictionary<int, byte[]>
+    {
+        { 0x8138, FakeHidpp.Hex(profile == 1 ? "0438" : "0384") }, { 0x8136, FakeHidpp.Hex("9FFF") }, { 0x8133, FakeHidpp.Hex("1999") },
+        { 0x8140, FakeHidpp.Hex("03000B") }, { 0x8139, FakeHidpp.Hex("8000") }, { 0x8134, FakeHidpp.Hex("4CCC") },
+        { 0x807A, FakeHidpp.Hex("04") }, { 0x8040, FakeHidpp.Hex("0064") }
+    }).ToArray();
+    // Each axis's points, input and output in turn; none for the built-in curve.
+    public readonly List<int>[] Curves = Enumerable.Range(0, 5).Select(axis => new List<int>()).ToArray();
+    List<int> upload;
+    int uploadAxis;
+    public int Profile = 2;
+    byte combined;
+    public readonly FakeMotor Motor = new FakeMotor();
+    // A write to Refused is refused; the next one to Silent is taken, without an answer.
+    public int Refused, Silent;
+    // Nothing answers; the curves' points can't be read.
+    public bool Dead, HidesPoints;
+
+    public override void Dispose() { }
+
+    public override Hidpp Behind(byte index) { return Motor; }
+
+    protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
+    {
+        Latency.Pause();
+        var reply = new byte[16];
+        if (Dead) throw new TimeoutException("The device didn't answer. Is it on?");
+        if (featureIndex == 0) { reply[0] = (byte)(Array.IndexOf(Features, parameters[0] << 8 | parameters[1]) + 1); return reply; }
+        int feature = Features[featureIndex - 1];
+        if (feature == 0x8137)
+        {
+            if (fn == 0) { reply[0] = 5; reply[1] = 8; }
+            if (fn == 1) reply[0] = (byte)Profile;
+            if (fn == 2) Profile = parameters[0];
+        }
+        else if (feature == 0x80D0) { if (fn == 1) combined = parameters[0]; reply[0] = combined; }
+        else if (feature == 0x80A4) Curve(fn, parameters, reply);
+        else if (feature == 0x8138 && fn == 0) FakeHidpp.Hex("005A0A8C0384").CopyTo(reply, 0);
+        // Its lights lit by hand: nothing to keep.
+        else if (feature == 0x807A && fn == 6) { }
+        else
+        {
+            var kept = profiles[Profile];
+            // Damping is read with fn 0 and set with fn 1, TrueForce read with fn 2 and set with fn 3, as the lights' effect.
+            int read = feature == 0x8133 ? 0 : feature == 0x8139 || feature == 0x807A ? 2 : 1;
+            if (fn != read && fn != read + 1) throw new HidppError(7, "invalid function");
+            if (fn == read + 1)
+            {
+                if (feature == Refused) throw new HidppError(5, "HID++ error 0x05");
+                kept[feature] = parameters.Take(kept[feature].Length).ToArray();
+                if (feature == Silent) { Silent = 0; throw new TimeoutException("The device didn't answer. Is it on?"); }
+            }
+            kept[feature].CopyTo(reply, 0);
+        }
+        return reply;
+    }
+
+    void Curve(int fn, byte[] parameters, byte[] reply)
+    {
+        if (fn == 1)
+        {
+            reply[0] = parameters[0];
+            reply[7] = (byte)(Curves[parameters[0]].Count / 2);
+            reply[9] = 64;
+        }
+        else if (fn == 3) { uploadAxis = parameters[0]; upload = new List<int>(); }
+        else if (fn == 4)
+            for (int value = 0; value < parameters[0] * 2; value++) upload.Add(parameters[1 + 2 * value] << 8 | parameters[2 + 2 * value]);
+        else if (fn == 5) { Curves[uploadAxis] = upload; upload = null; }
+        else if (fn == 6) Curves[parameters[0]] = new List<int>();
+        else if (fn == 7 && !HidesPoints)
+        {
+            reply[0] = parameters[0];
+            int at = 2 * (parameters[1] << 8 | parameters[2]);
+            for (int value = 0; value < 2; value++)
+            {
+                reply[1 + 2 * value] = (byte)(Curves[parameters[0]][at + value] >> 8);
+                reply[2 + 2 * value] = (byte)Curves[parameters[0]][at + value];
+            }
+        }
+        else throw new HidppError(7, "invalid function");
+    }
+
+    public class FakeMotor : Hidpp
+    {
+        // What it's at, and how far it turns between two reads.
+        public int Position = 0x8123, Center = 0x8000, Drift;
+
+        public FakeMotor() : base(false) { }
+
+        public override void Dispose() { }
+
+        protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
+        {
+            Latency.Pause();
+            var reply = new byte[16];
+            if (featureIndex == 0) { reply[0] = (byte)(parameters[0] == 0x81 && parameters[1] == 0x2C ? 3 : 0); return reply; }
+            if (fn == 3) Center = parameters[0] << 8 | parameters[1];
+            else if (fn != 1 && fn != 2) throw new HidppError(7, "invalid function");
+            int value = fn == 1 ? Position : Center;
+            if (fn == 1) Position += Drift;
+            reply[0] = (byte)(value >> 8);
+            reply[1] = (byte)value;
+            return reply;
+        }
+    }
+
+    // The demo's wheel, as FakeWheel's.
+    public static WheelState Moving(DateTime time)
+    {
+        double seconds = time.TimeOfDay.TotalSeconds;
+        var state = DirectDriveInput.AtRest();
+        state.Values[WheelState.Steering] = 0x8000 + (int)(0x3000 * Math.Sin(seconds * 0.8));
+        for (int axis = WheelState.Accelerator; axis < state.Values.Length; axis++)
+            state.Values[axis] = (int)(0xFFFF * Math.Max(0, Math.Sin(seconds * 1.1 + axis * 2)));
+        state.Down = 1L << DirectDriveInput.Order[(int)(seconds * 1.5) % DirectDriveInput.Order.Length];
         return state;
     }
 }
@@ -2850,6 +2975,8 @@ static class DemoDevices
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070 } },
             new FoundDevice { Key = "demo|g29", Name = "G29 Driving Force", Kind = "wheel", Models = "USB C24F",
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24f&mi_00" },
+            new FoundDevice { Key = "demo|rs50", Name = "RS50 Racing Wheel", Kind = "wheel", Models = "USB C276",
+                Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c276&mi_00" },
             new FoundDevice { Key = "demo|litra", Name = "Litra Beam LX", Kind = "light",
                 Link = "USB", Index = 0xFF, Firmware = "U1 03.02, build 0011",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1990, 0x8040, 0x8071, 0x8081 } },

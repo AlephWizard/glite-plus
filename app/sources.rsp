@@ -20,6 +20,8 @@ Wheel.cs
 WindowsCalibration.cs
 RacingGear.cs
 WheelPage.cs
+DirectDrive.cs
+DirectDrivePage.cs
 LitraProtocol.cs
 LightPage.cs
 Microphone.cs

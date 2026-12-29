@@ -98,6 +98,15 @@ class FoundDevice
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C24F", RegexOptions.IgnoreCase); }
     }
+    // The RS50 in PC mode, also when it calls itself a G PRO (C272): Devices names it from its USB product name (RacingGear.Name).
+    public bool IsRs50
+    {
+        get
+        {
+            return PlainHid && HasVendorCollection && Path != null && (Regex.IsMatch(Path, @"PID_C276", RegexOptions.IgnoreCase)
+                || Regex.IsMatch(Path, @"PID_C272", RegexOptions.IgnoreCase) && Name == RacingGear.Names["C276"][0]);
+        }
+    }
     public bool IsInPlayStationMode
     {
         get { return IsRacingGear && Regex.IsMatch(Path, "PID_(" + RacingGear.PlayStationIds + ")", RegexOptions.IgnoreCase); }
@@ -152,7 +161,7 @@ class FoundDevice
                 && (Has(0x8370) || (Has(0x8071) && Path != null && Regex.IsMatch(Path, @"PID_0AD5", RegexOptions.IgnoreCase)));
         }
     }
-    public bool IsG { get { return LooksG(Name) || IsLitra || WirelessId == 0x405F || IsMicrophone; } }
+    public bool IsG { get { return LooksG(Name) || IsLitra || WirelessId == 0x405F || IsMicrophone || IsRs50; } }
     public bool IsHeadset { get { return Kind == "headset" && Has(0x8300); } }
     // The G733 (0AB5, 0AFE, 0B1F): its 0x1F20 fn 1 read 30 minutes (#31), and LogiG733Tray sets it with fn 2 on all three. The G533
     // (0A66), G535 (0AC4), G933 (0A5B) and G935 (0A87): G HUB offers it on them (docs/research/ghub-calls.md); untried, and shown only

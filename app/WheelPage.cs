@@ -10,46 +10,46 @@ using System.Threading;
 using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 
-// The wheel turned as it is, the three pedals and every button, lit while it's down.
+// The wheel turned as it is, the pedals and every button, lit while it's down.
 class WheelPicture : DrawnControl
 {
-    const int Columns = 6;
-    // WheelState.Names, short enough for the picture.
-    static readonly string[] Labels =
-    {
-        "Cross", "Square", "Circle", "Triangle", "Paddle R", "Paddle L", "R2", "L2", "Share", "Options", "R3", "L3",
-        "1", "2", "3", "4", "5", "6", "R", "+", "−", "Dial R", "Dial L", "Enter", "PS", "Up", "Right", "Down", "Left"
-    };
-    // As they stand on the floor.
-    public static readonly int[] Pedals = { WheelState.Clutch, WheelState.Brake, WheelState.Accelerator };
-
-    WheelState state = WheelState.AtRest();
-    int buttonsDown;
-    AxisRange[] ranges = Enumerable.Range(0, WheelState.Axes).Select(AxisRange.Whole).ToArray();
-    int degrees = WheelSettings.MaxRange;
+    const int Columns = 6, PedalsWidth = 138, PedalGap = 12;
+    readonly WheelLayout layout;
+    double turned;
+    double[] pressed;
+    long buttonsDown;
     bool known;
     int lights;
     // The rev lights' colours, from the outer pair to the inner one.
     static readonly Color[] LightColors = { Color.LimeGreen, Color.LimeGreen, Color.Orange, Color.Orange, Color.Red };
 
-    // The rev lights the test has lit, as WheelProtocol.SetLights takes them.
+    // The rev lights the test has lit, bit 0 the one at the left.
     public int Lights { set { lights = value; Invalidate(); } }
 
-    public WheelPicture()
+    // As WheelProtocol.SetLights takes them: each bit is a pair, the outer one first.
+    public static int Pairs(int mask)
     {
+        return Enumerable.Range(0, LightColors.Length).Where(pair => (mask >> pair & 1) != 0)
+            .Sum(pair => 1 << pair | 1 << 2 * LightColors.Length - 1 - pair);
+    }
+
+    public WheelPicture(WheelLayout layout)
+    {
+        this.layout = layout;
+        pressed = new double[layout.Pedals.Length];
         TabStop = false;
         Cursor = Cursors.Default;
         AccessibleRole = AccessibleRole.Graphic;
         AccessibleName = "Wheel and pedals";
     }
 
-    // reading: whether the state comes from the wheel; without it, only the outlines. shownDown: the buttons to light (ShownButtons).
-    public void Display(WheelState newState, int shownDown, AxisRange[] calibration, int rotation, bool reading)
+    // reading: whether the rest comes from the wheel; without it, only the outlines. newTurned in degrees, newPressed from 0 to 1 for
+    // each of the layout's pedals, shownDown the buttons to light (ShownButtons).
+    public void Display(double newTurned, double[] newPressed, long shownDown, bool reading)
     {
-        state = newState;
+        turned = newTurned;
+        pressed = newPressed;
         buttonsDown = shownDown;
-        ranges = calibration;
-        degrees = rotation;
         known = reading;
         Invalidate();
     }
@@ -59,54 +59,53 @@ class WheelPicture : DrawnControl
         var graphics = Begin(e);
         if (Height < 20) return;
         float size = Math.Min(Height - 24 * DpiScale, Width * 0.27f);
-        double turned = ranges[WheelState.Steering].Turned(state.Values[WheelState.Steering]) * degrees / 2;
         DrawWheel(graphics, new RectangleF(DpiScale, DpiScale, size, size), (float)turned);
         var small = Ui.Get(8.25f, Ui.Regular);
         var centered = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
         Ui.Draw(graphics, known ? Math.Round(turned) + "°" : "–", small, new RectangleF(0, Height - 18 * DpiScale, size, 18 * DpiScale),
             Theme.Text, centered);
 
-        float left = size + 20 * DpiScale, pedalWidth = 34 * DpiScale, gap = 12 * DpiScale;
+        float left = size + 20 * DpiScale, gap = PedalGap * DpiScale, pedalWidth = PedalsWidth * DpiScale / layout.Pedals.Length - gap;
         float tall = Height - 40 * DpiScale;
-        foreach (int axis in Pedals)
+        for (int place = 0; place < layout.Pedals.Length; place++)
         {
-            double pressed = known ? ranges[axis].Pressed(state.Values[axis]) : 0;
+            double travel = known ? pressed[place] : 0;
             var bar = new RectangleF(left + 0.5f, 18 * DpiScale + 0.5f, pedalWidth - 1, Math.Max(1, tall));
             Ui.Fill(graphics, bar, 4 * DpiScale, Theme.Track, Theme.Track);
-            if (pressed > 0)
+            if (travel > 0)
             {
-                float filled = (float)(bar.Height * pressed);
+                float filled = (float)(bar.Height * travel);
                 Ui.Fill(graphics, new RectangleF(bar.X, bar.Bottom - filled, bar.Width, filled), 4 * DpiScale, Theme.Accent, Theme.Accent);
             }
-            Ui.Draw(graphics, known ? Math.Round(100 * pressed) + "%" : "–", small,
+            Ui.Draw(graphics, known ? Math.Round(100 * travel) + "%" : "–", small,
                 new RectangleF(left - gap / 2, 0, pedalWidth + gap, 16 * DpiScale),
                 Theme.Text, centered);
-            Ui.Draw(graphics, axis == WheelState.Accelerator ? "Gas" : WheelState.AxisNames[axis], small,
+            Ui.Draw(graphics, layout.Pedals[place] == WheelState.Accelerator ? "Gas" : layout.AxisNames[layout.Pedals[place]].Replace("Handbrake", "Hand"), small,
                 new RectangleF(left - gap / 2, Height - 18 * DpiScale, pedalWidth + gap, 18 * DpiScale), Theme.Dim, centered);
             left += pedalWidth + gap;
         }
 
         left += 4 * DpiScale;
-        int rows = (WheelState.Order.Length + Columns - 1) / Columns;
+        int rows = (layout.Order.Length + Columns - 1) / Columns;
         float space = 5 * DpiScale, width = (Width - left - space * (Columns - 1)) / Columns,
             height = (Height - 2 * DpiScale - space * (rows - 1)) / rows;
-        for (int place = 0; place < WheelState.Order.Length; place++)
+        for (int place = 0; place < layout.Order.Length; place++)
         {
-            int button = WheelState.Order[place];
+            int button = layout.Order[place];
             bool down = known && (buttonsDown >> button & 1) != 0;
             var bounds = new RectangleF(left + place % Columns * (width + space) + 0.5f, place / Columns * (height + space) + 0.5f,
                 width - 1, height - 1);
             Ui.Fill(graphics, bounds, 4 * DpiScale, down ? Theme.Accent : Theme.Card, down ? Theme.Accent : Theme.Border);
-            Ui.Draw(graphics, Labels[button], small, bounds, down ? Theme.OnAccent : Theme.Dim, centered);
+            Ui.Draw(graphics, layout.Labels[button], small, bounds, down ? Theme.OnAccent : Theme.Dim, centered);
         }
     }
 
-    void DrawWheel(Graphics graphics, RectangleF bounds, float turned)
+    void DrawWheel(Graphics graphics, RectangleF bounds, float angleTurned)
     {
         float rim = bounds.Width * 0.1f, radius = bounds.Width / 2 - rim / 2, hub = bounds.Width * 0.2f;
         var before = graphics.Save();
         graphics.TranslateTransform(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
-        graphics.RotateTransform(turned);
+        graphics.RotateTransform(angleTurned);
         using (var pen = new Pen(Theme.KeyOff, rim)) graphics.DrawEllipse(pen, -radius, -radius, 2 * radius, 2 * radius);
         using (var pen = new Pen(Theme.KeyOff, rim * 1.2f))
         {
@@ -114,13 +113,13 @@ class WheelPicture : DrawnControl
             graphics.DrawLine(pen, 0, 0, 0, radius);
         }
         using (var brush = new SolidBrush(Theme.KeyOff)) graphics.FillEllipse(brush, -hub, -hub, 2 * hub, 2 * hub);
-        // Ten rev lights between the hub and the rim: each bit lights a pair, the outer one first.
+        // Ten rev lights between the hub and the rim.
         float light = bounds.Width * 0.045f, arc = bounds.Width * 0.3f;
         for (int place = 0; place < 2 * LightColors.Length; place++)
         {
             int pair = Math.Min(place, 2 * LightColors.Length - 1 - place);
             double angle = (place - 4.5) * 10 * Math.PI / 180;
-            using (var brush = new SolidBrush((lights >> pair & 1) != 0 ? LightColors[pair] : Theme.KeyOff))
+            using (var brush = new SolidBrush((lights >> place & 1) != 0 ? LightColors[pair] : Theme.KeyOff))
                 graphics.FillEllipse(brush, (float)(arc * Math.Sin(angle)) - light / 2, (float)(-arc * Math.Cos(angle)) - light / 2, light, light);
         }
         // The mark at the top of the rim.
@@ -170,12 +169,12 @@ class WheelPage : DevicePage
     // The last state, from the listener's thread; displayed is the one the screen shows.
     volatile WheelState latest = WheelState.AtRest();
     WheelState displayed;
-    readonly ShownButtons shownButtons = new ShownButtons();
-    int displayedDown;
+    readonly ShownButtons shownButtons = new ShownButtons(WheelState.Names.Length);
+    long displayedDown;
     readonly Stopwatch clock = Stopwatch.StartNew();
     volatile bool heard;
     WheelListener listener;
-    readonly WheelSeen seen = new WheelSeen();
+    readonly WheelSeen seen = new WheelSeen(WheelLayout.G29);
 
     readonly WindowsCalibration windows;
     // Windows' calibration of each axis, null where it isn't known; measuring while a new one is made.
@@ -197,7 +196,7 @@ class WheelPage : DevicePage
     {
         windows = fake is FakeWheel ? ((FakeWheel)fake).Calibration : new WindowsCalibration(0xC24F);
         settings = WheelSettings.FromText(Settings.Get(SettingsName));
-        buttons = new WheelButtons(Settings.Get(ButtonsName),
+        buttons = new WheelButtons(WheelState.Names.Length, Settings.Get(ButtonsName),
             (binding, down) => { if (down) BindingInput.Press(binding); else BindingInput.Release(binding); });
         debounce.Tick += (s, e) => { debounce.Stop(); Send(); };
         liveTimer.Tick += (s, e) => ShowLive();
@@ -212,7 +211,7 @@ class WheelPage : DevicePage
 
         sensitivityWait.Tick += (s, e) => WriteSensitivity();
 
-        picture = Ui.Add(this, new WheelPicture(), 20, BodyTop, Rows.Width, PictureHeight);
+        picture = Ui.Add(this, new WheelPicture(WheelLayout.G29), 20, BodyTop, Rows.Width, PictureHeight);
         var sheet = UseBody(BodyTop + PictureHeight + PictureGap).Sheet;
         viewPick = Ui.Add(this, new SegmentedPicker { Items = new[] { "Settings", "Bindings", "Calibration" }, AccessibleName = "View" },
             636 - 228, 72, 228, 32);
@@ -281,10 +280,10 @@ class WheelPage : DevicePage
         backButton.Left -= Rows.ButtonWidth + 8;
         backButton.Click += (s, e) => { if (measuring != null) StopMeasuring(); else ResetCalibration(); };
         viewParts[CalibrationView].AddRange(new Control[] { heading, axes });
-        var pedals = Rows.Section(sheet, "Pedal sensitivity", ref top, new RoundedBox(), WheelPicture.Pedals.Length * rowHeight, out heading);
-        for (int place = 0; place < WheelPicture.Pedals.Length; place++)
+        var pedals = Rows.Section(sheet, "Pedal sensitivity", ref top, new RoundedBox(), WheelLayout.G29.Pedals.Length * rowHeight, out heading);
+        for (int place = 0; place < WheelLayout.G29.Pedals.Length; place++)
         {
-            int axis = WheelPicture.Pedals[place];
+            int axis = WheelLayout.G29.Pedals[place];
             sensitivityTexts[axis] = Rows.Row(pedals, place * rowHeight, WheelState.AxisNames[axis], "");
             var slider = sensitivities[axis] = Rows.Slider(pedals, place * rowHeight, WheelState.AxisNames[axis] + " sensitivity",
                 out sensitivityValues[axis]);
@@ -478,7 +477,7 @@ class WheelPage : DevicePage
             {
                 int lit = count <= 5 ? (1 << count) - 1 : 0;
                 WheelProtocol.SetLights(hidpp, lit);
-                if (IsHandleCreated) BeginInvoke((Action)(() => picture.Lights = lit));
+                if (IsHandleCreated) BeginInvoke((Action)(() => picture.Lights = WheelPicture.Pairs(lit)));
                 if (!Manual) Thread.Sleep(count == 5 ? 600 : 150);
             }
             justOpened = false;
@@ -501,7 +500,7 @@ class WheelPage : DevicePage
         if (listener != null) return;
         try
         {
-            listener = new WheelListener(found.Path, Received, why => { if (IsHandleCreated) BeginInvoke((Action)(() => Unheard(why))); }, seen.AddUnknown);
+            listener = new WheelListener(found.Path, WheelLayout.G29, Received, why => { if (IsHandleCreated) BeginInvoke((Action)(() => Unheard(why))); }, seen.AddUnknown);
             Log.Add(DeviceLabel, "found", "listening to the wheel");
         }
         catch (IOException ex) { Log.Add(DeviceLabel, "error", ex.Message); }
@@ -551,7 +550,7 @@ class WheelPage : DevicePage
         if (IsDisposed) return;
         // The demo's wheel moves by itself.
         if (Demo && !Manual) Received(FakeWheel.Moving(DateTime.UtcNow));
-        int down = shownButtons.At(clock.ElapsedMilliseconds);
+        long down = shownButtons.At(clock.ElapsedMilliseconds);
         if (latest == displayed && down == displayedDown) return;
         bool buttonsChanged = displayed == null || displayedDown != down;
         displayed = latest;
@@ -564,15 +563,17 @@ class WheelPage : DevicePage
 
     void ShowPicture()
     {
-        picture.Display(displayed ?? latest, displayedDown,
-            Enumerable.Range(0, WheelState.Axes).Select(axis => edited[axis] ?? calibrated[axis])
-                .Select((axisRange, axis) => axisRange == null || axisRange.Max <= axisRange.Min ? AxisRange.Whole(axis) : axisRange).ToArray(),
-            settings.Range > 0 ? settings.Range : WheelSettings.MaxRange, heard);
+        var state = displayed ?? latest;
+        var ranges = Enumerable.Range(0, WheelState.Axes).Select(axis => edited[axis] ?? calibrated[axis])
+            .Select((axisRange, axis) => axisRange == null || axisRange.Max <= axisRange.Min ? AxisRange.Whole(axis) : axisRange).ToArray();
+        picture.Display(ranges[WheelState.Steering].Turned(state.Values[WheelState.Steering])
+                * (settings.Range > 0 ? settings.Range : WheelSettings.MaxRange) / 2,
+            WheelLayout.G29.Pedals.Select(axis => ranges[axis].Pressed(state.Values[axis])).ToArray(), displayedDown, heard);
     }
 
     void ShowButtons()
     {
-        int down = heard ? displayedDown : 0;
+        long down = heard ? displayedDown : 0;
         buttonRows.Pressed = down == 0 ? -1 : WheelState.Order.First(button => (down >> button & 1) != 0);
         buttonRows.Show(WheelState.Names, buttons.Bound, true,
             "", WheelState.Order);
@@ -628,7 +629,7 @@ class WheelPage : DevicePage
                 : calibrated[axis].Near(AxisRange.Whole(axis)) ? "Not calibrated" : Describe(axis, calibrated[axis]);
             if (axisValues[axis].Text != text) axisValues[axis].Text = text;
         }
-        foreach (int axis in WheelPicture.Pedals) RefreshSensitivity(axis);
+        foreach (int axis in WheelLayout.G29.Pedals) RefreshSensitivity(axis);
         calibrateButton.Text = measuring != null ? "Save" : "Calibrate";
         calibrateButton.Style = measuring != null ? ButtonStyle.Primary : ButtonStyle.Normal;
         calibrateButton.Enabled = ready && known && (measuring == null || Measured().Any(axis => axis != null));
@@ -666,7 +667,7 @@ class WheelPage : DevicePage
         sensitivityWait.Stop();
         var ranges = (AxisRange[])edited.Clone();
         if (ranges.All(axisRange => axisRange == null)) return;
-        LogUserAction("Pedal sensitivity: " + string.Join(", ", WheelPicture.Pedals.Where(axis => ranges[axis] != null)
+        LogUserAction("Pedal sensitivity: " + string.Join(", ", WheelLayout.G29.Pedals.Where(axis => ranges[axis] != null)
             .Select(axis => WheelState.AxisNames[axis] + " " + ranges[axis].Sensitivity)));
         WriteCalibration(ranges, "Sensitivity saved in Windows. Restart a game that's running.");
     }
@@ -720,7 +721,7 @@ class WheelPage : DevicePage
     {
         var ranges = Measured();
         measuring = null;
-        foreach (int axis in WheelPicture.Pedals)
+        foreach (int axis in WheelLayout.G29.Pedals)
             if (ranges[axis] != null) ranges[axis] = ranges[axis].WithSensitivity((edited[axis] ?? calibrated[axis]).Sensitivity);
         LogUserAction("Calibration saved: " + string.Join(", ", Enumerable.Range(0, WheelState.Axes).Where(axis => ranges[axis] != null)
             .Select(axis => WheelState.AxisNames[axis] + " " + Describe(axis, ranges[axis]))));

@@ -213,25 +213,18 @@ static class Report
         text.AppendLine();
         text.AppendLine("USB version=" + found.Version.ToString("X4"));
         text.AppendLine("product=" + string.Join(", ", paths.Select(Devices.Product).Distinct()));
-        var collections = paths.Select(path =>
+        foreach (var collections in RacingGear.HidppCollections(pid))
         {
-            int page, outputLength;
-            Devices.ReadHidCaps(path, out page, out outputLength);
-            return new { path, page, outputLength };
-        }).Where(collection => collection.page >= 0xFF00 && collection.page != RacingGear.ForcePage).ToList();
-        foreach (var requests in collections.Where(collection => collection.outputLength == 20))
-        {
-            var answers = collections.FirstOrDefault(collection => collection.page == requests.page && collection.outputLength == 64);
             // Behind a direct drive wheel: the rim, the pedals, the shifter and the motor, each at its port's index.
-            foreach (byte index in answers == null ? new byte[] { 0xFF } : new byte[] { 0xFF, 1, 2, 3, 4, 5, 6 })
+            foreach (byte index in collections.Answers == null ? new byte[] { 0xFF } : new byte[] { 0xFF, 1, 2, 3, 4, 5, 6 })
             {
                 text.AppendLine();
-                text.AppendLine("HID++ on page " + requests.page.ToString("X4") + ", device " + index.ToString("X2"));
+                text.AppendLine("HID++ on page " + collections.Page.ToString("X4") + ", device " + index.ToString("X2"));
                 var reader = new Reader();
                 string problem = null;
                 try
                 {
-                    using (var racing = new RacingHidpp(requests.path, answers == null ? null : answers.path, index))
+                    using (var racing = new RacingHidpp(collections.Requests, collections.Answers, index) { FirstId = 6 })
                     {
                         reader.Device = racing;
                         // An empty port never answers.

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **RS50** (untested, a report from a real one helps): a live picture of the wheel, pedals and buttons; the wheel's profile, rotation range, strength, damping, filter, TrueForce, brake force and combined pedals; rev lights; buttons as keys, clicks or media keys; a sensitivity for the steering and each pedal; the center. Its motor is strong: keep clear of the wheel while changing a setting.
+
+### Changed
+
+- G29: fewer labels and hints on its screen.
+
 ## [0.1.28-beta] - 2026-12-29
 
 ### Added

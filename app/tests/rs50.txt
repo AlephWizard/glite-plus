@@ -1,0 +1,699 @@
+open
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn1
+  80A4 fn1  01
+  80A4 fn1  02
+  80A4 fn1  03
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=900 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Rotation range 1080
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8138 fn2  04 38
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=1080 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Rotation range 360
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn1
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Turn the wheel a little and back to straight ahead, let go, then try again: G-Lite doesn't know where it is yet." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=1080 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+report 0800000000C0
+  = status "Turn the wheel a little and back to straight ahead, let go, then try again: G-Lite doesn't know where it is yet." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=1080 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Rotation range 360
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn1
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Turn the wheel straight ahead and let go, then try again: the range may get smaller than where it is now." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=1080 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+report 080000000081
+  = status "Turn the wheel straight ahead and let go, then try again: the range may get smaller than where it is now." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=1080 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Rotation range 360
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn1
+  8138 fn2  01 68
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+press Strength
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+drag Strength
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=60 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+drag Strength
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+let go of Strength
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8136 fn2  5F FF
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=10 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Damping 25
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8133 fn1  40
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+press Automatic filter
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8140 fn2  07 00 0B
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=on Force feedback filter=11 (off) [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+press Automatic filter
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8140 fn2  03 00 0B
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=11 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Force feedback filter 5
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8140 fn2  03 00 05
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide TrueForce 80
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8139 fn3  CC CC
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+the wheel refuses, Brake force 60
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8134 fn2  99 99
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "HID++ error 0x05" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+slide Brake force 60
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8134 fn2  99 99
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+pick Effect Inside out
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  807A fn3  01
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Inside out Brightness=100 [Test]
+slide Brightness 40
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8040 fn2  00 28
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Inside out Brightness=40 [Test]
+press Test the rev lights
+  807A fn6  00 01 00 0A 00 01
+  807A fn6  00 01 00 0A 00 02
+  807A fn6  00 01 00 0A 00 03
+  807A fn6  00 01 00 0A 00 04
+  807A fn6  00 01 00 0A 00 05
+  807A fn6  00 01 00 0A 00 06
+  807A fn6  00 01 00 0A 00 07
+  807A fn6  00 01 00 0A 00 08
+  807A fn6  00 01 00 0A 00 09
+  807A fn6  00 01 00 0A 00 0A
+  807A fn6  00 01 00 0A
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Inside out Brightness=40 [Test]
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] [Save] [Cancel] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Inside out Brightness=40 [Test]
+type Rally
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] [Save] [Cancel] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Inside out Brightness=40 [Test]
+press Save
+  = status "Saved the preset Rally" [Report] [Backups] G-Lite preset=Rally [Update (off)] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=off (off) Effect=Inside out Brightness=40 [Test]
+the wheel changes to profile 1, Strength 45
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "The wheel changed to another profile, so nothing was sent. This is what it has now." [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Settings Wheel's profile=Profile 1 Rotation range=1080 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert] TrueForce=50 Brake force=30 Combined pedals=off (off) Effect=Left to right Brightness=100 [Test]
+pick Wheel's profile Desktop
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn1
+  8137 fn2
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Desktop profile" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Settings Wheel's profile=Desktop Rotation range=900 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert] TrueForce=50 Brake force=30 Combined pedals=off Effect=Left to right Brightness=100 [Test]
+press Combined pedals
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80D0 fn1  01
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Desktop profile" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Settings Wheel's profile=Desktop Rotation range=900 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert] TrueForce=50 Brake force=30 Combined pedals=on Effect=Left to right Brightness=100 [Test]
+pick G-Lite preset Rally
+  = status "Desktop profile" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Settings Wheel's profile=Desktop Rotation range=900 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert] TrueForce=50 Brake force=30 Combined pedals=on Effect=Left to right Brightness=100 [Test]
+pick Wheel's profile Profile 2
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn1
+  8137 fn2  02
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally [Update (off)] […] View=Settings Wheel's profile=Profile 2 Rotation range=360 Strength=30 Damping=25 Automatic filter=off Force feedback filter=5 [Revert (off)] TrueForce=80 Brake force=60 Combined pedals=on (off) Effect=Inside out Brightness=40 [Test]
+menu Backups of the wheel > the newest backup
+  menu: Restore a backup (off) | <when>, desktop, 900°, 5.0 Nm (off) | <when>, profile 2, 900°, 5.0 Nm, first backup | Open the backups folder
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  8138 fn2  03 84
+  8136 fn2  9F FF
+  8133 fn1  19 9A
+  8140 fn2  03 00 0B
+  8139 fn3  80
+  8134 fn2  4C CC
+  807A fn3  04
+  8040 fn2  00 64
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Settings Wheel's profile=Profile 2 Rotation range=900 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert] TrueForce=50 Brake force=30 Combined pedals=on (off) Effect=Left to right Brightness=100 [Test]
+pick View Bindings
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Bindings D-pad up=Default D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Default Right paddle=Default A=Default X=Default [Revert] B=Default Y=Default LT=Default RT=Default LSB=Default RSB=Default View=Default Menu=Default GL=Default GR=Default Left dial left=Default Left dial right=Default Left dial press=Default Right dial left=Default Right dial right=Default Right dial press=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Gear 7=Default Reverse=Default Logo=Default [Reset (off)]
+pick Left paddle Volume down
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Bindings D-pad up=Default D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Volume down Right paddle=Default A=Default X=Default [Revert] B=Default Y=Default LT=Default RT=Default LSB=Default RSB=Default View=Default Menu=Default GL=Default GR=Default Left dial left=Default Left dial right=Default Left dial press=Default Right dial left=Default Right dial right=Default Right dial press=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Gear 7=Default Reverse=Default Logo=Default [Reset]
+pick D-pad up Play or pause
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Bindings D-pad up=Play or pause D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Volume down Right paddle=Default A=Default X=Default [Revert] B=Default Y=Default LT=Default RT=Default LSB=Default RSB=Default View=Default Menu=Default GL=Default GR=Default Left dial left=Default Left dial right=Default Left dial press=Default Right dial left=Default Right dial right=Default Right dial press=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Gear 7=Default Reverse=Default Logo=Default [Reset]
+press Reset the buttons
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Bindings D-pad up=Default D-pad down=Default D-pad left=Default D-pad right=Default Left paddle=Default Right paddle=Default A=Default X=Default [Revert] B=Default Y=Default LT=Default RT=Default LSB=Default RSB=Default View=Default Menu=Default GL=Default GR=Default Left dial left=Default Left dial right=Default Left dial press=Default Right dial left=Default Right dial right=Default Right dial press=Default Gear 1=Default Gear 2=Default Gear 3=Default Gear 4=Default Gear 5=Default Gear 6=Default Gear 7=Default Reverse=Default Logo=Default [Reset (off)]
+pick View Calibration
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=50 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+slide Steering sensitivity 40
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn3
+  80A4 fn4  03 00 00 00 00 35 C3 40 00 80 00 80
+  80A4 fn4  02 CA 3D C0 00 FF FF FF FF
+  80A4 fn5
+  80A4 fn1
+  80A4 fn7  00 00 03
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+press Brake sensitivity
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+drag Brake sensitivity
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=70 Accelerator sensitivity=50 [Set center] [Revert]
+drag Brake sensitivity
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=80 Accelerator sensitivity=50 [Set center] [Revert]
+let go of Brake sensitivity
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn3  02
+  80A4 fn4  03 00 00 00 00 42 8F 80 00 FF FF FF FF
+  80A4 fn5
+  80A4 fn1  02
+  80A4 fn7  02 00 01
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=80 Accelerator sensitivity=50 [Set center] [Revert]
+slide Brake sensitivity 50
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  80A4 fn6  02
+  80A4 fn1  02
+  8137 fn1
+  8137 fn0
+  8138 fn0
+  8138 fn1
+  8136 fn1
+  8133 fn0
+  8140 fn1
+  8139 fn2
+  8134 fn1
+  807A fn2
+  8040 fn1
+  80D0 fn0
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+press Set the center
+  = status "Hold the wheel straight ahead and still, then press Confirm." [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Cancel] [Confirm] [Revert]
+press Keep the center
+  = status "" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+press Set the center
+  = status "Hold the wheel straight ahead and still, then press Confirm." [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Cancel] [Confirm] [Revert]
+press Set the center
+  812C fn2
+  812C fn1
+  812C fn1
+  812C fn3  81 23
+  = status "Center set, and kept by the wheel" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+the wheel moves, Set the center
+  812C fn2
+  812C fn1
+  812C fn1
+  = status "The wheel moved, so its center wasn't changed. Hold it still and try again." (red) [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Calibration Steering sensitivity=40 Clutch sensitivity=50 Brake sensitivity=50 Accelerator sensitivity=50 [Set center] [Revert]
+pick View Settings
+  = status "Changes are saved in the wheel's profile 2" [Report] [Backups] G-Lite preset=Rally • [Update] […] View=Settings Wheel's profile=Profile 2 Rotation range=900 Strength=50 Damping=10 Automatic filter=off Force feedback filter=11 [Revert] TrueForce=50 Brake force=30 Combined pedals=on (off) Effect=Left to right Brightness=100 [Test]

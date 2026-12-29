@@ -35,7 +35,7 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - Button bindings, for mice and the G815's G keys: `app/Buttons.cs`; onboard macros: `app/Macros.cs`, and their view, `app/MacrosView.cs`
 - Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`; the Centurion headsets share `app/CenturionPage.cs` (their screen) and `app/Centurion.cs` (their transport and reads): the A50 X, `app/A50XPage.cs`, `A50X.cs`, over `A50XBaseStation.cs` (`docs/research/a50x.md`); the PRO X 2 LIGHTSPEED, `app/ProX2Page.cs`, `ProX2.cs`, over `ProX2Dongle.cs` (`docs/research/prox2.md`)
 - G510 and G19: `app/G510Page.cs`, `G510.cs`
-- Wheels (G29): `app/WheelPage.cs`, `Wheel.cs` (report, commands, bindings, calibration measured), `WindowsCalibration.cs` (Windows' calibration, through DirectInput) (`docs/research/g29.md`); the other wheels, pedals and shifters, report only: `app/RacingGear.cs` (`docs/research/rs50.md`)
+- Wheels (G29): `app/WheelPage.cs`, `Wheel.cs` (report, commands, bindings, calibration measured), `WindowsCalibration.cs` (Windows' calibration, through DirectInput) (`docs/research/g29.md`); the RS50: `app/DirectDrivePage.cs`, `DirectDrive.cs`, sharing the G29's picture, listener and bindings through `WheelLayout` (`docs/research/rs50.md`); the other wheels, pedals and shifters, report only: `app/RacingGear.cs`
 - Litra lights: `app/LightPage.cs`, `LitraProtocol.cs`
 - Microphones (Yeti Orb, Yeti GX): `app/MicPage.cs`, `Microphone.cs` (`docs/microphones.md`)
 - Other Logitech devices: `app/OtherDevicePage.cs`, `OtherDevice.cs`

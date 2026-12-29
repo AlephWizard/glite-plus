@@ -102,14 +102,14 @@ static class SelfTest
             && WindowsCalibration.Ids(direct).SequenceEqual(new[] { 1, 2, 3, 0 }),
             "the G29's clutch is Windows' Y axis, or a slider with Logitech's driver");
         CheckRacingGear(found);
-        var seen = new WheelSeen();
+        var seen = new WheelSeen(WheelLayout.G29);
         Check(seen.Report() == "nothing received\r\n", "nothing received from the wheel yet");
         seen.Add(WheelState.Decode(Hex("00180000000080FFFFFF000000"), 13));
         seen.Add(WheelState.Decode(Hex("000800000000100A21FF010203"), 13));
         Check(seen.Report().StartsWith("last=00 08 00 00 00 00 10 0A 21 FF 01 02 03\r\nSteering=4096..32768\r\nAccelerator=10..255\r\nBrake=33..255\r\n"
             + "Clutch=255..255\r\npressed, in order: Cross\r\nnot pressed yet: D-pad up, "), "the wheel's report has what was received");
 
-        var shownButtons = new ShownButtons();
+        var shownButtons = new ShownButtons(WheelState.Names.Length);
         shownButtons.Update(1 << 21, 1000);
         shownButtons.Update(0, 1004);
         Check(shownButtons.At(1033) == 1 << 21 && shownButtons.At(1149) == 1 << 21 && shownButtons.At(1150) == 0,
@@ -118,7 +118,7 @@ static class SelfTest
         Check(shownButtons.At(9000) == 1, "a button held shows until it's let go");
 
         var sent = new List<string>();
-        var buttons = new WheelButtons("", (binding, down) => sent.Add((down ? "+" : "-") + BitConverter.ToString(binding)));
+        var buttons = new WheelButtons(WheelState.Names.Length, "", (binding, down) => sent.Add((down ? "+" : "-") + BitConverter.ToString(binding)));
         Check(buttons.ToText() == "" && !buttons.Any, "wheel buttons start unbound");
         buttons.Bound[12] = Hex("80020005");
         buttons.Bound[5] = Hex("800300EA");
@@ -129,7 +129,7 @@ static class SelfTest
         buttons.Update(1 << 12);
         buttons.ReleaseAll();
         Check(string.Join(" ", sent) == "+80-03-00-EA -80-03-00-EA +80-02-00-05 -80-02-00-05"
-            && new WheelButtons(buttons.ToText(), null).Bound[12].SequenceEqual(Hex("80020005")),
+            && new WheelButtons(WheelState.Names.Length, buttons.ToText(), null).Bound[12].SequenceEqual(Hex("80020005")),
             "a gear in at the start isn't a press; a release matches its press after a new binding, and when the wheel goes away");
 
         var calibration = new WheelCalibration();
@@ -166,15 +166,80 @@ static class SelfTest
             "the wheel's settings from before the spring's switch: the spring off, its force kept");
     }
 
+    // The RS50 (docs/research/rs50.md): its settings' bytes and limits, its input report, its center and what its backup holds.
+    static void CheckRs50()
+    {
+        Func<string, string, FoundDevice> found = (id, name) => new FoundDevice
+            { Name = name, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_" + id };
+        Check(DeviceTable.For(found("c276", "RS50 Racing Wheel")).Screen == typeof(DirectDrivePage)
+            && DeviceTable.For(found("c272", "RS50 Racing Wheel")).Screen == typeof(DirectDrivePage)
+            && DeviceTable.For(found("c272", "G PRO Racing Wheel")) == null && DeviceTable.For(found("c275", "RS50 Racing Wheel")) == null,
+            "the RS50 gets its screen, also as a G PRO; a real G PRO and an RS50 in console mode don't");
+
+        Func<int, int, string> encoded = (setting, value) =>
+            BitConverter.ToString(DirectDriveSetting.Encode(setting, value, Hex("03000B"))).Replace("-", "");
+        Check(encoded(DirectDriveSetting.Range, 900) == "0384" && encoded(DirectDriveSetting.Range, 40) == "005A" && encoded(DirectDriveSetting.Range, 9000) == "0A8C"
+            && encoded(DirectDriveSetting.Strength, 80) == "FFFF" && encoded(DirectDriveSetting.Strength, 200) == "FFFF"
+            && encoded(DirectDriveSetting.Strength, 0) == "1FFF" && encoded(DirectDriveSetting.Strength, 50) == "9FFF"
+            && encoded(DirectDriveSetting.Damping, 100) == "FFFF" && encoded(DirectDriveSetting.Damping, 10) == "199A"
+            && encoded(DirectDriveSetting.Filter, 99) == "03000F" && encoded(DirectDriveSetting.AutomaticFilter, 1) == "07000B"
+            && encoded(DirectDriveSetting.Brightness, 100) == "0064" && encoded(DirectDriveSetting.LightEffect, 0) == "01",
+            "the RS50's settings are never outside its limits, and the filter's other flags stay");
+        Check(Enumerable.Range(10, 71).All(tenths => DirectDriveSetting.Decode(DirectDriveSetting.Strength,
+                DirectDriveSetting.Encode(DirectDriveSetting.Strength, tenths, null)) == tenths)
+            && Enumerable.Range(0, 101).All(percent => DirectDriveSetting.Decode(DirectDriveSetting.TrueForce,
+                DirectDriveSetting.Encode(DirectDriveSetting.TrueForce, percent, null)) == percent),
+            "the RS50's strength and percentages come back as set");
+
+        var layout = DirectDriveInput.Layout;
+        var state = layout.Decode(Hex("0011018081347FFFFF000001800200000000000000020000000000000000").Concat(new byte[1]).ToArray(), 31);
+        Check(state.Down == (1L << 0 | 1L << 4 | 1L << 19 | 1L << 26 | 1L << 28 | 1L << 29 | 1L << 30)
+            && state.Values.SequenceEqual(new[] { 0x7F34, 0xFFFF, 0, 0x8001, 2 })
+            && layout.Decode(new byte[10], 10) == null && layout.Labels.Length == layout.Names.Length
+            && layout.Order.OrderBy(button => button).SequenceEqual(Enumerable.Range(0, layout.Names.Length)),
+            "the RS50's report: A, the right paddle, reverse, the logo, GR, and up-right on the D-pad; its axes");
+
+        var wheel = new FakeRs50();
+        var read = DirectDriveProtocol.Read(wheel);
+        Check(read.Profile == 2 && read.Profiles == 5 && read.LeastRange == 90 && read.MostRange == 2700
+            && string.Join(" ", read.Values) == "900 50 10 11 0 50 30 4 100 0 50 50 50 50", "the RS50's settings are read");
+        for (int axis = 0; axis < DirectDriveSetting.SensitivityAxes; axis++)
+            for (int sensitivity = 0; sensitivity <= 100; sensitivity += AxisRange.SensitivityStep)
+            {
+                DirectDriveProtocol.Write(wheel, read, DirectDriveSetting.Sensitivity + axis, sensitivity);
+                var inputs = wheel.Curves[axis].Where((value, place) => place % 2 == 0).ToList();
+                Check(read.Values[DirectDriveSetting.Sensitivity + axis] == sensitivity && inputs.SequenceEqual(inputs.OrderBy(value => value))
+                    && inputs.Distinct().Count() == inputs.Count && (sensitivity == 50) == (inputs.Count == 0),
+                    "a sensitivity on the RS50 is a rising curve, read back as set (axis " + axis + ", " + sensitivity + ")");
+            }
+        wheel.Curves[0].AddRange(new[] { 0, 0, 0x4000, 0x1000, 0xFFFF, 0xFFFF });
+        Check(DirectDriveProtocol.Read(wheel).Values[DirectDriveSetting.Sensitivity] == DirectDriveState.Custom,
+            "a curve that isn't G-Lite's is said to be custom");
+
+        wheel.Motor.Drift = 201;
+        Check(Refused(() => DirectDriveProtocol.SetCenter(wheel.Behind(5), () => { })) && wheel.Motor.Center == 0x8000,
+            "the RS50's center isn't set while the wheel moves");
+        wheel.Motor.Drift = 0;
+        wheel.Motor.Position = 0x8123;
+        Check(DirectDriveProtocol.SetCenter(wheel.Behind(5), () => { }) == 0x8000 && wheel.Motor.Center == 0x8123, "the RS50's center is where it's held");
+
+        var backup = new Backups.Entry { Data = read.Backup() };
+        Check(DirectDriveState.BackupProfile(backup) == 2
+            && string.Join(" ", DirectDriveState.FromBackup(backup)) == "900 50 10 11 0 50 30 4 100 -1 -1 -1 -1 -1"
+            && backup.Data.Keys.All(key => key.Length == 4), "the RS50's backup holds what its profile keeps");
+    }
+
     static void CheckRacingGear(Func<string, int, FoundDevice> found)
     {
         Check(RacingGear.Names.Keys.All(pid => found(pid, 0).IsRacingGear) && !RacingGear.Names.Keys.Intersect(RacingGear.FirmwareIds.Split('|')).Any()
-            && RacingGear.Names.Keys.Where(pid => pid != "C24F").All(pid => DeviceTable.For(found(pid, 0)) == null)
+            && RacingGear.Names.Keys.Where(pid => pid != "C24F" && pid != "C276").All(pid => DeviceTable.For(found(pid, 0)) == null)
             && RacingGear.Name("C272", new[] { "", "RS50 Base for PlayStation/PC" }) == "RS50 Racing Wheel"
             && RacingGear.Name("C272", new[] { "PRO Racing Wheel" }) == "G PRO Racing Wheel",
             "every wheel, pedal and shifter is listed, none gets another's screen, and the product name tells an RS50 from a G PRO");
         Check(found("C267", 0).IsInConsoleMode && found("C275", 0).IsInConsoleMode && !found("C276", 0).IsInConsoleMode
             && !found("C29B", 0).IsInConsoleMode, "a wheel in a console's mode is told to choose PC mode");
+
+        CheckRs50();
 
         var answer = new byte[64];
         Hex("12FF0B12010A0A").CopyTo(answer, 0);

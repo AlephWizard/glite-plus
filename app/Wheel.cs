@@ -4,6 +4,29 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+// What differs from one wheel to another in what it sends: its buttons and axes, where the picture shows them, and its input report.
+class WheelLayout
+{
+    // Labels are the names, short enough for the picture. Pedals are the axes shown as bars, as they stand on the floor.
+    public string[] Names, Labels, AxisNames;
+    public int[] Order, Pedals;
+    // Null for a report that isn't the wheel's.
+    public Func<byte[], int, WheelState> Decode;
+    // The bytes of a report that Decode reads: one that differs only past them says nothing new.
+    public int Used;
+
+    public static readonly WheelLayout G29 = new WheelLayout
+    {
+        Names = WheelState.Names, AxisNames = WheelState.AxisNames, Order = WheelState.Order, Decode = WheelState.Decode, Used = 10,
+        Pedals = new[] { WheelState.Clutch, WheelState.Brake, WheelState.Accelerator },
+        Labels = new[]
+        {
+            "Cross", "Square", "Circle", "Triangle", "Paddle R", "Paddle L", "R2", "L2", "Share", "Options", "R3", "L3",
+            "1", "2", "3", "4", "5", "6", "R", "+", "−", "Dial R", "Dial L", "Enter", "PS", "Up", "Right", "Down", "Left"
+        }
+    };
+}
+
 // What the G29 (C24F) says in one input report (docs/research/g29.md): the axes as sent, the buttons and the D-pad's directions as bits.
 class WheelState
 {
@@ -22,8 +45,8 @@ class WheelState
     public static readonly int[] Order =
         { 25, 27, 28, 26, 5, 4, 0, 1, 2, 3, 7, 6, 11, 10, 8, 9, 24, 23, 19, 20, 22, 21, 12, 13, 14, 15, 16, 17, 18 };
 
-    public readonly int[] Values = new int[Axes];
-    public int Down;
+    public int[] Values = new int[Axes];
+    public long Down;
     // The report as it came, for the device report.
     public byte[] Raw = new byte[0];
 
@@ -42,18 +65,25 @@ class WheelState
     public static WheelState Decode(byte[] report, int length)
     {
         if (length < 10 || report[0] != 0) return null;
-        var state = new WheelState { Down = report[1] >> 4 | report[2] << 4 | report[3] << 12 | (report[4] & 0x1F) << 20 };
-        int hat = report[1] & 0x0F;
-        // 0 is up, then clockwise: a diagonal is two directions.
-        for (int direction = 0; direction < 4 && hat < 8; direction++)
-            if (hat == direction * 2 || hat == direction * 2 + 1 || hat == (direction * 2 + 7) % 8)
-                state.Down |= 1 << ButtonCount + direction;
+        var state = new WheelState
+        {
+            Down = report[1] >> 4 | report[2] << 4 | report[3] << 12 | (report[4] & 0x1F) << 20 | Directions(report[1] & 0x0F) << ButtonCount
+        };
         state.Values[Steering] = report[5] | report[6] << 8;
         state.Values[Accelerator] = report[7];
         state.Values[Brake] = report[8];
         state.Values[Clutch] = report[9];
         state.Raw = report.Take(length).ToArray();
         return state;
+    }
+
+    // The D-pad's four directions as bits, from its position: 0 is up, then clockwise, 8 and more released. A diagonal is two directions.
+    public static int Directions(int hat)
+    {
+        int bits = 0;
+        for (int direction = 0; direction < 4 && hat < 8; direction++)
+            if (hat == direction * 2 || hat == direction * 2 + 1 || hat == (direction * 2 + 7) % 8) bits |= 1 << direction;
+        return bits;
     }
 }
 
@@ -214,10 +244,18 @@ class WheelCalibration
 // For the device report: each axis's ends and the buttons, in the order first pressed, since the screen was made.
 class WheelSeen
 {
-    readonly int[] lowest = Enumerable.Repeat(int.MaxValue, WheelState.Axes).ToArray(), highest = new int[WheelState.Axes];
+    readonly WheelLayout layout;
+    readonly int[] lowest, highest;
     readonly List<int> pressed = new List<int>();
     WheelState last;
     byte[] unknown;
+
+    public WheelSeen(WheelLayout layout)
+    {
+        this.layout = layout;
+        lowest = Enumerable.Repeat(int.MaxValue, layout.AxisNames.Length).ToArray();
+        highest = new int[layout.AxisNames.Length];
+    }
 
     // The first report that isn't laid out as expected.
     public void AddUnknown(byte[] report) { lock (pressed) if (unknown == null) unknown = report; }
@@ -228,12 +266,12 @@ class WheelSeen
         lock (pressed)
         {
             last = state;
-            for (int axis = 0; axis < WheelState.Axes; axis++)
+            for (int axis = 0; axis < lowest.Length; axis++)
             {
                 lowest[axis] = Math.Min(lowest[axis], state.Values[axis]);
                 highest[axis] = Math.Max(highest[axis], state.Values[axis]);
             }
-            for (int button = 0; state.Down != 0 && button < WheelState.Names.Length; button++)
+            for (int button = 0; state.Down != 0 && button < layout.Names.Length; button++)
                 if ((state.Down >> button & 1) != 0 && !pressed.Contains(button)) pressed.Add(button);
         }
     }
@@ -244,12 +282,12 @@ class WheelSeen
         {
             string other = unknown == null ? "" : "not understood=" + BitConverter.ToString(unknown).Replace("-", " ") + "\r\n";
             if (last == null) return other == "" ? "nothing received\r\n" : other;
-            Func<IEnumerable<int>, string> names = buttons => string.Join(", ", buttons.Select(button => WheelState.Names[button]).DefaultIfEmpty("none"));
+            Func<IEnumerable<int>, string> names = buttons => string.Join(", ", buttons.Select(button => layout.Names[button]).DefaultIfEmpty("none"));
             return other + "last=" + BitConverter.ToString(last.Raw).Replace("-", " ") + "\r\n"
-                + string.Concat(Enumerable.Range(0, WheelState.Axes)
-                    .Select(axis => WheelState.AxisNames[axis] + "=" + lowest[axis] + ".." + highest[axis] + "\r\n"))
+                + string.Concat(Enumerable.Range(0, lowest.Length)
+                    .Select(axis => layout.AxisNames[axis] + "=" + lowest[axis] + ".." + highest[axis] + "\r\n"))
                 + "pressed, in order: " + names(pressed) + "\r\n"
-                + "not pressed yet: " + names(WheelState.Order.Where(button => !pressed.Contains(button))) + "\r\n";
+                + "not pressed yet: " + names(layout.Order.Where(button => !pressed.Contains(button))) + "\r\n";
         }
     }
 }
@@ -259,11 +297,13 @@ class WheelSeen
 class ShownButtons
 {
     public const int LeastMilliseconds = 150;
-    readonly long[] pressedAt = Enumerable.Repeat(-1L, WheelState.Names.Length).ToArray();
-    int down;
+    readonly long[] pressedAt;
+    long down;
+
+    public ShownButtons(int count) { pressedAt = Enumerable.Repeat(-1L, count).ToArray(); }
 
     // On the listener's thread. The times are any clock's, in milliseconds from 0.
-    public void Update(int nowDown, long time)
+    public void Update(long nowDown, long time)
     {
         lock (pressedAt)
         {
@@ -273,13 +313,13 @@ class ShownButtons
         }
     }
 
-    public int At(long time)
+    public long At(long time)
     {
         lock (pressedAt)
         {
-            int shown = down;
+            long shown = down;
             for (int button = 0; button < pressedAt.Length; button++)
-                if (pressedAt[button] >= 0 && time - pressedAt[button] < LeastMilliseconds) shown |= 1 << button;
+                if (pressedAt[button] >= 0 && time - pressedAt[button] < LeastMilliseconds) shown |= 1L << button;
             return shown;
         }
     }
@@ -293,19 +333,19 @@ class WheelListener : IDisposable
     readonly int reportLength;
     volatile bool done;
 
-    public WheelListener(string path, Action<WheelState> changed, Action<string> ended, Action<byte[]> notUnderstood)
+    public WheelListener(string path, WheelLayout layout, Action<WheelState> changed, Action<string> ended, Action<byte[]> notUnderstood)
     {
         var handle = Devices.Open(path);
         if (handle.IsInvalid) throw new IOException("Can't listen to the wheel (error " + Marshal.GetLastWin32Error() + ")");
         reportLength = Hidpp.InputLength(handle);
         // One report a read, as GKeyListener: a larger buffer would lose a dial click between two reports.
         stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
-        Listen(changed, ended, notUnderstood);
+        Listen(layout, changed, ended, notUnderstood);
     }
 
-    async void Listen(Action<WheelState> changed, Action<string> ended, Action<byte[]> notUnderstood)
+    async void Listen(WheelLayout layout, Action<WheelState> changed, Action<string> ended, Action<byte[]> notUnderstood)
     {
-        byte[] buffer = new byte[Math.Max(10, reportLength)], before = new byte[10];
+        byte[] buffer = new byte[Math.Max(layout.Used, reportLength)], before = new byte[layout.Used];
         string why = "the wheel stopped answering";
         bool any = false;
         while (!done)
@@ -318,7 +358,7 @@ class WheelListener : IDisposable
             bool same = any && read >= before.Length;
             for (int i = 0; same && i < before.Length; i++) same = buffer[i] == before[i];
             if (same) continue;
-            var state = WheelState.Decode(buffer, read);
+            var state = layout.Decode(buffer, read);
             if (state == null) { notUnderstood(buffer.Take(read).ToArray()); continue; }
             Array.Copy(buffer, before, before.Length);
             any = true;
@@ -341,14 +381,15 @@ class WheelButtons
         .Select(action => action.Bytes.SequenceEqual(G510Keys.Unbound) ? new ButtonAction("Default", "80000000") : action).ToArray();
 
     public readonly byte[][] Bound;
-    readonly byte[][] pressed = new byte[WheelState.Names.Length][];
+    readonly byte[][] pressed;
     readonly Action<byte[], bool> send;
     // The buttons down in the last state; -1 before the first: a gear already in then isn't a press.
-    int down = -1;
+    long down = -1;
 
-    public WheelButtons(string text, Action<byte[], bool> send)
+    public WheelButtons(int count, string text, Action<byte[], bool> send)
     {
-        Bound = G510Keys.FromText(text, WheelState.Names.Length);
+        Bound = G510Keys.FromText(text, count);
+        pressed = new byte[count][];
         this.send = send;
     }
 
@@ -357,11 +398,11 @@ class WheelButtons
     public bool Any { get { return Bound.Any(BindingInput.Acts); } }
 
     // On the listener's thread. What a button sent is kept, so its release matches when its binding changed meanwhile.
-    public void Update(int nowDown)
+    public void Update(long nowDown)
     {
         lock (pressed)
         {
-            int changed = down < 0 ? 0 : nowDown ^ down;
+            long changed = down < 0 ? 0 : nowDown ^ down;
             down = nowDown;
             for (int button = 0; changed != 0 && button < pressed.Length; button++)
             {

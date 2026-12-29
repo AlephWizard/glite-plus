@@ -1172,6 +1172,128 @@ static class Traces
         }
     }
 
+    // The RS50: nothing sent until something changes, a backup first, everything read back, and the range made smaller only with the
+    // wheel straight ahead.
+    static string Rs50()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|rs50", Name = "RS50 Racing Wheel", Kind = "wheel", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c276&mi_00"
+        };
+        var wheel = new FakeRs50();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, wheel)))
+        {
+            var page = (DirectDrivePage)script.Page;
+            Action<string> report = hex => script.Do("report " + hex, () =>
+            {
+                var bytes = FakeHidpp.Hex("00" + hex + new string('0', 60 - hex.Length));
+                page.Received(DirectDriveInput.Layout.Decode(bytes, bytes.Length));
+                page.ShowLive();
+            });
+            script.Slide("Rotation range", 1080);
+            // Smaller: refused before the wheel has said where it is, and turned; taken straight ahead.
+            script.Slide("Rotation range", 360);
+            report("0800000000C0");
+            script.Slide("Rotation range", 360);
+            report("080000000081");
+            script.Slide("Rotation range", 360);
+            script.Drag("Strength", 50, 60, 30);
+            script.Slide("Damping", 25);
+            script.Press("Automatic filter");
+            script.Press("Automatic filter");
+            script.Slide("Force feedback filter", 5);
+            script.Slide("TrueForce", 80);
+            script.Do("the wheel refuses, Brake force 60", () => { wheel.Refused = 0x8134; script.Slide("Brake force", 60); });
+            wheel.Refused = 0;
+            script.Slide("Brake force", 60);
+            script.Pick("Effect", "Inside out");
+            script.Slide("Brightness", 40);
+            script.Press("Test the rev lights");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Rally");
+            script.Press("Save");
+            // Changed on the wheel's own screen meanwhile: nothing is written to the other profile.
+            script.Do("the wheel changes to profile 1, Strength 45", () => { wheel.Profile = 1; script.Slide("Strength", 45); });
+            script.Pick("Wheel's profile", "Desktop");
+            script.Press("Combined pedals");
+            script.Pick("G-Lite preset", "Rally");
+            script.Pick("Wheel's profile", "Profile 2");
+            script.RestoreNewest("Backups of the wheel");
+            script.Pick("View", "Bindings");
+            script.Pick("Left paddle", "Volume down");
+            script.Pick("D-pad up", "Play or pause");
+            script.Press("Reset the buttons");
+            script.Pick("View", "Calibration");
+            script.Slide("Steering sensitivity", 40);
+            script.Drag("Brake sensitivity", 50, 70, 80);
+            script.Slide("Brake sensitivity", 50);
+            script.Press("Set the center");
+            script.Press("Keep the center");
+            script.Press("Set the center");
+            script.Press("Set the center");
+            script.Do("the wheel moves, Set the center", () => { wheel.Motor.Drift = 300; script.Press("Set the center"); script.Press("Set the center"); });
+            script.Pick("View", "Settings");
+            return script.Text;
+        }
+    }
+
+    // What goes wrong with an RS50: no answers at first, changes undone or unanswered on their way, a curve that isn't G-Lite's, a
+    // preset refused, and a second backup once the screen was left.
+    static string Rs50Trouble()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|rs50", Name = "RS50 Racing Wheel", Kind = "wheel", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c276&mi_00"
+        };
+        var wheel = new FakeRs50 { Dead = true };
+        wheel.Curves[0].AddRange(new[] { 0, 0, 0x4000, 0x1000, 0xFFFF, 0xFFFF });
+        Settings.Set("profile." + found.SettingsKey + ".Narrow", "360,50,10,11,0,50,30");
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, wheel)))
+        {
+            var page = (DirectDrivePage)script.Page;
+            // The bindings work without its settings.
+            script.Pick("View", "Bindings");
+            script.Pick("Left paddle", "Volume down");
+            script.Press("Reset the buttons");
+            script.Pick("View", "Settings");
+            script.Do("the wheel answers and is found again", () => { wheel.Dead = false; page.SetFound(found); });
+            script.Do("Automatic filter on, and off before it's sent", () => { script.Press("Automatic filter"); script.Press("Automatic filter"); });
+            script.Do("Strength 60 is taken without an answer", () => { wheel.Silent = 0x8136; script.Slide("Strength", 60); });
+            script.Slide("Strength", 50);
+            var bytes = FakeHidpp.Hex("00" + "080000000080" + new string('0', 48));
+            script.Do("the wheel is straight ahead", () => { page.Received(DirectDriveInput.Layout.Decode(bytes, bytes.Length)); page.ShowLive(); });
+            script.Pick("G-Lite preset", "Narrow");
+            script.Pick("View", "Calibration");
+            // Its custom curve shows at 50, and a click there makes it a straight line.
+            script.Drag("Steering sensitivity", 50);
+            script.Do("the wheel hides its points, Steering sensitivity 70", () => { wheel.HidesPoints = true; script.Slide("Steering sensitivity", 70); });
+            script.Pick("View", "Settings");
+            script.Slide("Rotation range", 540);
+            script.Do("the screen is left and shown again", () => { page.Hidden(); page.Shown(); });
+            script.Slide("Damping", 30);
+            return script.Text + Backups.List(found.SettingsKey).Count + " backups\n";
+        }
+    }
+
+    // An RS50 opened with a preset picked before that isn't what it has now: nothing is sent.
+    static string Rs50Kept()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|rs50", Name = "RS50 Racing Wheel", Kind = "wheel", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c276&mi_00"
+        };
+        Settings.Set("profile." + found.SettingsKey + ".Loose", "540,80,0,1,0,100,30");
+        Settings.Set("preset." + found.SettingsKey, "Loose");
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeRs50())))
+        {
+            script.Do("the wheel is found again", () => ((DirectDrivePage)script.Page).SetFound(found));
+            return script.Text;
+        }
+    }
+
     // The POWERPLAY mat's logo on 0x8070, one zone: no zone row, no picture, no Screen effect.
     static string Powerplay()
     {
@@ -3684,6 +3806,9 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g19", G19);
         yield return new KeyValuePair<string, Func<string>>("g29", G29);
         yield return new KeyValuePair<string, Func<string>>("g29kept", G29Kept);
+        yield return new KeyValuePair<string, Func<string>>("rs50", Rs50);
+        yield return new KeyValuePair<string, Func<string>>("rs50kept", Rs50Kept);
+        yield return new KeyValuePair<string, Func<string>>("rs50trouble", Rs50Trouble);
         yield return new KeyValuePair<string, Func<string>>("prox60", Generic);
         yield return new KeyValuePair<string, Func<string>>("rapid", RapidTkl);
         yield return new KeyValuePair<string, Func<string>>("rapidanalog", RapidAnalog);

@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
 // Logitech's wheels, pedals and shifters by USB id (docs/research/wheels-and-other.md): listed outside the HID++ scan, which waits
-// seconds for a direct drive wheel that answers on a collection it doesn't read (docs/research/rs50.md). The G29 has its own screen.
+// seconds for a direct drive wheel that answers on a collection it doesn't read (docs/research/rs50.md). The G29 and the RS50 have their own screens.
 static class RacingGear
 {
     public static readonly Dictionary<string, string[]> Names = new Dictionary<string, string[]>
@@ -61,6 +62,25 @@ static class RacingGear
         return products.Any(product => product != null && product.IndexOf("RS50", StringComparison.OrdinalIgnoreCase) >= 0)
             ? Names["C276"][0] : Names[pid][0];
     }
+
+    // A device's HID++ collections: where 20-byte requests go, and the one with 64-byte answers (a direct drive wheel's), null without.
+    public class Collections { public int Page; public string Requests, Answers; }
+
+    public static List<Collections> HidppCollections(string pid)
+    {
+        var vendor = Devices.PlainIds(pid).Select(Devices.PathOf).Select(path =>
+        {
+            int page, outputLength;
+            Devices.ReadHidCaps(path, out page, out outputLength);
+            return new { path, page, outputLength };
+        }).Where(collection => collection.page >= 0xFF00 && collection.page != ForcePage).ToList();
+        return vendor.Where(collection => collection.outputLength == 20).Select(requests => new Collections
+        {
+            Page = requests.page, Requests = requests.path,
+            Answers = vendor.Where(collection => collection.page == requests.page && collection.outputLength == 64)
+                .Select(collection => collection.path).FirstOrDefault()
+        }).ToList();
+    }
 }
 
 // HID++ 2.0 with a wheel. The direct drive ones answer a 20-byte request with 64 bytes, on a collection of their own.
@@ -68,21 +88,41 @@ class RacingHidpp : Hidpp
 {
     const int LongLength = 20, VeryLongLength = 64;
     readonly byte deviceIndex;
+    readonly string longPath, veryLongPath;
     readonly FileStream longStream, veryLongStream;
     readonly byte[] longBuffer = new byte[LongLength], veryLongBuffer = new byte[VeryLongLength];
     Task<int> longRead, veryLongRead;
     int calls;
+    // Software ids 2 to 5, or 6 to 9 for the report: every open handle gets every answer, and one to the other's call would be taken.
+    public int FirstId = 2;
     public int Timeout = 3000;
 
     // veryLongPath is null for a wheel without that collection.
     public RacingHidpp(string longPath, string veryLongPath, byte index) : base(false)
     {
         deviceIndex = index;
+        this.longPath = longPath;
+        this.veryLongPath = veryLongPath;
         longStream = Open(longPath);
         if (veryLongPath == null) return;
         try { veryLongStream = Open(veryLongPath); }
         catch (IOException) { longStream.Dispose(); throw; }
     }
+
+    // For a simulated wheel.
+    protected RacingHidpp() : base(false) { }
+
+    // The wheel itself, on the collections it has now.
+    public static RacingHidpp Open(FoundDevice found)
+    {
+        var collections = RacingGear.HidppCollections(Regex.Match(found.Path, "PID_([0-9A-F]{4})", RegexOptions.IgnoreCase).Groups[1].Value)
+            .FirstOrDefault();
+        if (collections == null) throw new IOException("The wheel's settings can't be reached. Is it plugged in, in PC mode?");
+        return new RacingHidpp(collections.Requests, collections.Answers, 0xFF);
+    }
+
+    // A device behind the wheel, by its port. The caller disposes it.
+    public virtual Hidpp Behind(byte index) { return new RacingHidpp(longPath, veryLongPath, index) { DeviceLabel = DeviceLabel }; }
 
     static FileStream Open(string path)
     {
@@ -100,7 +140,7 @@ class RacingHidpp : Hidpp
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
         // Software ids 2 to 9: G HUB's are A to F, and an RS50 turned by itself when a program's overlapped them (forza-drift-dash).
-        byte call = (byte)(fn << 4 | 2 + calls++ % 8);
+        byte call = (byte)(fn << 4 | FirstId + calls++ % 4);
         var message = new byte[LongLength];
         message[0] = 0x11; message[1] = deviceIndex; message[2] = featureIndex; message[3] = call;
         Array.Copy(parameters, 0, message, 4, parameters.Length);

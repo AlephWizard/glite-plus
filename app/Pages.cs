@@ -109,6 +109,9 @@ abstract class DevicePage : Control, IPage
 
     protected bool Demo { get { return session.Demo; } }
 
+    // After the work queued before; the next work connects again.
+    protected void Disconnect() { session.Close(); }
+
     protected FlatButton BackupsButton(string noun)
     {
         headerBackupsButton = Ui.Add(this,
