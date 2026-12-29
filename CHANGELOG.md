@@ -1,10 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.31-beta] - 2026-12-29
 
 ### Fixed
 
 - ASTRO A30: the volume can be changed once the headset was turned off and on, also when it doesn't say its level, and the equalizer once the headset said its sidetone, noise gate and mix. Its screen says when it waits for the battery, which the headset only sends now and then, and its report gives the time of each event; from @felipepastorecosta's second report (#60).
+- Revert to a preset that leaves a setting as it is no longer shows the preset as changed.
 
 ## [0.1.30-beta] - 2026-12-29
 
