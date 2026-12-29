@@ -5,10 +5,13 @@
 ### Added
 
 - **RS50** (untested, a report from a real one helps): a live picture of the wheel, pedals and buttons; the wheel's profile, rotation range, strength, damping, filter, TrueForce, brake force and combined pedals; rev lights; buttons as keys, clicks or media keys; a sensitivity for the steering and each pedal; the center. Its motor is strong: keep clear of the wheel while changing a setting.
+- **ASTRO A30** (untested), through its 2.4 GHz dongle: volume, game and voice mix, sidetone and noise gate for each microphone, equalizer and battery. Turn the headset off and on once for its settings to show.
+- A50 X: the sidetone goes to 11 (of 6). Experimental: the headset may refuse it, or be much louder.
 
 ### Changed
 
 - G29: fewer labels and hints on its screen.
+- A50 X: volume, mix and sidetone confirmed working on a real one, by EmperorRosko on Reddit.
 
 ## [0.1.28-beta] - 2026-12-29
 

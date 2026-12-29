@@ -81,6 +81,11 @@ class FoundDevice
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0B(0B|1C)", RegexOptions.IgnoreCase); }
     }
+    // The ASTRO A30's dongle, under ASTRO's vendor id: 004F, and the PlayStation and PC one, 0050 (A30.cs, docs/research/a30.md).
+    public bool IsA30
+    {
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, "VID_9886&PID_00(4F|50)", RegexOptions.IgnoreCase); }
+    }
     // The PRO X 2 LIGHTSPEED's dongle (0AF7), Centurion on its FFA0 collection, the headset behind its bridge (ProX2Dongle.cs,
     // docs/research/prox2.md). Not the PRO X 2 that HeadsetControl lists under 0AFB and 0AFC, which speaks HID++.
     public bool IsProX2

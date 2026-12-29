@@ -477,6 +477,22 @@ class MainWindow : Form
             }));
             return;
         }
+        if (report[0] == A30Dongle.ReportId)
+        {
+            var message = A30Dongle.Message(report);
+            if (message == null) return;
+            BeginInvoke((Action)(() =>
+            {
+                var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.IsA30);
+                if (device == null) return;
+                A30Protocol.Keep(message);
+                var battery = A30Protocol.BatteryHeard(message);
+                if (battery != null) ShowBattery(device, battery);
+                Control page;
+                if (pages.TryGetValue(device.Key, out page) && page is A30Page) ((A30Page)page).Heard(message);
+            }));
+            return;
+        }
         if (report[0] == 0x10 && report[2] == 0x41)
         {
             // A device that connects again may have been off too briefly for the scan to see it gone (a G515 turned off and on), so
@@ -524,7 +540,7 @@ class MainWindow : Form
             .Distinct()
             .OrderBy(path => path)
             .ToList();
-        var widePaths = list.Where(device => device.IsA50X).Select(device => device.Path).Distinct().OrderBy(path => path).ToList();
+        var widePaths = list.Where(device => device.IsA50X || device.IsA30).Select(device => device.Path).Distinct().OrderBy(path => path).ToList();
         var key = string.Join("|", paths.Concat(widePaths));
         if (key == watched && (watch == null || !watch.Ended)) return;
         watched = key;

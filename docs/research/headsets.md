@@ -27,7 +27,8 @@ Rows are individual implementations. Some implementations group retail products 
 - **Centurion G522, PID 0B18 receiver**: prefix 50 23; dynamic feature discovery through the bridge. OpenRGB and Solaar additionally identify 0B19 wired. HeadsetControl's declaration only lists 0B18, so its capabilities are not independent proof for 0B19.
 - **ASTRO A50 Gen 5, 046D:0B1C**: report 02, 64 bytes, FF32/0074, interface 8. HeadsetControl calls it neither HID++ nor Centurion, but its frames are the A50 X's Centurion ones at fixed indexes ([a50x.md](a50x.md#other-sources)). The reference documents battery, game/chat mix, sidetone, dock LED brightness, hardware volume, noise gate and parametric EQ as hardware-verified.
 - **ASTRO A50 X, 046D:0B0B**: the same interface as the Gen 5 (FF32/0074, MI_08, report 02), with Centurion's framing and feature ids: [a50x.md](a50x.md).
-- **ASTRO A50 Gen 4**: PID 002C is under **ASTRO VID 9886**, not Logitech 046D; check the implementation's getVendorId. FF32/0074 interface 6. This can never pass G-Lite's current 046D-only discovery.
+- **ASTRO A30, 9886:004F and 0050**: Centurion in the dongle's F2 reports, writes only: [a30.md](a30.md).
+- **ASTRO A50 Gen 4**: PID 002C is under **ASTRO VID 9886**, not Logitech 046D; check the implementation's getVendorId. FF32/0074 interface 6. G-Lite's discovery takes 046D and the A30's two ids only.
 
 The common word LIGHTSPEED does not establish the same control transport. Name filters that accept ASTRO/A50 are insufficient when discovery rejects the device's VID, usage page or report length.
 
@@ -53,4 +54,4 @@ The common word LIGHTSPEED does not establish the same control transport. Name f
 
 ## Audio models without a verified control route here
 
-G35 0A15, G430 0A4D (local LGS manifests); G435, G321/G325, G335, G331/G332, G230/G231, G333, G432 analog-only use, ASTRO A10/A20/A20 X/A30/A40/MixAmp/A50 X. These names are backlog entries, not support claims. Obtain the exact USB dongle/interface where applicable; analog headsets cannot be configured over USB without a controllable adapter. For A20 X, [HeadsetControl issue search](https://github.com/Sapd/HeadsetControl/issues?q=A20+X) includes a request labeled 046D:0B34, which is a lead only.
+G35 0A15, G430 0A4D (local LGS manifests); G435, G321/G325, G335, G331/G332, G230/G231, G333, G432 analog-only use, ASTRO A10/A20/A20 X/A40/MixAmp. These names are backlog entries, not support claims. Obtain the exact USB dongle/interface where applicable; analog headsets cannot be configured over USB without a controllable adapter. For A20 X, [HeadsetControl issue search](https://github.com/Sapd/HeadsetControl/issues?q=A20+X) includes a request labeled 046D:0B34, which is a lead only.

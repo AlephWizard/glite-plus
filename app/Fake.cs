@@ -2099,6 +2099,9 @@ static class FakeCenturion
 class FakeA50X : A50XBaseStation
 {
     public int Battery = 89, Volume = 15, Mix = 6, Sidetone = 3, NoiseGate = 0, Light = 50, SleepMinutes = 30, Tones = 1;
+    // The loudest sidetone it takes, above the 6 it counts; louder is refused, or kept at it with CapsSidetone.
+    public int LoudestSidetone = 11;
+    public bool CapsSidetone;
     public bool Docked;
     bool silentRoot;
     // Root answers nothing, as on an A50 Gen 5 that falls back to the known indexes.
@@ -2200,7 +2203,7 @@ class FakeA50X : A50XBaseStation
                 break;
             case 0x0604:
                 if (fn == 0) return new byte[] { 0x01, 0x01, 0xFF, (byte)Sidetone };
-                if (fn == 1) { FakeCenturion.Need(parameters, 3); if (parameters[2] > 6) throw new HidppError(0x0B, "out of range"); Sidetone = parameters[2]; return none; }
+                if (fn == 1) { FakeCenturion.Need(parameters, 3); if (parameters[2] > LoudestSidetone && !CapsSidetone) throw new HidppError(0x0B, "out of range"); Sidetone = Math.Min(LoudestSidetone, (int)parameters[2]); return none; }
                 if (fn == 2) return new byte[] { 0xEE, 0x00, 0x07 };
                 break;
             case 0x0609:
@@ -2252,6 +2255,28 @@ class FakeA50X : A50XBaseStation
                 break;
         }
         throw new HidppError(2, "no such function");
+    }
+}
+
+// The A30's dongle, which only takes writes (docs/research/a30.md): the last frame, for the tests, and the headset's events, as its
+// notes have them captured.
+class FakeA30 : A30Dongle
+{
+    public byte[] LastFrame;
+    // What the headset sends when it connects: volume, sidetone, noise gate, mix, equalizer, battery.
+    public static readonly string[] Connecting = { "07001000", "080002002801 28", "09000200000100", "0A000A", "0E00040000000000", "0200484600" };
+
+    public override void Dispose() { }
+
+    protected override void WriteFrame(byte[] frame) { Latency.Pause(); LastFrame = frame; }
+
+    // The demo's headset has been heard before.
+    public static Hidpp For(FoundDevice found)
+    {
+        var settings = A30Protocol.Remembered(found.SettingsKey);
+        if (settings.Volume < 0) foreach (var message in Connecting) A30Protocol.Heard(FakeHidpp.Hex(message.Replace(" ", "")), settings);
+        A30Protocol.Remember(found.SettingsKey, settings);
+        return new FakeA30();
     }
 }
 
@@ -3041,6 +3066,9 @@ static class DemoDevices
             // Found as the scan finds it (docs/reports/a50x-0b0b-20261207-2117.txt, #40): its FF32 collection, MI_08.
             new FoundDevice { Key = "demo|a50x", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
                 PlainHid = true, HasVendorCollection = true, Battery = 89, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08" },
+            // As the scan would find it (docs/research/a30.md).
+            new FoundDevice { Key = "demo|a30", Name = "ASTRO A30", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 004F",
+                PlainHid = true, HasVendorCollection = true, Battery = 72, Path = @"\\?\hid#vid_9886&pid_004f&mi_00&col02" },
             // Found as the scan finds it (docs/reports/prox2-0af7-20261210-2305.txt): its FFA0 collection, MI_03&COL03.
             new FoundDevice { Key = "demo|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
                 Models = "USB 0AF7", PlainHid = true, HasVendorCollection = true, Battery = 97,

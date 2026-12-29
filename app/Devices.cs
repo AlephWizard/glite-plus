@@ -35,7 +35,7 @@ static class Devices
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_Interface_List(ref Guid interfaceClass, string deviceId, char[] buffer, int length, int flags);
 
-    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase);
+    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase);
     // Audio devices, and old devices that may not speak HID++ (or answer it): listed for their report when the HID++ scan didn't find them.
     // Ids from docs/research/device-map.md and usb-id-registry.md. Each keyboard by its G-key or LCD component, so it's listed once.
     static readonly Regex UnfoundModels = new Regex(
@@ -44,6 +44,8 @@ static class Devices
     {
         { "C22D", new[] { "G510 Gaming Keyboard", "keyboard" } },
         { "C22E", new[] { "G510 Gaming Keyboard", "keyboard" } },
+        { "004F", new[] { "ASTRO A30", "headset" } },
+        { "0050", new[] { "ASTRO A30", "headset" } },
         { "C216", new[] { "Gamepad F310", "gamepad" } },
         { "C218", new[] { "Rumble Gamepad F510", "gamepad" } },
         { "C219", new[] { "Wireless Gamepad F710", "gamepad" } },
@@ -77,7 +79,7 @@ static class Devices
 
     public static string[] HidIds() { return Ids(HidClass, @"\\?\HID#"); }
 
-    // Logitech's ids Windows lists now with this interface class.
+    // Logitech's ids Windows lists now with this interface class, and the A30's, under ASTRO's vendor id.
     static string[] Ids(string interfaceClass, string start)
     {
         var classId = new Guid(interfaceClass.Substring(2, 36));
@@ -89,7 +91,7 @@ static class Devices
             if (CM_Get_Device_Interface_List(ref classId, null, buffer, length, 0) != 0) continue;
             return new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(path => path.StartsWith(start, StringComparison.OrdinalIgnoreCase)
-                    && path.IndexOf("046D", StringComparison.OrdinalIgnoreCase) >= 0 && path.LastIndexOf("#{") > 4)
+                    && Regex.IsMatch(path, "046D|VID_9886&PID_00(4F|50)", RegexOptions.IgnoreCase) && path.LastIndexOf("#{") > 4)
                 .Select(path => path.Substring(4, path.LastIndexOf("#{") - 4).Replace('#', '\\').ToUpperInvariant()).ToArray();
         }
         return new string[0];
@@ -143,10 +145,11 @@ static class Devices
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
             // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
             // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
-            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md). The G29 takes its commands on its joystick collection, page 1,
-            // and the other racing gear is listened to there.
+            // PRO X 2 LIGHTSPEED on FFA0 (docs/research/prox2.md), the A30 on FF03 (docs/research/a30.md).
+            // The G29 takes its commands on its joystick collection, page 1, and the other racing gear is listened to there.
             int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
                 : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" ? 0xFFA0
+                : pid == "004F" || pid == "0050" ? 0xFF03
                 : racing != null ? 0x0001 : 0;
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
@@ -159,14 +162,17 @@ static class Devices
             var device = new FoundDevice
             {
                 Key = "plain|" + pid, Path = vendor ?? paths[0], HasVendorCollection = vendor != null,
-                // The PRO X 2's dongle is its LIGHTSPEED receiver, as the PRO X Wireless's is (relabelled in ScanPort).
-                Name = name, Kind = kind, Link = pid == "0AF7" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
+                // The PRO X 2's and the A30's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is (relabelled in ScanPort).
+                Name = name, Kind = kind, Link = pid == "0AF7" || pid == "004F" || pid == "0050" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
             if (device.IsA50X || device.IsProX2) CenturionBattery(device);
+            if (device.IsA30) { device.Battery = A30Protocol.LastBattery.Battery; device.Charging = A30Protocol.LastBattery.Charging; }
             if (racing != null) device.Version = Version(device.Path);
             if (device.IsG29 || device.IsG29InOtherMode) device.Name = RacingGear.Names["C24F"][0];
             plain.Add(device);
         }
+        // Unplugged: the headset may come back at another level, or off.
+        if (!plain.Any(device => device.IsA30)) A30Protocol.ForgetBattery();
         return plain;
     }
 
@@ -673,10 +679,13 @@ class DeviceWatcher : IDisposable
     // A listener couldn't start, or stopped on an error, as when its device was unplugged: MainWindow.Listen then makes a new watcher.
     public volatile bool Ended;
 
-    // widePaths: the A50 X's base stations, whose events are 64-byte reports (A50XBaseStation).
+    // widePaths: the A50 X's base stations, whose events are 64-byte reports (A50XBaseStation), and the A30's dongles, whose
+    // collection may have a longer one than its events (A30Dongle).
     public DeviceWatcher(IEnumerable<string> paths, IEnumerable<string> widePaths, Action<string, byte[]> heard)
     {
-        foreach (var path in widePaths) Listen(path, path, A50XBaseStation.ReportLength, heard);
+        foreach (var path in widePaths)
+            using (var handle = Devices.OpenSync(path, 0))
+                Listen(path, path, Math.Max(A50XBaseStation.ReportLength, handle.IsInvalid ? 0 : Hidpp.InputLength(handle)), heard);
         foreach (var path in paths)
         {
             Listen(path, path, 20, heard);

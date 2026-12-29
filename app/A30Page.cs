@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+
+// The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset can't be asked: it says its settings when it
+// connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
+// be changed once it has been heard.
+class A30Page : CenturionPage<A30Settings, A30State>
+{
+    static readonly string[] MicrophoneNames = { "Internal", "Boom" };
+    readonly RoundedBox headset, equalizer;
+    readonly RowText volumeText, mixText, modeText;
+    readonly Slider volume, mix;
+    readonly Label volumeValue, mixValue;
+    readonly Dropdown mode;
+    // By microphone.
+    readonly RowText[] sideTexts = new RowText[2], gateTexts = new RowText[2];
+    readonly Slider[] sidetones = new Slider[2];
+    readonly Label[] sideValues = new Label[2];
+    readonly Dropdown[] gates = new Dropdown[2];
+    // The bands' rows show with Custom only.
+    readonly int[] bandRows = new int[A30Protocol.Frequencies.Length];
+    readonly Slider[] bands = new Slider[A30Protocol.Frequencies.Length];
+    readonly Label[] bandValues = new Label[A30Protocol.Frequencies.Length];
+    // The features written that no event has shown since.
+    readonly HashSet<int> unconfirmed = new HashSet<int>();
+    // A preset picked, until it's sent.
+    volatile A30Settings presetToSend;
+    // The volume wheel sends an event a step: settings.txt is written once they stop.
+    readonly Timer rememberLater = new Timer { Interval = 1000 };
+
+    public A30Page(FoundDevice found, Hidpp fake) : base(found, fake, "", "")
+    {
+        rememberLater.Tick += (s, e) => { if (Queue.IsCompleted) RememberNow(); };
+        Label heading;
+        headset = rows.Section("Headset", out heading);
+        volume = AddBand(headset, "Volume", A30Protocol.MostVolume, value =>
+        {
+            if (current.Volume < 0) return false;
+            current.Volume = value;
+            return true;
+        }, out volumeText, out volumeValue);
+        volumeText.Title.Text = "Volume";
+        mix = AddBand(headset, "Game and voice", A30Protocol.MostMix, value =>
+        {
+            if (current.Mix < 0) return false;
+            current.Mix = value;
+            return true;
+        }, out mixText, out mixValue);
+        mixText.Title.Text = "Game and voice";
+
+        AddMicrophone(A30Protocol.Boom);
+        AddMicrophone(A30Protocol.Internal);
+
+        equalizer = rows.Section("Equalizer", out heading);
+        int modeRow = rows.Row(equalizer);
+        modeText = Rows.Row(equalizer, modeRow, "Preset", "");
+        mode = Rows.Dropdown(equalizer, modeRow, "Equalizer preset");
+        mode.Picked += index =>
+        {
+            if (index >= A30Protocol.Modes.Length) return;
+            current.Mode = A30Protocol.Modes[index];
+            if (current.Mode == A30Protocol.Custom && current.Gains == null) current.Gains = new int[bands.Length];
+            Changed(true);
+        };
+        for (int i = 0; i < bands.Length; i++)
+        {
+            int band = i;
+            var frequency = HeadsetPage.FrequencyText(A30Protocol.Frequencies[i]);
+            RowText bandText;
+            // AddBand makes the next row.
+            bandRows[i] = (i + 1) * Ui.RowHeight;
+            bands[i] = AddBand(equalizer, frequency, 2 * A30Protocol.MostGain, value =>
+            {
+                if (current.Gains == null) return false;
+                current.Gains[band] = value - A30Protocol.MostGain;
+                return true;
+            }, out bandText, out bandValues[i]);
+            bandText.Title.Text = frequency;
+        }
+        RefreshControls();
+    }
+
+    void AddMicrophone(int microphone)
+    {
+        Label heading;
+        string name = MicrophoneNames[microphone];
+        var box = rows.Section(name + " microphone", out heading);
+        sidetones[microphone] = AddBand(box, name + " sidetone", A30Protocol.MostSidetone, value =>
+        {
+            if (current.Sidetone[microphone] < 0) return false;
+            current.Sidetone[microphone] = value;
+            return true;
+        }, out sideTexts[microphone], out sideValues[microphone]);
+        sideTexts[microphone].Title.Text = "Sidetone";
+        int gateRow = rows.Row(box);
+        gateTexts[microphone] = Rows.Row(box, gateRow, "Noise gate", "");
+        var gate = gates[microphone] = Rows.Dropdown(box, gateRow, name + " noise gate");
+        gate.Items.AddRange(A30Protocol.GateNames);
+        gate.Picked += index => { current.NoiseGate[microphone] = index; Changed(true); };
+    }
+
+    void RememberNow()
+    {
+        rememberLater.Stop();
+        A30Protocol.Remember(found.SettingsKey, sent);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            if (rememberLater.Enabled) RememberNow();
+            rememberLater.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    // Nothing is sent to read it.
+    protected override A30State ReadDevice(Hidpp hidpp)
+    {
+        return new A30State { Set = rememberLater.Enabled ? sent.Clone() : A30Protocol.Remembered(found.SettingsKey), Heard = state != null && state.Heard };
+    }
+
+    protected override A30Settings SettingsOf(A30State read) { return read.Set; }
+
+    protected override void WriteDevice(Hidpp hidpp, A30State deviceState, A30Settings want, A30Settings last)
+    {
+        var preset = presetToSend;
+        presetToSend = null;
+        var written = A30Protocol.Write(hidpp, want, last, preset);
+        lock (unconfirmed) unconfirmed.UnionWith(written);
+        A30Protocol.Remember(found.SettingsKey, want);
+    }
+
+    protected override void KeepHeld(A30Settings want)
+    {
+        if (volume.Dragging) want.Volume = sent.Volume;
+        if (mix.Dragging) want.Mix = sent.Mix;
+        for (int i = 0; i < 2; i++) if (sidetones[i].Dragging) want.Sidetone[i] = sent.Sidetone[i];
+        if (bands.Any(band => band.Dragging)) want.Gains = sent.Gains == null ? null : (int[])sent.Gains.Clone();
+    }
+
+    protected override bool Unanswered
+    {
+        get
+        {
+            return current.Volume < 0 && current.Mix < 0 && current.Mode < 0 && current.Sidetone.All(level => level < 0)
+                && current.NoiseGate.All(gate => gate < 0);
+        }
+    }
+
+    protected override void ClearStatus()
+    {
+        if (state == null) base.ClearStatus();
+        else if (Unanswered) ShowStatus("Turn the headset off and on: it says its settings when it connects", true);
+        else
+        {
+            bool waits;
+            lock (unconfirmed) waits = unconfirmed.Count > 0;
+            ShowStatus(waits || current.ToMemory() != sent.ToMemory() ? "Sent to the headset, which doesn't confirm it"
+                : state.Heard ? "Matches the headset" : "As last heard from the headset, or sent to it");
+        }
+    }
+
+    protected override string MoreReport() { return A30Protocol.Report(); }
+
+    // A preset sets only what the headset has said it holds.
+    protected override void ApplyPreset(string text)
+    {
+        var preset = A30Settings.FromText(text);
+        if (preset == null || state == null) return;
+        var next = current.Clone();
+        for (int i = 0; i < 2; i++)
+        {
+            if (next.Sidetone[i] >= 0 && preset.Sidetone[i] >= 0) next.Sidetone[i] = Math.Min(A30Protocol.MostSidetone, preset.Sidetone[i]);
+            if (next.NoiseGate[i] >= 0 && preset.NoiseGate[i] >= 0 && preset.NoiseGate[i] < A30Protocol.GateNames.Length)
+                next.NoiseGate[i] = preset.NoiseGate[i];
+        }
+        if (next.Mode >= 0 && A30Protocol.Modes.Contains(preset.Mode) && (preset.Mode != A30Protocol.Custom || preset.Gains != null))
+        {
+            next.Mode = preset.Mode;
+            if (preset.Gains != null) next.Gains = (int[])preset.Gains.Clone();
+        }
+        presetToSend = preset;
+        current = next;
+        Changed(true);
+    }
+
+    static string MixText(int value)
+    {
+        int middle = A30Protocol.MostMix / 2;
+        return value == middle ? "Even" : value > middle ? "Game +" + (value - middle) : "Voice +" + (middle - value);
+    }
+
+    static void ShowSlider(Slider slider, RowText text, Label valueLabel, bool known, int value, string valueText)
+    {
+        text.Enable(known);
+        slider.Enabled = known;
+        if (known && !slider.Dragging) slider.Value = value;
+        valueLabel.Text = known ? valueText : "";
+        slider.Invalidate();
+    }
+
+    protected override void RefreshControls()
+    {
+        loading = true;
+        bool ready = state != null, custom = ready && current.Mode == A30Protocol.Custom && current.Gains != null;
+        foreach (int row in bandRows) rows.ShowRow(equalizer, row, custom);
+        FitBody(rows.Place(Scaled, true));
+
+        ShowSlider(volume, volumeText, volumeValue, ready && current.Volume >= 0, current.Volume, current.Volume + " of " + A30Protocol.MostVolume);
+        ShowSlider(mix, mixText, mixValue, ready && current.Mix >= 0, current.Mix, MixText(current.Mix));
+        for (int i = 0; i < 2; i++)
+        {
+            int level = current.Sidetone[i];
+            ShowSlider(sidetones[i], sideTexts[i], sideValues[i], ready && level >= 0, level, level == 0 ? "Off" : level + "%");
+            bool hasGate = ready && current.NoiseGate[i] >= 0;
+            gateTexts[i].Enable(hasGate);
+            gates[i].Enabled = hasGate;
+            gates[i].Index = hasGate ? current.NoiseGate[i] : -1;
+            gates[i].Invalidate();
+        }
+        bool hasMode = ready && current.Mode >= 0;
+        int picked = Array.IndexOf(A30Protocol.Modes, current.Mode);
+        modeText.Enable(hasMode);
+        mode.Items.Clear();
+        mode.Items.AddRange(A30Protocol.ModeNames);
+        // One set by another app.
+        if (hasMode && picked < 0) mode.Items.Add("Other");
+        mode.Enabled = hasMode;
+        mode.Index = !hasMode ? -1 : picked < 0 ? mode.Items.Count - 1 : picked;
+        mode.Invalidate();
+        for (int i = 0; i < bands.Length; i++)
+        {
+            int gain = custom ? current.Gains[i] : 0;
+            if (!bands[i].Dragging) bands[i].Value = gain + A30Protocol.MostGain;
+            bandValues[i].Text = (gain > 0 ? "+" : "") + gain + " dB";
+            bands[i].Invalidate();
+        }
+        loading = false;
+    }
+
+    static bool Knows(A30Settings settings, int feature)
+    {
+        return feature == A30Protocol.Sidetone ? settings.Sidetone.All(level => level >= 0)
+            : feature == A30Protocol.NoiseGate ? settings.NoiseGate.All(gate => gate >= 0)
+            : feature == A30Protocol.Equalizer && settings.Mode >= 0;
+    }
+
+    // What the headset says it holds, on connecting or after its wheel and buttons. Dropped for a setting being changed, since it may
+    // be older, and kept until the changes queued before are sent.
+    public void Heard(byte[] message)
+    {
+        int feature = A30Protocol.Heard(message);
+        if (feature == 0) return;
+        if (state != null && !A30Protocol.Same(current, sent, feature)) return;
+        if (!Queue.IsCompleted && IsHandleCreated)
+        {
+            Queue.ContinueWith(_ => { if (IsHandleCreated) BeginInvoke((Action)(() => Heard(message))); });
+            return;
+        }
+        if (state == null)
+        {
+            var remembered = A30Protocol.Remembered(found.SettingsKey);
+            A30Protocol.Heard(message, remembered);
+            A30Protocol.Remember(found.SettingsKey, remembered);
+            return;
+        }
+        state.Heard = true;
+        lock (unconfirmed) unconfirmed.Remove(feature);
+        // Revert keeps the wheel's and the buttons' changes, and undoes only G-Lite's.
+        if (!Unsaved || !Knows(stored, feature)) A30Protocol.Heard(message, stored);
+        A30Protocol.Heard(message, current, sent);
+        rememberLater.Stop();
+        rememberLater.Start();
+        RefreshControls();
+        Edited();
+        ClearStatus();
+    }
+}

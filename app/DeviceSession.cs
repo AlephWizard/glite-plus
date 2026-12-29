@@ -53,6 +53,7 @@ class DeviceSession
                 if (connection == null)
                 {
                     connection = fake ?? (Found.IsA50X ? new A50XBaseStation(Found.Path)
+                        : Found.IsA30 ? new A30Dongle(Found.Path)
                         : Found.IsProX2 ? new ProX2Dongle(Found.Path)
                         : Found.IsRs50 ? RacingHidpp.Open(Found)
                         : new Hidpp(Found.Path, Found.Index, Found.ShortPath));

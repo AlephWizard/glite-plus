@@ -40,11 +40,16 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         mix.Max = A50XProtocol.MostMix;
         mix.Step = 1;
         mix.Changed += (s, e) => { current.Mix = mix.Value; Changed(false); };
-        sideRow = rows.Row(headset);
-        sideText = Rows.Row(headset, sideRow, "Sidetone", "");
-        sidetone = Rows.Slider(headset, sideRow, "Sidetone", out sideValue);
-        sidetone.Step = 1;
-        sidetone.Changed += (s, e) => { current.Sidetone = sidetone.Value; Changed(false); };
+        // The row AddBand makes.
+        sideRow = mixRow + Ui.RowHeight;
+        // Sent once let go: the steps above those the base station counts may be much louder.
+        sidetone = AddBand(headset, "Sidetone", A50XProtocol.LoudestSidetone, value =>
+        {
+            if (current.Sidetone < 0) return false;
+            current.Sidetone = value;
+            return true;
+        }, out sideText, out sideValue);
+        sideText.Title.Text = "Sidetone";
         tonesRow = rows.Row(headset);
         tonesText = Rows.Row(headset, tonesRow, "Headset tones", "");
         tones = Rows.Dropdown(headset, tonesRow, "Headset tones");
@@ -130,6 +135,7 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
 
     protected override void KeepHeld(A50XSettings want)
     {
+        if (sidetone.Dragging) want.Sidetone = sent.Sidetone;
         for (int instance = 0; instance < 2; instance++)
             if (Holding(instance)) want.Bands[instance] = sent.Bands[instance] == null ? null : (int[])sent.Bands[instance].Clone();
     }
@@ -142,7 +148,7 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         var preset = A50XSettings.FromText(text);
         if (preset == null || state == null) return;
         var next = current.Clone();
-        if (next.Sidetone >= 0 && preset.Sidetone >= 0) next.Sidetone = Math.Min(state.MostSidetone, preset.Sidetone);
+        if (next.Sidetone >= 0 && preset.Sidetone >= 0) next.Sidetone = Math.Min(A50XProtocol.LoudestSidetone, preset.Sidetone);
         if (next.NoiseGate >= 0 && state.Gates.Contains(preset.NoiseGate)) next.NoiseGate = preset.NoiseGate;
         if (next.Light >= 0 && preset.Light >= 0) next.Light = Math.Min(100, preset.Light);
         if (next.SleepMinutes >= 0 && preset.SleepMinutes >= 0) next.SleepMinutes = Math.Min(255, preset.SleepMinutes);
@@ -191,7 +197,6 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         mix.Invalidate();
         sideText.Enable(hasSide);
         sidetone.Enabled = hasSide;
-        sidetone.Max = ready ? state.MostSidetone : 6;
         if (hasSide && !sidetone.Dragging) sidetone.Value = current.Sidetone;
         sideValue.Text = !hasSide ? "" : current.Sidetone == 0 ? "Off" : current.Sidetone + " of " + state.MostSidetone;
         sidetone.Invalidate();
@@ -261,8 +266,7 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
     // and the step written again brings it back (LibreHub).
     void SendSidetoneAgain()
     {
-        if (current.Sidetone < 0) return;
-        int step = current.Sidetone;
-        RunOnDevice(hidpp => A50XProtocol.SetSidetone(hidpp, step), null, message => { });
+        // What was sent, once the changes queued before are: a slider still held isn't.
+        if (sent.Sidetone >= 0) RunOnDevice(hidpp => A50XProtocol.SetSidetone(hidpp, sent.Sidetone), null, message => { });
     }
 }

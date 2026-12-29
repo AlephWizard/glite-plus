@@ -33,7 +33,7 @@ These come from reading `app/Devices.cs`, `app/FoundDevice.cs`, `app/MouseProtoc
 - `FoundDevice.IsMouse` requires 2201. Known 2202-only captures establish a real missing family.
 - `MouseProtocol` sets DPI with 2201 and rate with 8060. Newer argument layouts/rate indexes require separate dispatch.
 - Mouse writable profiles are gated to format 3. That restriction should stay until other formats are validated, even if upstream libraries accept them.
-- Device discovery only considers Logitech VID 046D, collections with output length 7 or 20, and requires a long collection. This is insufficient evidence of discovery for Centurion, ASTRO VID9886, X56 VID0738, custom G300/G600 feature reports or modern wheel replies.
+- Device discovery only considers Logitech VID 046D (and the A30's two 9886 ids), collections with output length 7 or 20, and requires a long collection. This is insufficient evidence of discovery for Centurion, ASTRO VID9886, X56 VID0738, custom G300/G600 feature reports or modern wheel replies.
 - Receiver enumeration probes slots 1–6. libratbag's POWERPLAY mat explicitly uses index 7.
 - Battery through 1001/1F20 is converted with a straight-line estimate. Preserve “approximate”; 1F20 behavior differs by device class/feature version.
 - Name/type routing accepts some G/PRO/ASTRO names, but that cannot recover devices excluded at the transport layer.

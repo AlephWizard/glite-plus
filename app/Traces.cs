@@ -3739,6 +3739,80 @@ static class Traces
         }
     }
 
+    // The sidetone at 11 of 6: taken and read again; then refused, and kept at 6, by base stations that take no more than they count.
+    static string A50XLouder()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|a50x", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08"
+        };
+        var text = "";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA50X())))
+        {
+            script.Drag("Sidetone", 6, 9, 11);
+            script.Do("the headset comes off the dock", () => ((A50XPage)script.Page).Heard(FakeA50X.Event(0x020E, 0x00)));
+            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
+            script.Slide("Sidetone", 3);
+            script.Press("Revert changes");
+            text = script.Text;
+        }
+        foreach (var caps in new[] { false, true })
+        {
+            var headset = new FakeA50X { LoudestSidetone = 6, CapsSidetone = caps };
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+            {
+                script.Slide("Sidetone", 11);
+                script.Do("check the sidetone is as before", () =>
+                {
+                    if (headset.Sidetone != 3) throw new InvalidOperationException("sidetone " + headset.Sidetone);
+                });
+                text += (caps ? "kept at 6\n" : "refused\n") + script.Text;
+            }
+        }
+        return text;
+    }
+
+    // The A30, never heard before: nothing can be changed until it connects and says what it holds. Then each setting, a preset, the
+    // wheel turned, its own equalizer, and the screen opened again on what was heard last.
+    static string A30()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|a30", Name = "ASTRO A30", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 004F",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_9886&pid_004f&mi_00&col02"
+        };
+        Func<string, byte[]> message = text => FakeHidpp.Hex(text.Replace(" ", ""));
+        string first;
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the sidetone alone is heard", () => page.Heard(message(FakeA30.Connecting[1])));
+            script.Do("the headset connects", () => { foreach (var text in FakeA30.Connecting) page.Heard(message(text)); });
+            script.Drag("Volume", 20, 12);
+            script.Drag("Game and voice", 15);
+            script.Drag("Boom sidetone", 60, 100);
+            script.Slide("Internal sidetone", 0);
+            script.Pick("Boom noise gate", "Tournament");
+            script.Pick("Internal noise gate", "Night");
+            script.Drag("125 Hz", 14, 20);
+            script.Pick("Equalizer preset", "Footstep");
+            script.Pick("Equalizer preset", "Custom");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Loud");
+            script.Press("Save");
+            script.Slide("Boom sidetone", 30);
+            script.Press("Revert changes");
+            script.Do("the wheel turns the volume to 25", () => page.Heard(message("07001900")));
+            script.Do("the headset confirms the sidetone and the noise gate", () => { page.Heard(message("080002000001 64")); page.Heard(message("090002000101 03")); });
+            script.Do("the phone app sets another equalizer", () => page.Heard(message("0E00820000000000")));
+            script.Do("the headset turns off", () => page.Heard(message("07001F01")));
+            first = script.Text;
+        }
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+            return first + "opened again\n" + script.Text;
+    }
+
     // The PRO X 2 LIGHTSPEED through its dongle's bridge (docs/research/prox2.md): sidetone dragged and set, Turn off after, an equalizer
     // preset and a band dragged and sent once let go (into slot 0, then 80), a preset saved and loaded again after changes, then the
     // headset turned off and the screen read again.
@@ -3854,6 +3928,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g733", G733);
         yield return new KeyValuePair<string, Func<string>>("g935", G935);
         yield return new KeyValuePair<string, Func<string>>("a50x", A50X);
+        yield return new KeyValuePair<string, Func<string>>("a50xlouder", A50XLouder);
+        yield return new KeyValuePair<string, Func<string>>("a30", A30);
         yield return new KeyValuePair<string, Func<string>>("prox2", ProX2);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
         yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);

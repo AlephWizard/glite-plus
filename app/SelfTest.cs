@@ -1428,6 +1428,34 @@ static class SelfTest
         var silent = A50XProtocol.Read(new FakeA50X { SilentRoot = true });
         Check(silent.Set.Volume == 15 && silent.Set.Sidetone == 3 && silent.Set.Mix == 6 && silent.Set.Light == 50
             && silent.Equalizers[A50XProtocol.Headphones] != null && silent.Set.SleepMinutes == -1, "an A50 X read without root");
+        // The A30's frames as captured on a real one (docs/research/a30.md): volume 16 set, and the headset's volume and battery events.
+        var volumeFrame = A30Dongle.Frame(0x07, 0x11, new byte[] { 0x10 });
+        Check(volumeFrame.Length == 47 && volumeFrame.Take(19).SequenceEqual(Hex("F200011E0C8240 0000F20004000000 00071110".Replace(" ", "")))
+            && volumeFrame.Skip(19).All(value => value == 0), "an A30 volume frame");
+        Func<string, byte[]> a30Message = start => A30Dongle.Message(Hex(start.Replace(" ", "")).Concat(new byte[64]).ToArray());
+        var a30Heard = new A30Settings();
+        Check(A30Protocol.Heard(a30Message("F20000 0C1E82400000F200 05 000000 0007001000"), a30Heard) == A30Protocol.Volume && a30Heard.Volume == 16
+            && a30Message("F20000 1E1E82400000F200 03 000000 000201") == null && a30Message("F20000 0C1E82400000F200 05 000000 0107001000") == null,
+            "an A30 volume event, and no echo or part of a longer message");
+        var a30Battery = A30Protocol.BatteryHeard(a30Message("F20000 0C1E82400000F200 06 000000 000200484602"));
+        var a30Off = A30Protocol.BatteryHeard(a30Message("F20000 0C1E82400000F200 05 000000 0007001F01"));
+        Check(a30Battery.Battery == 72 && a30Battery.Charging && a30Off.Battery == -1
+            && A30Protocol.Heard(a30Message("F20000 0C1E82400000F200 05 000000 0007001F01"), a30Heard) == 0, "the A30's battery, and turning off");
+        // Events that don't read as the setting of their index are left out: another firmware may have moved it.
+        Check(new[] { "070020 00", "080003002801280228", "08000200650128", "0900020004 0100", "0A0015", "0E00047F0000 0000", "0F0001CAC3", "070110 00" }
+            .All(text => A30Protocol.Heard(Hex(text.Replace(" ", "")), a30Heard) == 0), "A30 events out of range are left out");
+        var a30Preset = new A30Settings { Sidetone = new[] { 10, 40 }, NoiseGate = new[] { 0, 3 }, Mode = 4, Gains = new[] { -12, 0, 1, 2, 12 }, Volume = 5, Mix = 7 };
+        Check(A30Settings.FromMemory(a30Preset.ToMemory()).ToMemory() == a30Preset.ToMemory() && A30Settings.FromText(a30Preset.ToText()).Volume == -1
+            && A30Settings.FromText("1,2") == null && A30Settings.FromMemory("").Volume == -1, "A30 settings round-trip through text");
+        // Nothing is written that no event gave; a preset's part is, even when it seems set already.
+        var a30Fake = new FakeA30();
+        A30Protocol.Write(a30Fake, a30Preset, new A30Settings(), a30Preset);
+        bool a30Silent = a30Fake.LastFrame == null;
+        var a30BoomOnly = new A30Settings { Sidetone = new[] { -1, 40 } };
+        var a30Written = A30Protocol.Write(a30Fake, a30BoomOnly, a30BoomOnly, null).Count;
+        A30Protocol.Write(a30Fake, a30BoomOnly, a30BoomOnly, a30Preset);
+        Check(a30Silent && a30Written == 0 && a30Fake.LastFrame[11] == 5 && a30Fake.LastFrame[16] == 0x08 && a30Fake.LastFrame[17] >> 4 == 1
+            && a30Fake.LastFrame[18] == 1 && a30Fake.LastFrame[19] == 40, "an A30 is only written what it said it holds");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
         var direct = ProX2Dongle.Frame(0, new byte[] { 0x02, 0x11, 0x99 });

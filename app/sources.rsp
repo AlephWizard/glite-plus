@@ -10,6 +10,7 @@ MouseShapes.cs
 HeadsetPage.cs
 CenturionPage.cs
 A50XPage.cs
+A30Page.cs
 ProX2Page.cs
 ZoneLighting.cs
 StartupEffect.cs
@@ -53,6 +54,7 @@ G300.cs
 G602.cs
 HeadsetProtocol.cs
 A50X.cs
+A30.cs
 Centurion.cs
 A50XBaseStation.cs
 ProX2.cs

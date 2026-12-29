@@ -62,6 +62,7 @@ class A50XEqualizer
 class A50XState
 {
     public A50XSettings Set = new A50XSettings();
+    // The last step the base station counts; the slider goes on to A50XProtocol.LoudestSidetone.
     public int MostSidetone = 6;
     // The noise gates the base station offers (0x0801 fn 3), null without one.
     public int[] Gates;
@@ -77,7 +78,8 @@ static class A50XProtocol
         NoiseGate = 0x0801, Equalizer = 0x020D, Dock = 0x020E;
     // Dock is G HUB's MicTest: only its event is known (`00` the headset off the dock or turned on, `05` docked or turned off), so its
     // functions are never called.
-    public const int MostVolume = 21, MostMix = 12;
+    // LoudestSidetone: "these go to eleven" (This Is Spinal Tap).
+    public const int MostVolume = 21, MostMix = 12, LoudestSidetone = 11;
     // The equalizers' instances, ten bands each, gains 0 to 240 in steps of 0.05 dB, 120 flat; slot 3 the one written (LibreHub).
     public const int Microphone = 0, Headphones = 1, BandCount = 10, MostGain = 240, FlatGain = 120, CustomSlot = 3;
     // Their read-only presets, slots 0 to 2, as G HUB names them (LibreHub).
@@ -116,7 +118,7 @@ static class A50XProtocol
         {
             var info = Centurion.Read(hidpp, Sidetone, 2);
             if (info != null && info[2] > 1) state.MostSidetone = info[2] - 1;
-            set.Sidetone = Math.Min(state.MostSidetone, (int)reply[3]);
+            set.Sidetone = Math.Min(LoudestSidetone, (int)reply[3]);
         }
         // 0 all voice, 6 even, 12 all game (AstroBar, a50x-balance-lock); LibreHub's fn 2 `12` would be 18 as hex, so it isn't used.
         reply = Centurion.Read(hidpp, Mix, 0);
@@ -194,7 +196,7 @@ static class A50XProtocol
             {
                 case Volume: if (target.Volume >= 0) target.Volume = Math.Min(MostVolume, (int)payload[2]); break;
                 case Mix: if (target.Mix >= 0) target.Mix = Math.Min(MostMix, (int)payload[0]); break;
-                case Sidetone: if (target.Sidetone >= 0) target.Sidetone = Math.Min(state.MostSidetone, (int)payload[3]); break;
+                case Sidetone: if (target.Sidetone >= 0) target.Sidetone = Math.Min(LoudestSidetone, (int)payload[3]); break;
                 case Sleep: if (target.SleepMinutes >= 0) target.SleepMinutes = payload[1]; break;
                 case Tones: if (target.Tones >= 0 && payload[0] < ToneNames.Length) target.Tones = payload[0]; break;
                 case NoiseGate: if (target.NoiseGate >= 0 && state.Gates != null && state.Gates.Contains(payload[0])) target.NoiseGate = payload[0]; break;
@@ -213,6 +215,19 @@ static class A50XProtocol
     public static void SetVolume(Hidpp hidpp, int level) { hidpp.Call(hidpp.FeatureIndex(Volume), 1, 0xFF, (byte)level); }
 
     public static void SetSidetone(Hidpp hidpp, int step) { hidpp.Call(hidpp.FeatureIndex(Sidetone), 1, 0x01, 0xFF, (byte)step); }
+
+    // A step above those the base station counts, asked for on Reddit; nobody is known to have tried one. When it reads back as
+    // another, the step before is set again.
+    static void SetLouderSidetone(Hidpp hidpp, int step, int before)
+    {
+        var refused = new RefusedException("The headset refused sidetone " + step);
+        try { SetSidetone(hidpp, step); }
+        catch (HidppError) { throw refused; }
+        var reply = Centurion.Read(hidpp, Sidetone, 0);
+        if (reply != null && reply[3] == step) return;
+        SetSidetone(hidpp, before);
+        throw refused;
+    }
 
     public static void SetMix(Hidpp hidpp, int mix) { hidpp.Call(hidpp.FeatureIndex(Mix), 1, (byte)mix); }
 
@@ -281,7 +296,11 @@ static class A50XProtocol
         Func<Func<A50XSettings, int>, bool> changed = field => field(want) >= 0 && (sent == null || field(want) != field(sent));
         if (changed(settings => settings.Volume)) SetVolume(hidpp, want.Volume);
         if (changed(settings => settings.Mix)) SetMix(hidpp, want.Mix);
-        if (changed(settings => settings.Sidetone)) SetSidetone(hidpp, want.Sidetone);
+        if (changed(settings => settings.Sidetone))
+        {
+            if (want.Sidetone <= state.MostSidetone) SetSidetone(hidpp, want.Sidetone);
+            else SetLouderSidetone(hidpp, want.Sidetone, sent == null ? state.MostSidetone : sent.Sidetone);
+        }
         if (changed(settings => settings.NoiseGate)) SetNoiseGate(hidpp, want.NoiseGate);
         if (changed(settings => settings.Light)) SetLight(hidpp, want.Light);
         if (changed(settings => settings.SleepMinutes)) SetSleep(hidpp, want.SleepMinutes);
