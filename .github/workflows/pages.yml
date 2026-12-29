@@ -1,9 +1,7 @@
 name: Pages
 
+# Run by hand (gh workflow run pages.yml), not by a push: main can be ahead of the download.
 on:
-  push:
-    branches: [main]
-    paths: ["site/**", "README.md", ".github/site-devices.ps1", ".github/workflows/pages.yml"]
   # A new release puts its version in the download button.
   workflow_run:
     workflows: [release]

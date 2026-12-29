@@ -49,7 +49,7 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - The window and its look: `app/Settings.cs`, `Theme.cs`, `Ui.cs`, `Controls.cs`, `Rows.cs` (the rows layout of Settings and the device screens), `DeviceList.cs`, `Tray.cs`, `TrayBattery.cs` (battery icons in the tray), `WindowHelpers.cs`, `Logo.cs`
 - The demo: `app/Fake.cs` (in-memory devices, also used by the tests), `KeyboardView.cs`, `Game.cs`
 - Tests: `app/SelfTest.cs` (golden bytes: add a check whenever the encoding or rules change), `app/Traces.cs` and `app/tests/` (each screen driven on a fake device, every message compared). A change meant to change what's sent: run `app\test.cmd --record` (with `--only` for some of them), check the diff of `app/tests` and commit it with the change. Run it too after changing a layout in `app/models/`.
-- `site/`: the website, g-lite.org, published by `.github/workflows/pages.yml`. Its device list is the README's, written by `.github/site-devices.ps1`: change the README, then run it; the details of each device are in `docs/devices.md`
+- `site/`: the website, g-lite.org, published by `.github/workflows/pages.yml` after a release or by hand (`gh workflow run pages.yml`), not by a push. Its device list is the README's, written by `.github/site-devices.ps1`: change the README, then run it; the details of each device are in `docs/devices.md`
 
 ## Protocol rules
 
