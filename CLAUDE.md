@@ -94,7 +94,8 @@ What each device family is sent, and what was tried on a real one, is in `docs/p
 - Write plainly, without filler.
 - Never use middle dot (`·`). Use comma, colon, semicolon or brackets instead.
 - No tracking, analytics or telemetry. Update check is allowed.
-- When asked for a review, use a new independent subagent that gets the diff and files.
+- Before changing code in `app/`, read the sections of `docs/checklist.md` the change touches (mistakes made before), and check the change against them before calling it done.
+- When asked for a review, use a new independent subagent that gets the diff, the files and `docs/checklist.md`. Add a new kind of mistake it finds to the checklist.
 - Don't add NuGet packages or other dependencies.
 - Add, read and update todos in docs/TODO.md. Remove finished ones: what's worth keeping goes to the CHANGELOG or the device's doc
 - Look in research notes when working on a new task.

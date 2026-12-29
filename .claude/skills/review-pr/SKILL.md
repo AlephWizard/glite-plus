@@ -23,6 +23,7 @@ CLAUDE.md asks for an independent subagent with the diff and files. If launching
 
 - **Bad intent**: network, processes, file or registry writes, telemetry, obfuscated data or binaries; any change to `.github/`, `app/build*.cmd`, `Updater.cs`, release or checksums. Device writes: only the features the PR claims, never firmware update (0x010A) or what CLAUDE.md forbids. Reports shouldn't add serials or names.
 - **Correctness**: protocol code against its `docs/research/` note and the real report in `docs/reports/`; error paths (a `catch` that misses `TimeoutException`, a failure after a write that already took); what runs on timers (battery polling every 60 s and on tray hover: can it keep a device awake?). A refactor: are the other devices' `app/tests/*.txt` untouched (`git diff --stat main...refs/remotes/pr/<n> -- app/tests`)?
+- **Mistakes made before**: go through `docs/checklist.md` and give it to the subagent.
 - **Description**: every changed file explained; claims (tried on a real one, traces unchanged) backed by the diff; CLAUDE.md, code-map and CHANGELOG lines not stale ("untried" after a real test). CHANGELOG credit `@name (#issue or #PR)`.
 - **Style**: CLAUDE.md's conventions (C# 5, full names, no field shadowing, comments only for why or sources, no `·`); new files in `sources.rsp` and code-map; reports with a row in `docs/reports/README.md`; GPL sources as facts in `docs/research/` only.
 
