@@ -195,10 +195,16 @@ class FoundDevice
     public bool MediaKeys { get { return BatteryGoodOrLowOnly && Has(0x40A0); } }
 
     // Its percentage is one of a few steps (a G305 has four: 90 lasts until 50), so only the battery icon shows it. Below 10 levels
-    // is how the Linux driver tells such a device; 0 when it didn't say.
+    // is part of the Linux driver's test for such a device; 0 when it didn't say.
     public bool HasFewBatteryLevels { get { return BatteryGoodOrLowOnly || BatteryLevels > 0 && BatteryLevels < 10; } }
 
     public string BatteryText { get { return Battery < 0 || HasFewBatteryLevels ? "" : Battery + "%"; } }
+
+    // For screen readers, which can't see the icon.
+    public string BatterySpoken
+    {
+        get { return Battery < 0 ? "" : "battery " + (!BatteryGoodOrLowOnly ? Battery + "%" : Battery >= 30 ? "good" : "low"); }
+    }
 
     // The audio-only headsets are listed through their wireless dongle, so they don't count as on a cable.
     public bool Wired { get { return Link == "USB" && !(PlainHid && Kind == "headset"); } }

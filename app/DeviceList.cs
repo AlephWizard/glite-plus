@@ -70,15 +70,16 @@ class DeviceSubtitle : Control
         BackColor = Color.Transparent;
     }
 
-    // after comes with afterIcon (an Icons name) before it, set apart from the rest.
-    public void Set(string before, int level, string value, string after, string afterIcon = null)
+    // after comes with afterIcon (an Icons name) before it, set apart from the rest. spokenLevel is read out when value is empty.
+    public void Set(string before, int level, string value, string after, string afterIcon = null, string spokenLevel = "")
     {
         this.afterIcon = afterIcon;
         this.before = before;
         this.level = level;
         this.value = value;
         this.after = after;
-        AccessibleName = before + (level == Ui.Asleep ? ", asleep" : level >= 0 && value != "" ? ", " + value : "") + (afterIcon != null && after != "" ? ", " : "") + after;
+        var spoken = level == Ui.Asleep ? "asleep" : level < 0 ? "" : value != "" ? value : spokenLevel;
+        AccessibleName = before + (before != "" && spoken != "" ? ", " : "") + spoken + (afterIcon != null && after != "" ? ", " : "") + after;
         Invalidate();
     }
 

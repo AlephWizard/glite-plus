@@ -454,7 +454,7 @@ abstract class DevicePage : Control, IPage
 
     void ShowSub()
     {
-        subtitle.Set(found.Subtitle, found.Level, found.BatteryText, subtitleNote, subtitleIcon);
+        subtitle.Set(found.Subtitle, found.Level, found.BatteryText, subtitleNote, subtitleIcon, found.BatterySpoken);
     }
 
     // A note after the subtitle, with its icon: the Onboard macros view's bytes free on the device.
@@ -1222,7 +1222,7 @@ class InfoPage : Control, IPage
     {
         found = device;
         title.Text = device.ShortName == "" ? "Logitech device" : device.ShortName;
-        subtitle.Set(device.Subtitle, device.Level, device.BatteryText, "");
+        subtitle.Set(device.Subtitle, device.Level, device.BatteryText, "", null, device.BatterySpoken);
         bool keys = device.MediaKeys && !device.Asleep;
         head.Text = device.Asleep ? "Asleep" : keys ? "Keys" : "Not supported yet";
         text.Visible = !keys;
@@ -1260,9 +1260,11 @@ class InfoPage : Control, IPage
         battery.Text = device.Battery < 0 ? "–"
             : device.BatteryText + (device.Charging ? ", charging" : "")
                 + (device.BatteryFromVoltage ? " (estimated from the voltage)" : "");
-        batteryIcon.Visible = device.Battery >= 0 && device.HasFewBatteryLevels;
-        battery.Visible = !batteryIcon.Visible;
-        batteryIcon.Set("", device.Level, "", "");
+        // Not read back from Visible, which is false while the page is hidden.
+        bool iconOnly = device.Battery >= 0 && device.HasFewBatteryLevels;
+        batteryIcon.Visible = iconOnly;
+        battery.Visible = !iconOnly;
+        batteryIcon.Set("", device.Level, "", "", null, device.BatterySpoken);
         firmware.Text = device.Firmware == "" ? "–" : device.Firmware;
         var known = device.Features.Where(x => x >= 0x0100 && x != 0x1D4B && (x < 0x1000 || x > 0x1004) && Report.Name(x) != "").ToList();
         var named = known.Select(x => Report.Name(x)).Select(name => char.ToUpper(name[0]) + name.Substring(1)).Distinct().ToList();

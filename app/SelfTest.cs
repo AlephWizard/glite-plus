@@ -1655,6 +1655,7 @@ static class SelfTest
             "a battery that only reports good or low shows a full or low icon, without a percentage");
         var fourLevels = new FoundDevice { Battery = 50, BatteryLevels = 4 };
         Check(fourLevels.Level == 50 && fourLevels.BatteryText == "" && BatteryIcons.Fits(fourLevels)
+            && fourLevels.BatterySpoken == "battery 50%" && good.BatterySpoken == "battery good" && low.BatterySpoken == "battery low"
             && new FoundDevice { Battery = 50, BatteryLevels = 100 }.BatteryText == "50%" && new FoundDevice { Battery = 50 }.BatteryText == "50%",
             "a battery with a few levels shows its icon without a percentage, and can still have a tray icon");
         var pro = new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Battery = 95 };
