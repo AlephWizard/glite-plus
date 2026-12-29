@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- ASTRO A30: the volume can be changed once the headset said its sidetone, noise gate and mix, also when it never says its volume. The note about the battery says when it will show: once its level changes or its charging cable is plugged in; from @felipepastorecosta's third report (#60).
+
 ## [0.1.31-beta] - 2026-12-29
 
 ### Fixed

@@ -1479,6 +1479,17 @@ static class SelfTest
         var a30Equalizer = A30Protocol.Write(a30Fake, a30Footstep, a30Three, null);
         Check(!a30TooEarly && a30Equalizer.Contains(A30Protocol.Equalizer) && a30Fake.LastFrame[16] == 0x0E && a30Fake.LastFrame[17] >> 4 == 1
             && a30Fake.LastFrame[18] == 0x81 && A30Protocol.Write(a30Fake, a30Three, a30Footstep, null).Count == 0, "an A30's equalizer that isn't known");
+        // So is the volume, in a headset that never said it (a30-004f-20261229-2024.txt).
+        var a30NoVolume = new A30Settings();
+        var a30Quiet = new A30Settings { Volume = 9 };
+        bool a30VolumeTooEarly = A30Protocol.Write(a30Fake, a30Quiet, a30NoVolume, null).Count > 0;
+        A30Protocol.Heard(Hex("08000200640164"), a30NoVolume, a30Quiet);
+        A30Protocol.Heard(Hex("09000200020102"), a30NoVolume, a30Quiet);
+        A30Protocol.Heard(Hex("0A0000"), a30NoVolume, a30Quiet);
+        var a30VolumeWritten = A30Protocol.Write(a30Fake, a30Quiet, a30NoVolume, null);
+        Check(!a30VolumeTooEarly && a30NoVolume.Volume == -1 && a30VolumeWritten.SetEquals(new[] { A30Protocol.Volume })
+            && a30Fake.LastFrame[16] == 0x07 && a30Fake.LastFrame[17] >> 4 == 1 && a30Fake.LastFrame[18] == 9
+            && A30Protocol.Write(a30Fake, a30NoVolume, a30Quiet, null).Count == 0, "an A30's volume that was never heard");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
         var direct = ProX2Dongle.Frame(ProX2Dongle.Unaddressed, 0, new byte[] { 0x02, 0x11, 0x99 });

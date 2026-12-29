@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 // The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset can't be asked: it says its settings when it
 // connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
-// be changed once it has been heard; the volume and the equalizer sometimes before (A30Settings.LevelNotSaid, TakesEqualizer).
+// be changed once it has been heard; the volume and the equalizer sometimes before (A30Settings.TakesVolume, TakesEqualizer).
 class A30Page : CenturionPage<A30Settings, A30State>
 {
     static readonly string[] MicrophoneNames = { "Internal", "Boom" };
@@ -39,7 +39,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         headset = rows.Section("Headset", out heading);
         volume = AddBand(headset, "Volume", A30Protocol.MostVolume, value =>
         {
-            if (current.Volume == -1) return false;
+            if (!current.TakesVolume) return false;
             current.Volume = value;
             return true;
         }, out volumeText, out volumeValue);
@@ -92,7 +92,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
     }
 
     // The headset sends its battery when it changes or its cable is plugged in, and can't be asked.
-    void ShowBatteryHint() { SubtitleNote(null, found.Battery < 0 ? "Waiting for battery signal..." : ""); }
+    void ShowBatteryHint() { SubtitleNote(null, found.Battery < 0 ? "Battery shows once it changes or charges" : ""); }
 
     void AddMicrophone(int microphone)
     {
@@ -188,7 +188,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
             bool someUnknown = current.Volume < 0 || current.Mix < 0 || !Knows(current, A30Protocol.Sidetone)
                 || !Knows(current, A30Protocol.NoiseGate) || !Knows(current, A30Protocol.Equalizer);
             ShowStatus(waits || current.ToMemory() != sent.ToMemory() ? "Sent to the headset, which doesn't confirm it"
-                : someUnknown && current.Volume != -1 && current.TakesEqualizer ? "Some settings aren't known, but can be changed"
+                : someUnknown && current.TakesVolume && current.TakesEqualizer ? "Some settings aren't known, but can be changed"
                 : someUnknown ? "Turn the headset off and on: some settings aren't known yet"
                 : state.Heard ? "Matches the headset" : "As last heard from the headset, or sent to it");
         }
@@ -252,7 +252,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         foreach (int row in bandRows) rows.ShowRow(equalizer, row, custom);
         FitBody(rows.Place(Scaled, true));
 
-        ShowSlider(volume, volumeText, volumeValue, ready && current.Volume != -1, Math.Max(0, current.Volume),
+        ShowSlider(volume, volumeText, volumeValue, ready && current.TakesVolume, Math.Max(0, current.Volume),
             current.Volume < 0 ? "Not known" : current.Volume + " of " + A30Protocol.MostVolume);
         ShowSlider(mix, mixText, mixValue, ready && current.Mix >= 0, current.Mix, MixText(current.Mix));
         for (int i = 0; i < 2; i++)

@@ -18,9 +18,11 @@ class A30Settings : ICenturionSettings<A30Settings>
     // The Custom equalizer's gains in dB, kept while another preset plays.
     public int[] Gains;
 
-    // Some headsets never say their equalizer (#60). Events for these three at their known indexes show the feature list is the one
-    // astro-a30-port read, whose app writes the equalizer at its index through the same dongle without hearing it first.
-    public bool TakesEqualizer { get { return Mode >= 0 || Mix >= 0 && Sidetone.All(level => level >= 0) && NoiseGate.All(gate => gate >= 0); } }
+    // Some headsets never say their equalizer or their volume (#60). Events for these three at their known indexes show the feature list
+    // is the one astro-a30-port read, whose app writes both at their indexes through the same dongle without hearing them first.
+    bool KnownFeatureList { get { return Mix >= 0 && Sidetone.All(level => level >= 0) && NoiseGate.All(gate => gate >= 0); } }
+    public bool TakesVolume { get { return Volume != -1 || KnownFeatureList; } }
+    public bool TakesEqualizer { get { return Mode >= 0 || KnownFeatureList; } }
 
     public A30Settings Clone()
     {
@@ -89,7 +91,8 @@ class A30Dongle : Hidpp
     int calls;
 
     // The features' indexes on firmware 1.0.59, as a lookup can't be answered. A setting is only written once the headset sent an
-    // event for it that reads as one from the same index (A30Protocol.Heard); the equalizer also once the others did (TakesEqualizer).
+    // event for it that reads as one from the same index (A30Protocol.Heard); the volume and the equalizer also once the others did
+    // (TakesVolume, TakesEqualizer).
     static readonly int[] Features =
     {
         0x0000, 0x0001, 0x0104, 0x0100, 0x0101, 0x0601, 0x060B, 0x0200, 0x0604, 0x0608, 0x0609, 0x060A, 0x0108, 0x010A, 0x0201, 0x0004
@@ -285,12 +288,12 @@ static class A30Protocol
             .Concat(Frequencies.Select((frequency, i) => (byte)(mode == Custom && gains != null ? gains[i] * 10 : 0))).ToArray());
     }
 
-    // Writes, of what the headset has said it holds (and an equalizer it takes), what differs from sent, and all that preset holds (null without one): sent may
+    // Writes, of what the headset has said it holds (and a volume and equalizer it takes), what differs from sent, and all that preset holds (null without one): sent may
     // be wrong, as a write made while the headset was off is lost. Returns the features written.
     public static HashSet<int> Write(Hidpp hidpp, A30Settings want, A30Settings sent, A30Settings preset)
     {
         var written = new HashSet<int>();
-        if (sent.Volume != -1 && want.Volume >= 0 && want.Volume != sent.Volume) { Set(hidpp, Volume, (byte)want.Volume); written.Add(Volume); }
+        if (sent.TakesVolume && want.Volume >= 0 && want.Volume != sent.Volume) { Set(hidpp, Volume, (byte)want.Volume); written.Add(Volume); }
         if (sent.Mix >= 0 && want.Mix != sent.Mix) { Set(hidpp, Mix, (byte)want.Mix); written.Add(Mix); }
         for (int microphone = 0; microphone < 2; microphone++)
         {
