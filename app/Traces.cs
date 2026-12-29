@@ -3765,38 +3765,55 @@ static class Traces
         }
     }
 
-    // The sidetone at 11 of 6: taken and read again; then refused, and kept at 6, by base stations that take no more than they count.
-    static string A50XLouder()
+    // Sidetone Boost: on, then off, which puts back what it replaced; turned off by the sidetone, by a microphone band, and not by a
+    // headphones one; kept by a screen opened again, whose off still puts back what was there; then set by hand, with nothing to put back.
+    static string A50XBoost()
     {
         var found = new FoundDevice
         {
-            Key = "trace|a50x", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
+            Key = "trace|a50xboost", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
             PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08"
         };
-        var text = "";
-        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA50X())))
+        var headset = new FakeA50X();
+        string first;
+        Action<Script, string, int, int> check = (script, what, sidetone, gain) => script.Do("check " + what, () =>
         {
-            script.Drag("Sidetone", 6, 9, 11);
-            script.Do("the headset comes off the dock", () => ((A50XPage)script.Page).Heard(FakeA50X.Event(0x020E, 0x00)));
-            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
-            script.Slide("Sidetone", 3);
-            script.Press("Revert changes");
-            text = script.Text;
+            if (headset.Sidetone != sidetone || headset.Bands[0][9] != gain)
+                throw new InvalidOperationException("sidetone " + headset.Sidetone + ", microphone " + string.Join(" ", headset.Bands[0]));
+        });
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            script.Pick("Microphone preset", "Broadcast");
+            int broadcast = headset.Bands[0][9];
+            script.Press("Sidetone Boost");
+            check(script, "the boost", 6, 240);
+            script.Press("Sidetone Boost");
+            check(script, "what it replaced is back", 3, broadcast);
+            script.Press("Sidetone Boost");
+            script.Slide("Headphones 1 kHz", 14);
+            script.Slide("Sidetone", 5);
+            script.Press("Sidetone Boost");
+            script.Press("Sidetone Boost");
+            check(script, "what the first boost replaced is back", 3, broadcast);
+            script.Press("Sidetone Boost");
+            script.Drag("Microphone 80 Hz", 20, 18);
+            script.Pick("Microphone preset", "Flat");
+            script.Press("Sidetone Boost");
+            first = script.Text;
         }
-        foreach (var caps in new[] { false, true })
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
         {
-            var headset = new FakeA50X { LoudestSidetone = 6, CapsSidetone = caps };
-            using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+            script.Press("Sidetone Boost");
+            check(script, "what it replaced is back after a restart", 6, 120);
+            script.Do("G HUB sets the loudest", () =>
             {
-                script.Slide("Sidetone", 11);
-                script.Do("check the sidetone is as before", () =>
-                {
-                    if (headset.Sidetone != 3) throw new InvalidOperationException("sidetone " + headset.Sidetone);
-                });
-                text += (caps ? "kept at 6\n" : "refused\n") + script.Text;
-            }
+                headset.Bands[0] = Enumerable.Repeat(240, 10).ToArray();
+                ((DevicePage)script.Page).Load();
+            });
+            script.Press("Sidetone Boost");
+            check(script, "it's flat", 6, 120);
+            return first + "opened again\n" + script.Text;
         }
-        return text;
     }
 
     // The A30, never heard before: nothing can be changed until it connects and says what it holds. Then each setting, a preset, the
@@ -4035,7 +4052,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g733", G733);
         yield return new KeyValuePair<string, Func<string>>("g935", G935);
         yield return new KeyValuePair<string, Func<string>>("a50x", A50X);
-        yield return new KeyValuePair<string, Func<string>>("a50xlouder", A50XLouder);
+        yield return new KeyValuePair<string, Func<string>>("a50xboost", A50XBoost);
         yield return new KeyValuePair<string, Func<string>>("a30", A30);
         yield return new KeyValuePair<string, Func<string>>("prox2", ProX2);
         yield return new KeyValuePair<string, Func<string>>("g522", G522);

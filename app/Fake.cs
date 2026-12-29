@@ -2109,9 +2109,6 @@ static class FakeCenturion
 class FakeA50X : A50XBaseStation
 {
     public int Battery = 89, Volume = 15, Mix = 6, Sidetone = 3, NoiseGate = 0, Light = 50, SleepMinutes = 30, Tones = 1;
-    // The loudest sidetone it takes, above the 6 it counts; louder is refused, or kept at it with CapsSidetone.
-    public int LoudestSidetone = 11;
-    public bool CapsSidetone;
     public bool Docked;
     bool silentRoot;
     // Root answers nothing, as on an A50 Gen 5 that falls back to the known indexes.
@@ -2213,7 +2210,7 @@ class FakeA50X : A50XBaseStation
                 break;
             case 0x0604:
                 if (fn == 0) return new byte[] { 0x01, 0x01, 0xFF, (byte)Sidetone };
-                if (fn == 1) { FakeCenturion.Need(parameters, 3); if (parameters[2] > LoudestSidetone && !CapsSidetone) throw new HidppError(0x0B, "out of range"); Sidetone = Math.Min(LoudestSidetone, (int)parameters[2]); return none; }
+                if (fn == 1) { FakeCenturion.Need(parameters, 3); if (parameters[2] > 6) throw new HidppError(0x0B, "out of range"); Sidetone = parameters[2]; return none; }
                 if (fn == 2) return new byte[] { 0xEE, 0x00, 0x07 };
                 break;
             case 0x0609:

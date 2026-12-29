@@ -66,14 +66,13 @@ interface ICenturionSettings<TSettings>
 // goes on from what the headset holds.
 class SettingsWrite
 {
-    Exception refusal;
+    HidppError refusal;
 
     public void Do(bool differs, Action write, Action noteTaken)
     {
         if (!differs) return;
         try { write(); }
         catch (HidppError ex) { refusal = refusal ?? ex; return; }
-        catch (RefusedException ex) { refusal = refusal ?? ex; return; }
         noteTaken();
     }
 

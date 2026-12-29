@@ -9,10 +9,11 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
 {
     int[] sleepMinutes = A50XProtocol.SleepMinutes;
     readonly RoundedBox headset, microphone, baseStation, power;
-    readonly int volumeRow, mixRow, sideRow, tonesRow, lightRow;
-    readonly RowText volumeText, mixText, sideText, tonesText, gateText, lightText, sleepText;
+    readonly int volumeRow, mixRow, sideRow, boostRow, tonesRow, lightRow;
+    readonly RowText volumeText, mixText, sideText, boostText, tonesText, gateText, lightText, sleepText;
     readonly Slider volume, mix, sidetone, light;
     readonly Label volumeValue, mixValue, sideValue, lightValue;
+    readonly Toggle boost;
     readonly Dropdown tones, gate, sleep;
     // By equalizer instance (A50XProtocol.Microphone, Headphones): its section, preset and bands. A band's slider is in half dB.
     readonly RoundedBox[] equalizers = new RoundedBox[2];
@@ -42,14 +43,18 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         mix.Changed += (s, e) => { current.Mix = mix.Value; Changed(false); };
         // The row AddBand makes.
         sideRow = mixRow + Ui.RowHeight;
-        // Sent once let go: the steps above those the base station counts may be much louder.
-        sidetone = AddBand(headset, "Sidetone", A50XProtocol.LoudestSidetone, value =>
+        // The most until the base station gives its own.
+        sidetone = AddBand(headset, "Sidetone", new A50XState().MostSidetone, value =>
         {
             if (current.Sidetone < 0) return false;
             current.Sidetone = value;
             return true;
         }, out sideText, out sideValue);
         sideText.Title.Text = "Sidetone";
+        boostRow = rows.Row(headset);
+        boostText = Rows.Row(headset, boostRow, "Sidetone Boost", "Experimental: others hear you louder too");
+        boost = Rows.Toggle(headset, boostRow, "Sidetone Boost");
+        boost.Changed += () => SetBoost(boost.Checked);
         tonesRow = rows.Row(headset);
         tonesText = Rows.Row(headset, tonesRow, "Headset tones", "");
         tones = Rows.Dropdown(headset, tonesRow, "Headset tones");
@@ -116,6 +121,47 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         }
     }
 
+    // Sidetone Boost is the loudest sidetone with every microphone band at its most, however they were set, so changing either turns it
+    // off. The base station takes no louder step, and whether its sidetone comes after that equalizer is a guess
+    // (docs/research/a50x.md).
+    bool Boosted
+    {
+        get
+        {
+            var gains = current.Bands[A50XProtocol.Microphone];
+            return state != null && current.Sidetone == state.MostSidetone && gains != null && AtMost(gains);
+        }
+    }
+
+    static bool AtMost(int[] gains) { return gains.All(gain => gain == A50XProtocol.MostGain); }
+
+    // What the boost replaced, to put back when it's turned off, also after a restart.
+    string BeforeBoostKey { get { return "beforeboost." + found.SettingsKey; } }
+
+    void SetBoost(bool on)
+    {
+        if (state == null || current.Sidetone < 0 || current.Bands[A50XProtocol.Microphone] == null) return;
+        if (on)
+        {
+            // Bands still at their most are the last boost's, turned off by the sidetone alone: what it replaced is still the one to put back.
+            if (!AtMost(current.Bands[A50XProtocol.Microphone]) || Settings.Get(BeforeBoostKey) == "")
+                Settings.Set(BeforeBoostKey, current.ToText());
+            current.Sidetone = state.MostSidetone;
+            current.Bands[A50XProtocol.Microphone] = Enumerable.Repeat(A50XProtocol.MostGain, A50XProtocol.BandCount).ToArray();
+        }
+        else
+        {
+            var before = A50XSettings.FromText(Settings.Get(BeforeBoostKey));
+            if (before != null && before.Sidetone >= 0) current.Sidetone = Math.Min(state.MostSidetone, before.Sidetone);
+            // Set by hand or by a preset, there's nothing to put back: flat.
+            current.Bands[A50XProtocol.Microphone] = before != null && before.Bands[A50XProtocol.Microphone] != null
+                ? before.Bands[A50XProtocol.Microphone]
+                : Enumerable.Repeat(A50XProtocol.FlatGain, A50XProtocol.BandCount).ToArray();
+            Settings.Remove(BeforeBoostKey);
+        }
+        Changed(true);
+    }
+
     bool Holding(int instance) { return bandSliders[instance].Any(slider => slider.Dragging); }
 
     static string GainText(int gain)
@@ -148,7 +194,7 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         var preset = A50XSettings.FromText(text);
         if (preset == null || state == null) return;
         var next = current.Clone();
-        if (next.Sidetone >= 0 && preset.Sidetone >= 0) next.Sidetone = Math.Min(A50XProtocol.LoudestSidetone, preset.Sidetone);
+        if (next.Sidetone >= 0 && preset.Sidetone >= 0) next.Sidetone = Math.Min(state.MostSidetone, preset.Sidetone);
         if (next.NoiseGate >= 0 && state.Gates.Contains(preset.NoiseGate)) next.NoiseGate = preset.NoiseGate;
         if (next.Light >= 0 && preset.Light >= 0) next.Light = Math.Min(100, preset.Light);
         if (next.SleepMinutes >= 0 && preset.SleepMinutes >= 0) next.SleepMinutes = Math.Min(255, preset.SleepMinutes);
@@ -176,6 +222,8 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         rows.ShowRow(headset, volumeRow, !ready || hasVolume);
         rows.ShowRow(headset, mixRow, !ready || hasMix);
         rows.ShowRow(headset, sideRow, !ready || hasSide);
+        bool hasBoost = hasSide && current.Bands[A50XProtocol.Microphone] != null;
+        rows.ShowRow(headset, boostRow, !ready || hasBoost);
         rows.ShowRow(headset, tonesRow, !ready || hasTones);
         rows.ShowSection(microphone, !ready || hasGate);
         rows.ShowSection(baseStation, !ready || hasLight);
@@ -197,9 +245,14 @@ class A50XPage : CenturionPage<A50XSettings, A50XState>
         mix.Invalidate();
         sideText.Enable(hasSide);
         sidetone.Enabled = hasSide;
+        if (ready) sidetone.Max = state.MostSidetone;
         if (hasSide && !sidetone.Dragging) sidetone.Value = current.Sidetone;
         sideValue.Text = !hasSide ? "" : current.Sidetone == 0 ? "Off" : current.Sidetone + " of " + state.MostSidetone;
         sidetone.Invalidate();
+        boostText.Enable(hasBoost);
+        boost.Enabled = hasBoost;
+        if (boost.Checked != Boosted) boost.Checked = Boosted;
+        boost.Invalidate();
         tonesText.Enable(hasTones);
         tones.Enabled = hasTones;
         tones.Index = hasTones ? current.Tones : -1;
