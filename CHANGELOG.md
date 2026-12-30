@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.32-beta] - 2026-12-30
 
 ### Added
 
@@ -14,6 +14,8 @@
 ### Changed
 
 - Headsets: Test sidetone runs until you press Stop or leave the screen, not for 30 s.
+- ASTRO A30 (experimental): the volume, mix, sidetone, noise gate and equalizer are sent the way G HUB addresses a G735, whose dongle looks the same, because the way used so far changed nothing on @felipepastorecosta's headset (#60). If the headset answers, its screen no longer says that it doesn't confirm a change.
+- ASTRO A30: its report asks the headset for its battery the same way, then, if it answers, for its settings. Nothing is changed by it.
 - ASTRO A30: settings the headset hasn't said yet show greyed out, waiting for an answer from it, the equalizer's bands too, which were hidden.
 - ASTRO A30: a change the headset refuses goes back to what it was, and the status says so.
 - ASTRO A30: the report asks for a setting only where the headset says it is, and leaves out its name and serial.
@@ -24,20 +26,8 @@
 - Restarting G-Lite after an update gives the lights and onboard profiles back first, as quitting does.
 - A damaged onboard macro whose jumps only lead to each other reads as broken instead of keeping G-Lite busy for good, by @trevoedwards (#67).
 - Listening to devices' events no longer holds a background thread for each port, by @trevoedwards (#68).
-- ASTRO A30: a change the headset confirmed while G-Lite was still sending it kept showing as not confirmed.
-
-## [0.1.32-alpha.1] - 2026-12-30
-
-A pre-release for testing, not offered by the update check.
-
-### Changed
-
-- ASTRO A30 (experimental): the volume, mix, sidetone, noise gate and equalizer are sent the way G HUB addresses a G735, whose dongle looks the same, because the way used so far changed nothing on @felipepastorecosta's headset (#60). If the headset answers, its screen no longer says that it doesn't confirm a change.
-- ASTRO A30: its report asks the headset for its battery the same way, then, if it answers, for its settings. Nothing is changed by it.
-
-### Fixed
-
 - ASTRO A30: the volume can be changed once the headset said its sidetone, noise gate and mix, also when it never says its volume. The note about the battery says when it will show: once its level changes or its charging cable is plugged in; from @felipepastorecosta's third report (#60).
+- ASTRO A30: a change the headset confirmed while G-Lite was still sending it kept showing as not confirmed.
 
 ## [0.1.31-beta] - 2026-12-29
 
