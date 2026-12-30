@@ -4024,6 +4024,11 @@ static class Traces
             script.Do("it says the timer", () => page.Heard(message("0C0E1E1E")));
             script.Pick("Turn off after", "60 min");
             script.Do("it took it", () => page.Heard(message("0C1E3C3C")));
+            script.Do("the phone app sets 15 minutes", () => page.Heard(message("0C000F0F")));
+            script.Pick("Turn off after", "60 min");
+            script.Do("the headset turns off", () => page.Heard(message("07001F01")));
+            script.Do("the wheel, the headset on again", () => page.Heard(message("07001000")));
+            script.Do("it says where the timer is, and what it is", () => { page.Heard(message("000C0C")); page.Heard(message("0C0E3C3C")); });
             script.Pick("Turn off after", "Never");
             script.Do("it refuses it", () => page.Heard(message("FF0C1E05")));
             script.Menu("More preset actions", "Save as new preset…");
@@ -4034,9 +4039,22 @@ static class Traces
             // With its unsaved 15 minutes, which Revert takes back.
             script.Pick("G-Lite preset", "An hour");
             script.Press("Revert changes");
-            script.Do("the timer is elsewhere, as after a firmware update", () => page.Heard(message("000C0D")));
-            // Lookups aren't in a trace: one when the screen opened, one when the headset connected.
-            return first + "one that answers\n" + script.Text + "asked where the timer is: " + headset.Asked.Count(frame => frame[16] == 0) + " times\n";
+            first += "one that answers\n" + script.Text;
+        }
+        // Remembered, but not said again yet: not written, by hand or by the preset. Then a firmware update moved it.
+        headset = new FakeA30();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            var page = (A30Page)script.Page;
+            script.Pick("G-Lite preset", "Untimed");
+            script.Pick("G-Lite preset", "An hour");
+            script.Do("it says where the timer is, and that it's 30 minutes", () => { page.Heard(message("000C0C")); page.Heard(message("0C0E1E1E")); });
+            script.Pick("Turn off after", "15 min");
+            script.Do("the timer is elsewhere", () => page.Heard(message("000C0D")));
+            script.Do("the write is refused late", () => page.Heard(message("FF0C1E05")));
+            script.Do("an answer of the feature now there", () => page.Heard(message("0C0E0505")));
+            // Lookups aren't in a trace: one when the screen opened.
+            return first + "that one opened again\n" + script.Text + "asked where the timer is: " + headset.Asked.Count(frame => frame[16] == 0) + " times\n";
         }
     }
 

@@ -55,6 +55,7 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **What one model does, its family may not**: limit a save, a feature or a claim ("works", "saved") to the models it's known on, and mark the rest untested. A guess never shows in the UI as a fact. (`91d5a2f`, `2567edc`, `e6a8f96`)
 - [ ] **A shared change is checked for every device that uses the code**: formats 1 to 8 and 10, the G9x family, the G300, G600 and G602, receiver, cable and Bluetooth, one zone and several.
 - [ ] **A damaged or odd answer is refused**, not decoded: CRC, lengths, indexes, a count of 0, and a value outside the known ones (left as read).
+- [ ] **A feature's index proven once isn't proven for good**: what settings.txt remembers doesn't allow a write next to a dangerous feature until this connection's lookup showed it. "Elsewhere" and "no such feature" both take it back, with what else was inferred from the same feature list. (`862bdd3`)
 - [ ] **Several HID collections can share a usage page**: pick by usage too, not the first one. (`2d90e6c`)
 - [ ] **Recognising a device** works on the real one: the demo and traces set `Models` by hand. While asleep it may have only its wireless id. (`de49d05`, `6e9657b`)
 

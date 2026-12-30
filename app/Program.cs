@@ -630,7 +630,11 @@ class MainWindow : Form
         Hidpp demoDevice = null;
         if (demo && !demoDevs.TryGetValue(found.Key, out demoDevice))
             demoDevs[found.Key] = demoDevice = support.Fake != null ? support.Fake(found) : fake;
-        return support.Make(found, demoDevice);
+        var page = support.Make(found, demoDevice);
+        // The demo listens to no device.
+        if (demoDevice is FakeA30)
+            ((FakeA30)demoDevice).Answer = message => { if (page.IsHandleCreated) page.BeginInvoke((Action)(() => ((A30Page)page).Heard(message))); };
+        return page;
     }
 
     void Remove(string key)

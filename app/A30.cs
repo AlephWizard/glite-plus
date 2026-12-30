@@ -12,8 +12,10 @@ using System.Threading.Tasks;
 class A30Settings : ICenturionSettings<A30Settings>
 {
     public int Volume = -1, Mix = -1, Mode = -1;
-    // Turn off after, in minutes, 0 never. Set only once the headset answered with it (A30Protocol.AskSleep).
+    // Turn off after, in minutes, 0 never.
     public int Sleep = -1;
+    // The headset answered that its timer isn't at the known index (A30Protocol.SleepElsewhere), so other features may have moved too.
+    public bool OtherFeatureList;
     // A volume that can be set, its level not known: only the event of turning off gave it (A30Protocol.TurnedOff).
     public const int LevelNotSaid = -2;
     // By microphone (A30Protocol.Internal, Boom).
@@ -23,7 +25,7 @@ class A30Settings : ICenturionSettings<A30Settings>
 
     // Some headsets never say their equalizer or their volume (#60). Events for these three at their known indexes show the feature list
     // is the one astro-a30-port read, whose app writes both at their indexes through the same dongle without hearing them first.
-    bool KnownFeatureList { get { return Mix >= 0 && Sidetone.All(level => level >= 0) && NoiseGate.All(gate => gate >= 0); } }
+    bool KnownFeatureList { get { return !OtherFeatureList && Mix >= 0 && Sidetone.All(level => level >= 0) && NoiseGate.All(gate => gate >= 0); } }
     public bool TakesVolume { get { return Volume != -1 || KnownFeatureList; } }
     public bool TakesEqualizer { get { return Mode >= 0 || KnownFeatureList; } }
 
@@ -58,7 +60,7 @@ class A30Settings : ICenturionSettings<A30Settings>
     }
 
     // With the volume and the mix, for settings.txt.
-    public string ToMemory() { return Volume + "," + Mix + ";" + ToText(); }
+    public string ToMemory() { return Volume + "," + Mix + (OtherFeatureList ? ",other" : "") + ";" + ToText(); }
 
     public static A30Settings FromMemory(string text)
     {
@@ -67,10 +69,11 @@ class A30Settings : ICenturionSettings<A30Settings>
         if (settings == null) return new A30Settings();
         var levels = parts[0].Split(',');
         int volume, mix;
-        if (levels.Length == 2 && int.TryParse(levels[0], out volume) && int.TryParse(levels[1], out mix))
+        if (levels.Length >= 2 && int.TryParse(levels[0], out volume) && int.TryParse(levels[1], out mix))
         {
             settings.Volume = volume;
             settings.Mix = mix;
+            settings.OtherFeatureList = levels.Length > 2;
         }
         return settings;
     }
@@ -251,14 +254,19 @@ static class A30Protocol
     }
 
     // Asks where Turn off after is. Firmware update (0x010A) is next to it, so another firmware could have that at its index: it's read,
-    // and can be set, only once the headset answered that it's at the known one.
+    // and can be set, only once the headset answered on this connection that it's at the known one (A30Page.sleepFound).
     public static void AskSleep(Hidpp hidpp) { hidpp.SendWithoutReply(0, 0, Sleep >> 8, Sleep & 0xFF); }
 
     static bool AnswersSleep(byte[] message) { return message.Length > 2 && message[0] == 0 && message[1] == A30Dongle.SleepLookupId; }
 
     public static bool SleepFound(byte[] message) { return AnswersSleep(message) && message[2] == A30Dongle.IndexOf(Sleep); }
 
-    public static bool SleepElsewhere(byte[] message) { return AnswersSleep(message) && message[2] != A30Dongle.IndexOf(Sleep); }
+    // At another index, or no such feature (error 5).
+    public static bool SleepElsewhere(byte[] message)
+    {
+        return AnswersSleep(message) && message[2] != A30Dongle.IndexOf(Sleep)
+            || message.Length > 3 && message[0] == 0xFF && message[1] == 0 && message[2] == A30Dongle.SleepLookupId && message[3] == 0x05;
+    }
 
     // What the headset says into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
     public static int Heard(byte[] message, params A30Settings[] targets)
@@ -292,8 +300,6 @@ static class A30Protocol
                     for (int i = 0; i < count; i++) (feature == Sidetone ? target.Sidetone : target.NoiseGate)[values[1 + 2 * i]] = values[2 + 2 * i];
                 return feature;
             case Sleep:
-                // An event alone doesn't show that the timer is at this index (AskSleep).
-                if (message[1] == 0x00 && targets.All(target => target.Sleep < 0)) return 0;
                 foreach (var target in targets) target.Sleep = values[0];
                 return feature;
             case Equalizer:

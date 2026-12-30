@@ -1558,21 +1558,26 @@ static class SelfTest
             && A30Protocol.Refused(Hex("071E10")) == 0 && A30Protocol.Heard(Hex("FF071E05"), a30Told) == 0,
             "an A30's answers");
         Check(A30Protocol.Questions(() => { throw new System.IO.IOException("gone"); }).Contains("failed: gone"), "an A30's questions that can't be asked");
-        // Turn off after: asked for with its own software id, known from an answer only, and written with the minutes twice.
+        // Turn off after: asked for with its own software id, forgotten when it's elsewhere or missing, and written with the minutes twice.
         var a30Timer = new FakeA30();
         A30Protocol.AskSleep(a30Timer);
         bool a30TimerAsked = a30Timer.LastFrame.Skip(16).Take(4).SequenceEqual(Hex("000C0108"));
         var a30Timed = new A30Settings();
-        bool a30TimerEventAlone = A30Protocol.Heard(Hex("0C001E1E"), a30Timed) != 0;
         var a30Sixty = new A30Settings { Sleep = 60 };
         bool a30TimerTooEarly = A30Protocol.Write(a30Timer, a30Sixty, a30Timed, a30Sixty).Count > 0;
-        Check(a30TimerAsked && !a30TimerEventAlone && !a30TimerTooEarly && A30Protocol.Heard(Hex("0C0E1E1E"), a30Timed) == A30Protocol.Sleep && a30Timed.Sleep == 30
+        Check(a30TimerAsked && !a30TimerTooEarly && A30Protocol.Heard(Hex("0C0E1E1E"), a30Timed) == A30Protocol.Sleep && a30Timed.Sleep == 30
             && A30Protocol.Write(a30Timer, a30Sixty, a30Timed, null).SetEquals(new[] { A30Protocol.Sleep })
             && a30Timer.LastFrame.Skip(16).Take(5).SequenceEqual(Hex("0C1E3C3C00")) && A30Protocol.Write(a30Timer, a30Timed, a30Timed, null).Count == 0
             && A30Protocol.SleepFound(Hex("000C0C0000")) && !A30Protocol.SleepFound(Hex("000E0C0000")) && !A30Protocol.SleepFound(Hex("000C0B0000")) && A30Protocol.SleepElsewhere(Hex("000C0B0000"))
-            && !A30Protocol.SleepElsewhere(Hex("000C0C0000")) && !A30Protocol.SleepElsewhere(Hex("000E0B0000"))
+            && A30Protocol.SleepElsewhere(Hex("FF000C05")) && !A30Protocol.SleepElsewhere(Hex("FF000C02")) && !A30Protocol.SleepElsewhere(Hex("000C0C0000")) && !A30Protocol.SleepElsewhere(Hex("000E0B0000"))
             && A30Settings.FromMemory(a30Sixty.ToMemory()).Sleep == 60 && A30Settings.FromText(new A30Settings().ToText()).Sleep == -1,
             "an A30's Turn off after");
+        // With another feature list, the volume and the equalizer wait for their own events, also after a restart.
+        var a30Other = new A30Settings { Sidetone = new[] { 1, 1 }, NoiseGate = new[] { 1, 1 }, Mix = 1 };
+        bool a30KnownList = a30Other.TakesVolume && a30Other.TakesEqualizer;
+        a30Other.OtherFeatureList = true;
+        a30Other = A30Settings.FromMemory(a30Other.ToMemory());
+        Check(a30KnownList && a30Other.Mix == 1 && !a30Other.TakesVolume && !a30Other.TakesEqualizer, "an A30 with another feature list");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
         var direct = ProX2Dongle.Frame(ProX2Dongle.Unaddressed, 0, new byte[] { 0x02, 0x11, 0x99 });

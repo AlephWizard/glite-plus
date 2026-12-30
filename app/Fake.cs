@@ -2393,7 +2393,23 @@ class FakeA30 : A30Dongle
 
     public override void Dispose() { }
 
-    protected override void WriteFrame(byte[] frame) { Latency.Pause(); LastFrame = frame; Asked.Add(frame); }
+    protected override void WriteFrame(byte[] frame)
+    {
+        Latency.Pause();
+        LastFrame = frame;
+        Asked.Add(frame);
+        if (Answer == null) return;
+        // The demo's headset answers for Turn off after only.
+        if (frame[16] == 0 && frame[17] == SleepLookupId) Answer(new byte[] { 0, SleepLookupId, 0x0C });
+        else if (frame[16] == 0x0C)
+        {
+            if (frame[17] >> 4 == 1) sleepMinutes = frame[18];
+            Answer(new byte[] { 0x0C, frame[17], sleepMinutes, sleepMinutes });
+        }
+    }
+
+    public Action<byte[]> Answer;
+    byte sleepMinutes = 30;
 
     // What comes after each question, for the tests; nothing, as a real one's answers aren't known.
     public readonly List<byte[]> Asked = new List<byte[]>();
@@ -2404,7 +2420,6 @@ class FakeA30 : A30Dongle
     public static Hidpp For(FoundDevice found)
     {
         var settings = A30Protocol.Remembered(found.SettingsKey);
-        if (settings.Sleep < 0) settings.Sleep = 30;
         if (settings.Volume < 0) foreach (var message in Connecting) A30Protocol.Heard(FakeHidpp.Hex(message.Replace(" ", "")), settings);
         A30Protocol.Remember(found.SettingsKey, settings);
         return new FakeA30();

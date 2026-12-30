@@ -14,7 +14,11 @@ class A30Page : CenturionPage<A30Settings, A30State>
     readonly Slider volume, mix;
     readonly Label volumeValue, mixValue;
     readonly Dropdown mode;
-    // On once the headset answered with its timer.
+    // The headset said on this connection that its timer is at the known index: until then it's neither shown nor written, also when it's
+    // remembered, since firmware update may be there after an update.
+    volatile bool sleepFound;
+    // Asked since the headset turned off.
+    bool sleepAsked;
     readonly RowText sleepText;
     readonly Dropdown sleep;
     int[] sleepMinutes = A30Protocol.SleepMinutes;
@@ -142,8 +146,9 @@ class A30Page : CenturionPage<A30Settings, A30State>
     // Only Turn off after is asked for, after the read, which a failure of it doesn't stop.
     public override void Load()
     {
+        sleepFound = false;
         base.Load();
-        session.RunIfOpen(A30Protocol.AskSleep);
+        RunIfOpen(A30Protocol.AskSleep);
     }
 
     // Nothing is sent to read it.
@@ -173,7 +178,9 @@ class A30Page : CenturionPage<A30Settings, A30State>
         var preset = presetToSend;
         presetToSend = null;
         refusal = null;
-        var written = A30Protocol.Write(hidpp, want, last, preset);
+        var known = last.Clone();
+        if (!sleepFound) known.Sleep = -1;
+        var written = A30Protocol.Write(hidpp, want, known, preset);
         lock (unconfirmed) foreach (int feature in written) if (!unconfirmed.ContainsKey(feature)) unconfirmed.Add(feature, last);
         A30Protocol.Remember(found.SettingsKey, want);
     }
@@ -227,14 +234,14 @@ class A30Page : CenturionPage<A30Settings, A30State>
 
     protected override string MoreReport() { return A30Protocol.Report() + A30Protocol.Questions(() => new A30Dongle(found.Path)); }
 
-    // A preset saved before the timer was known has none: it matches whatever the timer is.
+    // The timer counts only when the preset has one and it can be set.
     protected override bool Matches(string text)
     {
         var preset = A30Settings.FromText(text);
-        if (preset == null || preset.Sleep >= 0) return base.Matches(text);
+        if (preset == null || preset.Sleep >= 0 && sleepFound) return base.Matches(text);
         var untimed = current.Clone();
-        untimed.Sleep = -1;
-        return untimed.ToText() == text;
+        untimed.Sleep = preset.Sleep = -1;
+        return untimed.ToText() == preset.ToText();
     }
 
     // A preset sets only what can be changed.
@@ -249,7 +256,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
             if (next.NoiseGate[i] >= 0 && preset.NoiseGate[i] >= 0 && preset.NoiseGate[i] < A30Protocol.GateNames.Length)
                 next.NoiseGate[i] = preset.NoiseGate[i];
         }
-        if (next.Sleep >= 0 && preset.Sleep >= 0) next.Sleep = preset.Sleep;
+        if (sleepFound && next.Sleep >= 0 && preset.Sleep >= 0) next.Sleep = preset.Sleep;
         if (next.TakesEqualizer && A30Protocol.Modes.Contains(preset.Mode) && (preset.Mode != A30Protocol.Custom || preset.Gains != null))
         {
             next.Mode = preset.Mode;
@@ -287,7 +294,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         loading = true;
         bool ready = state != null, custom = ready && current.Mode == A30Protocol.Custom && current.Gains != null;
         foreach (int row in bandRows) rows.ShowRow(equalizer, row, custom || !ready || current.Mode < 0);
-        bool hasSleep = ready && current.Sleep >= 0;
+        bool hasSleep = ready && sleepFound && current.Sleep >= 0;
         ShowRow(sleepText, hasSleep);
         sleepMinutes = FillSleep(sleep, A30Protocol.SleepMinutes, current.Sleep, hasSleep);
         FitBody(rows.Place(Scaled, true));
@@ -373,14 +380,26 @@ class A30Page : CenturionPage<A30Settings, A30State>
     {
         if (A30Protocol.SleepFound(message))
         {
-            session.RunIfOpen(hidpp => A30Protocol.Read(hidpp, A30Protocol.Sleep));
+            sleepFound = true;
+            if (state != null)
+            {
+                current.OtherFeatureList = sent.OtherFeatureList = stored.OtherFeatureList = false;
+                RefreshControls();
+            }
+            RunIfOpen(hidpp => A30Protocol.Read(hidpp, A30Protocol.Sleep));
             return;
         }
         int taken = A30Protocol.Taken(message), refused = A30Protocol.Refused(message), answered = taken != 0 ? taken : refused;
         int feature = answered != 0 ? answered : A30Protocol.Heard(message);
         bool sleepElsewhere = A30Protocol.SleepElsewhere(message);
-        if (feature == 0 && !sleepElsewhere) return;
+        if (feature == 0 && !sleepElsewhere || feature == A30Protocol.Sleep && !sleepFound) return;
         bool turnedOff = A30Protocol.TurnedOff(message);
+        if (turnedOff || sleepElsewhere)
+        {
+            sleepFound = false;
+            if (turnedOff) sleepAsked = false;
+            RefreshControls();
+        }
         if (turnedOff && state != null && current.Volume != -1) return;
         // An answer can come before the end of the send that makes both the same: Answered looks after it.
         if (answered == 0 && !sleepElsewhere && state != null && !A30Protocol.Same(current, sent, feature)) return;
@@ -391,9 +410,17 @@ class A30Page : CenturionPage<A30Settings, A30State>
         }
         if (sleepElsewhere)
         {
-            // Remembered from another firmware: off again, and not written.
-            if (state == null || current.Sleep < 0) return;
-            current.Sleep = stored.Sleep = sent.Sleep = -1;
+            // Another firmware: what was known of the timer goes, and the equalizer, after it in the list, waits for its own event.
+            if (state == null || current.OtherFeatureList) return;
+            lock (unconfirmed) { unconfirmed.Remove(A30Protocol.Sleep); unconfirmed.Remove(A30Protocol.Equalizer); }
+            Learn(() =>
+            {
+                foreach (var settings in new[] { current, stored, sent })
+                {
+                    settings.Sleep = settings.Mode = -1;
+                    settings.OtherFeatureList = true;
+                }
+            });
             RememberNow();
             RefreshControls();
             Edited();
@@ -420,14 +447,18 @@ class A30Page : CenturionPage<A30Settings, A30State>
         }
         // Revert keeps the wheel's and the buttons' changes, and undoes only G-Lite's.
         if (!Unsaved || !Knows(stored, feature)) A30Protocol.Heard(message, stored);
-        A30Protocol.Heard(message, current, sent);
+        if (feature == A30Protocol.Sleep && current.Sleep < 0) Learn(() => A30Protocol.Heard(message, current, sent));
+        else A30Protocol.Heard(message, current, sent);
         rememberLater.Stop();
         rememberLater.Start();
         KeepForRead(message);
         RefreshControls();
         Edited();
         ClearStatus();
-        // Last, since an event waits for the queue. The noise gate comes when the headset connects: it was off when the screen asked.
-        if (feature == A30Protocol.NoiseGate && current.Sleep < 0) session.RunIfOpen(A30Protocol.AskSleep);
+        // Last, since an event waits for the queue. The first event shows that the headset is on, and the noise gate's comes when it
+        // connects: it may have been off when the screen asked.
+        if (turnedOff || sleepFound || sleepAsked && feature != A30Protocol.NoiseGate) return;
+        sleepAsked = true;
+        RunIfOpen(A30Protocol.AskSleep);
     }
 }

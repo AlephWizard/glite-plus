@@ -19,7 +19,7 @@ abstract class DevicePage : Control, IPage
 {
     protected FoundDevice found;
     // The connection and work queue (RunOnDevice), and the presets in settings.txt.
-    protected readonly DeviceSession session;
+    readonly DeviceSession session;
     readonly Presets presets;
     const string NoPreset = "–";
     readonly DeviceSubtitle subtitle;
@@ -807,6 +807,14 @@ abstract class DevicePage : Control, IPage
     }
 
     bool Changed() { return touched && baseline != null && Current() != baseline; }
+
+    // For a setting the device says for the first time, or no longer has: a preset that matched still does.
+    protected void Learn(Action learn)
+    {
+        bool matched = baseline != null && Current() == baseline;
+        learn();
+        if (matched) baseline = Current();
+    }
 
     void Undo()
     {
