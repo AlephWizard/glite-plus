@@ -70,6 +70,7 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [RGB.NET](https://github.com/DarthAffe/RGB.NET) | PR/release lead; file terms not checked here | New model names/layouts, G515 RAPID PR #447; identify SDK dependency before calling it direct hardware support |
 | [G316X](https://github.com/OnlyTegra/G316X) | Lighting code read; MIT | G316 X 98 C36B: 97 key ids and the 30 light bar zones over 0x8081, from [a SignalRGB plugin](https://github.com/purrk0t/g316x-signalrgb-plugin) (MIT). See [G316X.md](../G316X.md) |
 | [g710-keys](https://github.com/kelno/g710-keys) | Protocol page read; MIT | G710+ C24D on a real one: backlight levels, G-key table, M lights, with captures |
+| [K900/g710](https://github.com/K900/g710), [g710plus-linux](https://github.com/nirenjan/g710plus-linux), [logitech-g710-linux-driver](https://github.com/Wattos/logitech-g710-linux-driver), [libg710p](https://github.com/jgeboski/libg710p), [g710-linux-drivers-ui](https://github.com/dilo00o/g710-linux-drivers-ui), [G710-Remapper](https://github.com/KrantuZiru/G710-Remapper), [krantu-gmacro](https://github.com/KrantuZiru/krantu-gmacro), [logitech-g710-macos](https://github.com/jk8978/logitech-g710-macos), [g710plus](https://github.com/halo/g710plus), [sidewinderd](https://github.com/tolga9009/sidewinderd) | Code read; licences in [g710.md](g710.md), some none (facts only) | G710+ C24D: light, G keys, M lights, Game mode |
 
 ## Audio, wheels and applications
 

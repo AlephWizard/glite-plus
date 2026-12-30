@@ -35,7 +35,7 @@ class DeviceTable
                 : new FakeSpeaker { Count = 2 } },
         new DeviceTable { Matches = found => found.IsG510, Screen = typeof(G510Page),
             Make = (found, fake) => new G510Page(found, fake),
-            Fake = found => found.IsG19 ? FakeG510.G19() : new FakeG510() },
+            Fake = found => found.IsG19 ? FakeG510.G19() : found.IsG710 ? FakeG510.G710() : new FakeG510() },
         new DeviceTable { Matches = found => found.IsG29, Screen = typeof(WheelPage),
             Make = (found, fake) => new WheelPage(found, fake),
             Fake = found => new FakeWheel() },

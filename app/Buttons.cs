@@ -647,7 +647,7 @@ class ButtonRows
     }
 }
 
-// Sends a binding as input, for keys the device can't act on itself (the G510's and G19's G keys): down when the key goes down, up
+// Sends a binding as input, for keys the device can't act on itself (the G510's, G19's and G710+'s G keys): down when the key goes down, up
 // when it comes up. Clicks, keystrokes (with Ctrl, Shift, Alt and Win) and the media keys; anything else does nothing (Acts is false).
 // SendInput can't reach a window running as administrator unless G-Lite runs as one too.
 static class BindingInput

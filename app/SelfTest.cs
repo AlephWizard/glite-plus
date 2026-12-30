@@ -5,7 +5,47 @@ using System.Collections.Generic;
 static class SelfTest
 {
     static readonly string[] LayoutFiles =
-        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g316-x-98.json", "g316-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
+        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g316-x-98.json", "g316-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g710.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
+
+    static void CheckG710()
+    {
+        var found = new FoundDevice
+        {
+            Name = "G710 Gaming Keyboard", Kind = "keyboard", Link = "USB",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24d&mi_01&col03"
+        };
+        var keyboard = FakeG510.G710();
+        var model = G510Model.G710;
+        bool pluggedExact, exact, betweenExact;
+        var plugged = G710Lighting.Read(keyboard, out pluggedExact);
+        bool unlit = G510Keys.LitBank(keyboard, model, -1) == -1 && !G510Keys.GameMode(keyboard, model);
+        G510Keys.LightBank(keyboard, model, 1);
+        var levels = new G510Settings { GamingLevel = 2, OtherLevel = 0 };
+        G710Lighting.Set(keyboard, levels);
+        var between = FakeG510.G710();
+        between.Features[0x07] = new byte[] { 0x07, 0x00, 0x10, 0x00, 0x10 };
+        var nearest = G710Lighting.Read(between, out betweenExact);
+        Check(pluggedExact && !betweenExact && nearest.GamingLevel == 3 && found.IsG710 && !found.IsG19 && found.ShortName == "G710" && DeviceTable.For(found).Screen == typeof(G510Page)
+            && G510Model.For(found) == model && unlit && keyboard.Features[0x06].SequenceEqual(new byte[] { 0x06, 0x20 })
+            && G510Keys.LitBank(keyboard, model, -1) == 1 && plugged.GamingLevel == 4 && plugged.OtherLevel == 3
+            && keyboard.Features[0x07].SequenceEqual(new byte[] { 0x07, 0xDF, 0x07, 0x00, 0x00 }) && G710Lighting.Read(keyboard, out exact).Same(levels) && exact
+            && levels.ToText() == "levels,2,0" && G510Settings.FromText("levels,2,0").Same(levels)
+            && G510Settings.FromText("levels,5,0") == null && !levels.Same(new G510Settings())
+            && KeyLayout.Load("g710.json").KeyIds().Count(id => id == 0) == 6 + 96
+            && KeyLayout.Load("g710.json").KeyIds().Count(id => id == 1) == 8,
+            "the G710+ gets the G510's screen with two light levels: set in feature 08, 0 the brightest, read in 07; M2 lights as 20 in 06; "
+                + "in its picture WASD and the arrows are their own zone");
+        int keys, banks;
+        var bindings = G510Keys.FromText("80000000 800300E9 90000000", 6);
+        Check(model.Decode(new byte[] { 0x03, 0x21, 0x40, 0x00, 0, 0, 0, 0 }, 8, out keys, out banks) && keys == 0x21 && banks == 4
+            && !model.Decode(new byte[] { 0x04, 0x00, 0x04, 0x01, 0, 0, 0, 0 }, 8, out keys, out banks)
+            && G710Lighting.Changed(new byte[] { 0x04, 0x00, 0x04, 0x01, 0, 0, 0, 0 }, 8)
+            && !G710Lighting.Changed(new byte[] { 0x03, 0x00, 0x04, 0x01, 0, 0, 0, 0 }, 8)
+            && G710Keys.Table(null).SequenceEqual(Hex("091E1F20212223000000000000"))
+            && G710Keys.Table(bindings).SequenceEqual(Hex("091E0000212223000000000000")),
+            "the G710+'s reports: 03 with G1, G6 and M3 down, 04 when its light is set by its own buttons; the G keys G-Lite acts on, Disabled "
+                + "too, type nothing in 09, the others 1 to 6");
+    }
 
     static bool LightsM3(FakeG510 keyboard)
     {
@@ -2841,7 +2881,7 @@ static class SelfTest
         var g510Switch = new FakeG510 { GameMode = true };
         Check(g510Keys.Length == 18 && G510Keys.ToText(g510Keys).StartsWith("80020105 800300E9 80000000 ")
             && G510Keys.FromText(G510Keys.ToText(g510Keys), 18).Zip(g510Keys, (x, y) => x.SequenceEqual(y)).All(same => same)
-            && G510Keys.GameMode(g510Switch) && !G510Keys.GameMode(new FakeG510())
+            && G510Keys.GameMode(g510Switch, G510Model.G510) && !G510Keys.GameMode(new FakeG510(), G510Model.G510)
             && G510Keys.LitBank(g510Switch, G510Model.G510, 2) == 0 && LightsM3(g510Switch)
             && KeyLayout.Load("g510.json").KeyIds().Count(id => id >= 0) == 18 + 104,
             "the G510's G key bindings read back from their text, unbound keys as Disabled; its Game mode switch is bit 2 of byte 3 of "
@@ -2863,6 +2903,7 @@ static class SelfTest
             && KeyLayout.Load("g19.json").KeyIds().Count(id => id >= 0) == 12 + 104,
             "the G19 gets the G510's screen, with its colour in feature 07 and its M keys lit in 05 (M3 as 20); 12 G keys, all lit in "
                 + "its picture with the 104 others");
+        CheckG710();
         CheckWheel();
         var keyBTap = Macros.Taps(new[] { new byte[] { 0x00, 0x05 } });
         var presetButtons = new[] { new byte[] { 0x80, 0x01, 0x00, 0x01 }, new byte[] { 0x00, 0x06, 0x00, 0x00 }, keyBTap };

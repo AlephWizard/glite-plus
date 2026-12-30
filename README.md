@@ -26,7 +26,7 @@ G-Lite is code-signed from 0.1.18-beta, with a [Certum](https://www.certum.eu) o
 **How long your changes last.** The line at the bottom of each screen tells you. There are three cases:
 
 - **Saved to the device** (the G515 and mice, with **Save to keyboard** or **Save to mouse**): stays on the device, even without G-Lite or on another PC.
-- **Set on the device, not saved** (the G915, G915 TKL and G815 until you save, the G213, G413, G512 X 75, G510, G19 and the other keyboards G-Lite can't save to, the G560, the Litra colours): stays until the device sleeps or turns off. G-Lite sets it again when it starts.
+- **Set on the device, not saved** (the G915, G915 TKL and G815 until you save, the G213, G413, G512 X 75, G510, G19, G710+ and the other keyboards G-Lite can't save to, the G560, the Litra colours): stays until the device sleeps or turns off. G-Lite sets it again when it starts.
 - **Run by G-Lite** (the effects marked Stream: Screen, and on keyboards with per-key lighting Starlight, Echo, Audio, Rain, Fire and Aurora; Audio on the older keyboards; the G510's and G19's Breathe and Cycle; the Litra's Breathe, Cycle and Wave): keeps going while G-Lite runs, in the tray too, and stops if you quit it.
 
 The preset you picked on each device is picked again when G-Lite starts, and set on the device if it no longer has it, like a G515 or mouse whose preset wasn't saved to it.
@@ -54,6 +54,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G PRO, G810, G910, G410 and older | USB | Untested | Off, Static, Breathe and Cycle on all zones or each one, a live picture, an Audio effect, and live effects and Game mode keys where the keyboard has them, experimental. |
 | G510, G510s | USB | Untested | Backlight colour, brightness and effects, on a picture of the keyboard. M1–M3 each with its own lighting and bindings, sent by G-Lite while it runs. |
 | G19, G19s | USB | Untested | The same as the G510, with 12 G keys. The LCD is left out. |
+| G710, G710+ | USB | Untested | Brightness of WASD and the arrow keys, and of the other keys. G1–G6 bindings for each of M1–M3, sent by G-Lite while it runs. |
 
 ### Mice
 

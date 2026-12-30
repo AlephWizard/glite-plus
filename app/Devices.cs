@@ -35,11 +35,11 @@ static class Devices
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_Interface_List(ref Guid interfaceClass, string deviceId, char[] buffer, int length, int flags);
 
-    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase);
+    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C24D|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase);
     // Audio devices, and old devices that may not speak HID++ (or answer it): listed for their report when the HID++ scan didn't find them.
     // Ids from docs/research/device-map.md and usb-id-registry.md. Each keyboard by its G-key or LCD component, so it's listed once.
     static readonly Regex UnfoundModels = new Regex(
-        @"VID_046D&PID_(0[AB][0-9A-F]{2}|C01E|C041|C048|C049|C051|C066|C068|C06B|C07C|C21C|C222|C225|C227|C22B|C245|C246|C247|C248|C249|C24A|C24B|C24C|C24D|C24E|C531)", RegexOptions.IgnoreCase);
+        @"VID_046D&PID_(0[AB][0-9A-F]{2}|C01E|C041|C048|C049|C051|C066|C068|C06B|C07C|C21C|C222|C225|C227|C22B|C245|C246|C247|C248|C249|C24A|C24B|C24C|C24E|C531)", RegexOptions.IgnoreCase);
     static readonly Dictionary<string, string[]> PlainNames = new Dictionary<string, string[]>
     {
         { "C22D", new[] { "G510 Gaming Keyboard", "keyboard" } },
@@ -143,6 +143,8 @@ static class Devices
                 .Select(product => Regex.Replace(product ?? "", @"^Logitech\s+", "", RegexOptions.IgnoreCase))
                 // The G522's dongle is "G522 LIGHTSPEED - Wireless Mode" (HeadsetLink).
                 .Select(product => pid == "0B18" ? Regex.Replace(product, @"\s+-\s+Wireless Mode$", "", RegexOptions.IgnoreCase) : product)
+                // The G710+ says "Logitech G710 Keyboard" (lsusb in K900's g710).
+                .Select(product => pid == "C24D" ? Regex.Replace(product, @"\s+Keyboard$", " Gaming Keyboard", RegexOptions.IgnoreCase) : product)
                 .FirstOrDefault(FoundDevice.LooksG)
                 ?? (known != null ? known[0] : null);
             // A headset charging over USB also shows its charging port, like the PRO X Wireless's 0ABB "Battery Charger": it has
@@ -152,12 +154,12 @@ static class Devices
             if (name == null || name.EndsWith("Charger", StringComparison.OrdinalIgnoreCase)) continue;
             string kind = racing != null ? racing[1] : known != null ? known[1] : name.ToUpper().Contains("SPEAKER") ? "device" : "headset";
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
-            // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
-            // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
+            // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G710+ on its MI_01&COL03 (g710-keys), the G600
+            // and the G300 on usage page FF80 (LGS's device files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
             // PRO X 2 LIGHTSPEED and the G522 on FFA0 (docs/research/prox2.md, g522.md), the A30 and the G735 on FF03
             // (docs/research/a30.md, g735.md).
             // The G29 takes its commands on its joystick collection, page 1, and the other racing gear is listened to there.
-            int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
+            int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" || pid == "C24D" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
                 : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" || pid == "0B18" ? 0xFFA0
                 : pid == "004F" || pid == "0050" || pid == "0AD8" ? 0xFF03
                 : racing != null ? 0x0001 : 0;

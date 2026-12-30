@@ -1117,6 +1117,58 @@ static class Traces
         }
     }
 
+    // The G710+ on the G510's screen: two light levels, its own light buttons, and what its G keys type turned off for the bound ones.
+    static string G710()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g710", Name = "G710 Gaming Keyboard", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24d&mi_01&col03"
+        };
+        var keyboard = FakeG510.G710();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, keyboard)))
+        {
+            var page = (G510Page)script.Page;
+            script.Do("The keyboard's light button: other keys 50%", () =>
+            {
+                keyboard.Features[0x07] = new byte[] { 0x07, 0x00, 0x20, 0xDF, 0x07 };
+                page.LightSetOnKeyboard();
+            });
+            script.Pick("M key", "M2");
+            script.Pick("WASD and arrows", "50%");
+            script.Pick("Other keys", "Off");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Night");
+            script.Press("Save");
+            script.Do("The keyboard's light button: other keys 100%", () =>
+            {
+                keyboard.Features[0x07] = new byte[] { 0x07, 0xDF, 0x07, 0x00, 0x20 };
+                page.LightSetOnKeyboard();
+            });
+            script.Do("Game mode on, the light as it was", () => page.LightSetOnKeyboard());
+            script.Pick("M key", "M1");
+            script.Pick("View", "Bindings");
+            script.Pick("G2", "Volume up");
+            script.Pick("G6", "Disabled");
+            script.Pick("M key", "M2");
+            script.Pick("M key", "M1");
+            script.Press("Reset the G keys");
+            script.Pick("G1", "Mute");
+            script.Pick("View", "Game");
+            script.Pick("View", "Settings");
+            script.Pick("G-Lite preset", "Night");
+            script.Pick("M key", "M2");
+            script.Press("Revert changes");
+            script.Do("The keyboard is read again", () => page.Load());
+            script.Pick("View", "Bindings");
+            script.Pick("G3", "Mute");
+            script.Do("The next write of what the G keys type fails", () => keyboard.FailsOnce = 0x09);
+            script.Press("Reset the G keys");
+            script.Do("G-Lite quits", () => page.ToOnboard());
+            return script.Text;
+        }
+    }
+
     // The G29: its commands, its buttons and Windows' calibration, from input reports.
     static string G29()
     {
@@ -4184,6 +4236,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g413", G413);
         yield return new KeyValuePair<string, Func<string>>("g510", G510);
         yield return new KeyValuePair<string, Func<string>>("g19", G19);
+        yield return new KeyValuePair<string, Func<string>>("g710", G710);
         yield return new KeyValuePair<string, Func<string>>("g29", G29);
         yield return new KeyValuePair<string, Func<string>>("g29kept", G29Kept);
         yield return new KeyValuePair<string, Func<string>>("rs50", Rs50);

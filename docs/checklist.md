@@ -37,6 +37,7 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **A quick replug can go unseen by the scan**, so the page stays but its listener has ended. A listener has an `Ended` flag and is started again in `SetFound`; a page that must send again has `ReopensWhenFound`. (`dbdf447`, `8a4cd75`, `a3d6679`)
 - [ ] **In the tray a page has no window handle**, and `RunOnDevice` callbacks are dropped. What G-Lite keeps for a device is sent through `SendsAgain`, not by a `Load` in the constructor. (`dbdf447`)
 - [ ] **Control taken is given back** on every way out: failure, screen hidden or closed, quit, Windows shutdown. At quit use `RunIfOpen`, so a sleeping device doesn't hold it up. (`de49d05`, `14d538d`, `dbfe9b8`)
+- [ ] **"Never changed" and "not known, a write failed" are two values**: with one for both, what G-Lite took isn't given back after a failed write (the G710+'s G keys).
 - [ ] **No reload loop**: a load that opens the connection must not queue another one through `Opened`. (`f6af813`)
 - [ ] **Polling and events**: doesn't keep a wireless device awake, isn't logged each time (`CallUnlogged`), and stops when the screen is hidden. (`1d8389b`, `a3d6679`)
 

@@ -310,6 +310,9 @@ class FakeG510 : Hidpp
         { 0x07, new byte[] { 0x07, 0x03, 0x00 } },
     };
 
+    // A feature report whose next write fails.
+    public byte FailsOnce;
+
     // Input report 0x03 (hid-lg-g15): the G keys, M keys and MR as bits, and the Game mode switch, byte 3 bit 2.
     public bool GameMode;
 
@@ -322,6 +325,20 @@ class FakeG510 : Hidpp
         keyboard.Features.Clear();
         keyboard.Features[0x05] = new byte[] { 0x05, 0x80 };
         keyboard.Features[0x07] = new byte[] { 0x07, 0xFF, 0x00, 0xFF };
+        return keyboard;
+    }
+
+    // A G710+ just plugged in, with the feature reports g710-keys read on one (docs/research/g710.md): no M key lit, the G keys typing
+    // 1 to 6. The light is set in 08 and read in 07.
+    public static FakeG510 G710()
+    {
+        var keyboard = new FakeG510();
+        keyboard.Features.Clear();
+        keyboard.Features[0x05] = new byte[] { 0x05, 0x00, 0x19, 0x49, 0x51, 0xFF, 0xFF, 0xFF };
+        keyboard.Features[0x06] = new byte[] { 0x06, 0x00 };
+        keyboard.Features[0x07] = new byte[] { 0x07, 0x00, 0x20, 0x8F, 0x11 };
+        keyboard.Features[0x08] = new byte[] { 0x08, 0x04, 0x04, 0x00 };
+        keyboard.Features[0x09] = new byte[] { 0x09, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0, 0, 0, 0, 0, 0 };
         return keyboard;
     }
 
@@ -349,8 +366,17 @@ class FakeG510 : Hidpp
     {
         Latency.Pause();
         byte[] old;
-        if (!Features.TryGetValue(report[0], out old))
+        bool fails = report[0] == FailsOnce;
+        if (fails) FailsOnce = 0;
+        if (fails || !Features.TryGetValue(report[0], out old))
             throw new System.IO.IOException("Couldn't set feature report " + report[0].ToString("X2") + " (error 31)");
+        if (report[0] == 0x08)
+        {
+            var values = new[] { 0x2000, 0x118F, 0x07DF, 0x01DF, 0 };
+            int gaming = values[report[1]], other = values[report[2]];
+            Features[0x07] = new byte[] { 0x07, (byte)gaming, (byte)(gaming >> 8), (byte)other, (byte)(other >> 8) };
+            return;
+        }
         Features[report[0]] = report.Take(old.Length).ToArray();
     }
 }
@@ -3238,6 +3264,8 @@ static class DemoDevices
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c22d&mi_01&col02" },
             new FoundDevice { Key = "demo|g19", Name = "G19 Gaming Keyboard", Kind = "keyboard",
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c229&mi_01&col02" },
+            new FoundDevice { Key = "demo|g710", Name = "G710 Gaming Keyboard", Kind = "keyboard",
+                Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24d&mi_01&col03" },
             new FoundDevice { Key = "demo|mouse", Name = "G Pro Wireless Gaming Mouse", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4079, Battery = 54, BatteryFromVoltage = true, Millivolts = 3824,
                 Firmware = "MPM 15.02, build 0017",
