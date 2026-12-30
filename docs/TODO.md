@@ -3,6 +3,7 @@
 Only what's left: finished work goes to the CHANGELOG and to its device's doc. The larger pieces have their own plans:
 
 - [G502-plan.md](G502-plan.md): what each G502 still lacks (button names, the G502 X PLUS's lighting, format 10, macros).
+- [research/stored-effects.md](research/stored-effects.md): a colour per LED kept on a G502 X PLUS (#54). The report lists the slots; saving waits for a report from one and an owner to try it.
 - [G815-plan.md](G815-plan.md): the G815's onboard profiles, following M1 to M3, G1 to G5 bindings and macros (most of it for the G915 too).
 - [dpi-shift.md](dpi-shift.md): the stage a DPI shift button switches to, in the profile. Left: a trace and formats 6 to 8.
 - [devices-to-enable.md](devices-to-enable.md): devices shown but not changed or saved yet (profile formats 9 and 10, the G560's audio visualizer, the G700 through its receiver), and what each waits for.

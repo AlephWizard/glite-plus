@@ -3356,6 +3356,17 @@ static class SelfTest
         Check(mouseSpy.Calls.Count > 20
             && mouseSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3)),
             "the mouse report only reads");
+        var plus = FakeMouse.G502XPlus();
+        plus.StoredEffects = new KeyValuePair<int, string>?[10];
+        plus.StoredEffects[1] = new KeyValuePair<int, string>(576, "Colours of the whole strip");
+        var plusSpy = new Recorder(plus);
+        var plusReport = Report.Build(plusSpy, new FoundDevice
+            { Name = "G502 X PLUS", Kind = "mouse", Index = 1, WirelessId = 0x4099, Features = new[] { 0x0003, 0x00D0, 0x8071 } }, "MousePage");
+        Check(plusReport.Contains("entity 11=08") && plusReport.Contains("stored effect 0=FF 01 01 00 00 00 FF FF")
+            && plusReport.Contains("stored effect 1=FF 01 01 00 00 01 02 40") && plusReport.Contains("\"Colours of the whole strip\"")
+            && plusReport.Contains("stored effect 9=") && !plusReport.Contains("stored effect 10=")
+            && plusSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3) && call.Item1 != 0x00D0),
+            "the report lists the effects kept on a G502 X PLUS and never calls 0x00D0");
         var keyboardSpy = new Recorder(new FakeHidpp());
         var keyboardReport = Report.Build(keyboardSpy, new FoundDevice
             {

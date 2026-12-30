@@ -1739,6 +1739,21 @@ class FakeMouse : Hidpp
 
     protected override void Write(byte featureIndex, int fn, byte[] parameters) { Send(featureIndex, fn, parameters); }
 
+    // The frames and name of each custom effect kept on the mouse, null for an empty slot; with them it lists its firmware entities
+    // (0x0003), the two of its firmware first.
+    public KeyValuePair<int, string>?[] StoredEffects;
+
+    byte[] StoredEffect(int slot, int page)
+    {
+        if (StoredEffects == null || slot >= StoredEffects.Length) throw new HidppError(2, "HID++ error 0x02");
+        var effect = StoredEffects[slot];
+        var data = Enumerable.Repeat((byte)(effect == null ? 0xFF : 0x00), 11).ToArray();
+        if (page == 0) data = new byte[] { (byte)(effect == null ? 0 : 1), (byte)(effect == null ? 0xFF : effect.Value.Key >> 8), (byte)(effect == null ? 0xFF : effect.Value.Key), 0, 0, 0, 0, 0, 0, 0, 0 };
+        else if (page >= 4 && effect != null)
+            Encoding.ASCII.GetBytes(effect.Value.Value).Skip(11 * (page - 4)).Take(11).ToArray().CopyTo(data, 0);
+        return new byte[] { 0xFF, 0x01, 0x01, 0x00, 0x00 }.Concat(data).ToArray();
+    }
+
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
         Latency.Pause();
@@ -1748,7 +1763,7 @@ class FakeMouse : Hidpp
         {
             case 0:
                 int id = readUInt16(0);
-                reply[0] = (byte)(id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
+                reply[0] = (byte)(id == 0x0003 && StoredEffects != null ? 16 : id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
                     : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds != null ? 10 : id == 0x2230 && AngleSnapping != null ? 14 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
                 if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11
@@ -1814,8 +1829,13 @@ class FakeMouse : Hidpp
                 if (fn == 1) reply[0] = (byte)Rate;
                 if (fn == 2) throw new HidppError(5, "HID++ error 0x05");
                 break;
+            case 16:
+                if (fn == 0) reply[0] = (byte)(2 + StoredEffects.Length);
+                if (fn == 1) reply[0] = (byte)(parameters[0] == 0 ? 1 : parameters[0] == 1 ? 0 : 8);
+                break;
             case 11:
-                if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
+                if (fn == 0 && parameters[0] == 0xFF && parameters[2] == 1) StoredEffect(parameters[3], parameters[4]).CopyTo(reply, 0);
+                else if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
                 else if (fn == 0)
                 {
                     if (parameters[0] >= ClusterCount || (parameters[1] != 0xFF && parameters[1] >= RgbEffects.Length))
