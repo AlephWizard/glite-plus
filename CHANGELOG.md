@@ -4,7 +4,7 @@
 
 ### Added
 
-- G304 X LIGHTSPEED: the Bindings view names its side and DPI buttons, rather than Button 4 to 6 (untested, #64). Its facts are from [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse).
+- G304 X LIGHTSPEED, also sold as the G305 X LIGHTSPEED: the Bindings view names its side and DPI buttons, rather than Button 4 to 6 (untested, #64). Its facts are from [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse) and a [PeriHub report](https://github.com/hex-dump/perihub/issues/353).
 
 ### Fixed
 

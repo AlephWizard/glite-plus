@@ -1833,8 +1833,8 @@ static class SelfTest
             && Bindings.Names(new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c07c" }, 13)[8] == "DPI down"
             && Bindings.Names(new FoundDevice { Models = "Bluetooth B046" }, 6)[3] == "Thumb, back"
             && Bindings.Names(new FoundDevice { WirelessId = 0x4074 }, 6)[4] == "Thumb, front",
-            "factory special bindings (90 xx FF FF) are named, the G502 HERO gets the G502's button names, and the G305 and G305 X "
-                + "name their thumb and DPI buttons");
+            "factory special bindings (90 xx FF FF) are named, the G502 HERO gets the G502's button names, and the G305, G305 X "
+                + "and G304 X name their thumb and DPI buttons");
         Check(Bindings.Describe(Hex("8002005E")) == "Keypad 6" && Bindings.Describe(Hex("80020056")) == "Keypad -"
             && Bindings.Describe(Hex("80020062")) == "Keypad 0" && Bindings.Usage(System.Windows.Forms.Keys.NumPad6) == 0x5E
             && Bindings.Usage(System.Windows.Forms.Keys.Subtract) == 0x56 && Bindings.Usage(System.Windows.Forms.Keys.NumPad0) == 0x62,

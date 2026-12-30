@@ -87,3 +87,12 @@ OMM calls it ARTANIS_POST_DFU. G-Lite reads it and doesn't save it. Not tried on
 ## Next
 
 A report and one save tried on a SUPERLIGHT 2, a DEX, a SUPERSTRIKE, an original SUPERLIGHT or a G502 X PLUS. The report shows the profile sectors, so the layout above can be checked against another mouse.
+
+## The G304 X LIGHTSPEED
+
+Untested in G-Lite. Wireless id 40BC, C0A7 on its cable, no Bluetooth. G HUB's descriptor gives the same ids the name G305 X LIGHTSPEED for some variants (extended models 5 to 7). It isn't the G305 X SUPERLIGHT (40BB, C0A4), which has lights and rates up to 8000 Hz.
+
+- Read from two real ones: [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse) (MIT; MPM 40.00, build 0007, on its cable) and [PeriHub #353](https://github.com/hex-dump/perihub/issues/353) (MPM 40.01, build 0008, through its receiver, with a transcript).
+- 0x8100 fn 0 `01 07 01 05 01 06 10 00 FF 0A 04`: profile format 7, macro format 1, five profiles and one factory profile, 6 buttons, 16 sectors of 255 bytes. No sector was read.
+- DPI through 0x2202 (100 to 25600 in steps of 50; 25000 on the older firmware), 125 to 1000 Hz through 0x8061, battery through 0x1004. Neither 0x8070, 0x8071 nor 0x80E0 is listed, so no lighting and no bunny hopping.
+- The buttons: [Logitech's manual](https://www.logitech.com/content/dam/support/g-mice/g304-x/user-manual/g304-x-user-manual.pdf) numbers them left, right, wheel, Forward, Back, DPI cycle. The G305's manual has the same numbers, while its slots 4 and 5 are Back and Forward (docs/reports/g305-4074.txt): the numbers aren't the slots' order, and G-Lite gives the G304 X the G305's names. A report would show its slots.
