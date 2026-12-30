@@ -234,6 +234,12 @@ static class A30Protocol
         return message.Length >= 2 && message[1] == (1 << 4 | A30Dongle.SoftwareId) ? Math.Max(0, A30Dongle.FeatureAt(message[0])) : 0;
     }
 
+    // The feature of a setting the headset answers it refused; 0 for any other message.
+    public static int Refused(byte[] message)
+    {
+        return message.Length >= 3 && message[0] == 0xFF && message[2] == (1 << 4 | A30Dongle.SoftwareId) ? Math.Max(0, A30Dongle.FeatureAt(message[1])) : 0;
+    }
+
     // What the headset says into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
     public static int Heard(byte[] message, params A30Settings[] targets)
     {
@@ -299,10 +305,15 @@ static class A30Protocol
     // Each feature's last event and its time, for a report: not the serial's or the name's. Turning off is kept apart from the volume.
     static readonly SortedDictionary<int, string> lastEvents = new SortedDictionary<int, string>();
 
-    public static void Keep(byte[] message)
+    static bool IsPrivate(byte[] message)
     {
         int feature = A30Dongle.FeatureAt(message[0]);
-        if (feature == DeviceInfo || feature == DeviceName) return;
+        return feature == DeviceInfo || feature == DeviceName;
+    }
+
+    public static void Keep(byte[] message)
+    {
+        if (IsPrivate(message)) return;
         lock (lastEvents)
             lastEvents[message[0] << 9 | message[1] << 1 | (TurnedOff(message) ? 1 : 0)] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                 + "  " + Centurion.Hex(message, 16);
@@ -331,8 +342,9 @@ static class A30Protocol
         return text.ToString();
     }
 
-    // For the report: whether the headset answers. Questions which only read: where the battery feature is, then its level, at the
-    // index answered or else the known one, and what the settings are if it answered.
+    // For the report: whether the headset answers. Questions which only read: where the battery feature is, then its level, and if it
+    // answered, the same for each setting. One at another index than the known one isn't read: its answer could pass for the setting
+    // of that index (Heard), which could then be written.
     public static string Questions(Func<A30Dongle> open)
     {
         var text = new StringBuilder();
@@ -342,28 +354,50 @@ static class A30Protocol
         {
             using (var dongle = open())
             {
-                var lookup = A30Dongle.Frame(0, 0, Battery >> 8, Battery & 0xFF);
-                var answer = Ask(text, dongle, "battery feature", lookup);
-                bool found = answer != null && answer[0] == 0 && answer.Length > 2 && answer[2] != 0;
-                var level = Ask(text, dongle, "battery level", A30Dongle.Frame(found ? answer[2] : (byte)A30Dongle.IndexOf(Battery), 0));
-                if (answer == null && level == null) return text.ToString();
+                var batteryIndex = AskIndex(text, dongle, Battery);
+                byte[] level = null;
+                if (batteryIndex == null || IsAt(batteryIndex, Battery)) level = AskValue(text, dongle, Battery);
+                if (batteryIndex == null && level == null) return text.ToString();
                 foreach (int feature in new[] { Volume, Sidetone, NoiseGate, Mix, Equalizer })
-                    Ask(text, dongle, feature.ToString("X4"), A30Dongle.Frame((byte)A30Dongle.IndexOf(feature), 0));
+                    if (IsAt(AskIndex(text, dongle, feature), feature)) AskValue(text, dongle, feature);
             }
         }
         catch (IOException ex) { text.AppendLine("failed: " + ex.Message); }
         return text.ToString();
     }
 
+    static byte[] AskIndex(StringBuilder text, A30Dongle dongle, int feature)
+    {
+        return Ask(text, dongle, feature.ToString("X4") + " index", A30Dongle.Frame(0, 0, (byte)(feature >> 8), (byte)feature));
+    }
+
+    static byte[] AskValue(StringBuilder text, A30Dongle dongle, int feature)
+    {
+        return Ask(text, dongle, feature.ToString("X4") + " value", A30Dongle.Frame((byte)A30Dongle.IndexOf(feature), 0));
+    }
+
+    static bool IsAt(byte[] indexAnswer, int feature)
+    {
+        return indexAnswer != null && indexAnswer[0] == 0 && indexAnswer.Length > 2 && indexAnswer[2] == A30Dongle.IndexOf(feature);
+    }
+
     static byte[] Ask(StringBuilder text, A30Dongle dongle, string what, byte[] question)
     {
         text.AppendLine(what + ": asked " + Centurion.Hex(question, 20));
         var heard = dongle.Ask(question);
-        foreach (var report in heard) text.AppendLine("  heard " + Centurion.Hex(report, 32));
+        foreach (var report in heard)
+        {
+            // A part of a longer message may hold the name: only its header.
+            var message = A30Dongle.Message(report);
+            if (message == null || !IsPrivate(message)) text.AppendLine("  heard " + Centurion.Hex(report, message == null ? 12 : 32));
+        }
         var answer = heard.Count == 0 ? null : A30Dongle.AnswerTo(question, heard.Last());
         text.AppendLine(answer == null ? "  no answer" : answer[0] == 0xFF ? "  answered, an error" : "  answered");
         return answer;
     }
+
+    // Its answer comes as an event does.
+    public static void Read(Hidpp hidpp, int feature) { hidpp.SendWithoutReply(hidpp.FeatureIndex(feature), 0); }
 
     static void Set(Hidpp hidpp, int feature, params byte[] parameters) { hidpp.SendWithoutReply(hidpp.FeatureIndex(feature), 1, parameters); }
 
@@ -412,6 +446,19 @@ static class A30Protocol
     static bool SameEqualizer(A30Settings one, A30Settings other)
     {
         return one.Mode == other.Mode && (one.Mode != Custom || Centurion.SameGains(one.Gains, other.Gains));
+    }
+
+    public static void Copy(A30Settings from, A30Settings to, int feature)
+    {
+        var copy = from.Clone();
+        switch (feature)
+        {
+            case Volume: to.Volume = copy.Volume; break;
+            case Mix: to.Mix = copy.Mix; break;
+            case Sidetone: to.Sidetone = copy.Sidetone; break;
+            case NoiseGate: to.NoiseGate = copy.NoiseGate; break;
+            case Equalizer: to.Mode = copy.Mode; to.Gains = copy.Gains; break;
+        }
     }
 
     public static bool Same(A30Settings one, A30Settings other, int feature)

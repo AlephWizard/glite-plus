@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- ASTRO A30: a change the headset refuses goes back to what it was, and the status says so.
+- ASTRO A30: the report asks for a setting only where the headset says it is, and leaves out its name and serial.
+
+### Fixed
+
+- ASTRO A30: a change the headset confirmed while G-Lite was still sending it kept showing as not confirmed.
+
 ## [0.1.32-alpha.1] - 2026-12-30
 
 A pre-release for testing, not offered by the update check.

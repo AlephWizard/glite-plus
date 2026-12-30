@@ -23,8 +23,10 @@ class A30Page : CenturionPage<A30Settings, A30State>
     readonly int[] bandRows = new int[A30Protocol.Frequencies.Length];
     readonly Slider[] bands = new Slider[A30Protocol.Frequencies.Length];
     readonly Label[] bandValues = new Label[A30Protocol.Frequencies.Length];
-    // The features written that no event has shown since.
-    readonly HashSet<int> unconfirmed = new HashSet<int>();
+    // The features written that no event or answer has shown since, with the settings before the first of those writes.
+    readonly Dictionary<int, A30Settings> unconfirmed = new Dictionary<int, A30Settings>();
+    // What the headset refused, until the next change.
+    volatile string refusal;
     // A preset picked, until it's sent.
     volatile A30Settings presetToSend;
     // The last event of each feature index since the last read began: the read's copy may be older.
@@ -155,8 +157,9 @@ class A30Page : CenturionPage<A30Settings, A30State>
     {
         var preset = presetToSend;
         presetToSend = null;
+        refusal = null;
         var written = A30Protocol.Write(hidpp, want, last, preset);
-        lock (unconfirmed) unconfirmed.UnionWith(written);
+        lock (unconfirmed) foreach (int feature in written) if (!unconfirmed.ContainsKey(feature)) unconfirmed.Add(feature, last);
         A30Protocol.Remember(found.SettingsKey, want);
     }
 
@@ -180,6 +183,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
     protected override void ClearStatus()
     {
         if (state == null) base.ClearStatus();
+        else if (refusal != null) ShowError(refusal);
         else if (Unanswered) ShowStatus("Turn the headset off and on: it says its settings when it connects", true);
         else
         {
@@ -292,26 +296,57 @@ class A30Page : CenturionPage<A30Settings, A30State>
             : feature == A30Protocol.Equalizer && settings.Mode >= 0;
     }
 
-    // What the headset says it holds, on connecting or after its wheel and buttons, or that it took a setting. Dropped for a setting
+    static string NameOf(int feature)
+    {
+        return feature == A30Protocol.Volume ? "volume" : feature == A30Protocol.Mix ? "game and voice mix" : feature == A30Protocol.Sidetone ? "sidetone"
+            : feature == A30Protocol.NoiseGate ? "noise gate" : "equalizer";
+    }
+
+    // The answer to a write. A refused one puts back what was there before and asks for what the headset holds: of two writes of one
+    // feature (each microphone, Immersive then Custom), one may have been taken.
+    void Answered(int feature, bool refused)
+    {
+        if (state == null || !A30Protocol.Same(current, sent, feature)) return;
+        A30Settings before;
+        lock (unconfirmed)
+        {
+            if (!unconfirmed.TryGetValue(feature, out before)) return;
+            unconfirmed.Remove(feature);
+        }
+        state.Heard = true;
+        if (refused)
+        {
+            refusal = "The headset refused the " + NameOf(feature);
+            A30Protocol.Copy(before, current, feature);
+            A30Protocol.Copy(before, sent, feature);
+            rememberLater.Stop();
+            rememberLater.Start();
+            RefreshControls();
+            Edited();
+            RunOnDevice(hidpp => A30Protocol.Read(hidpp, feature));
+        }
+        ClearStatus();
+    }
+
+    // What the headset says it holds, on connecting or after its wheel and buttons, or its answer to a write. Dropped for a setting
     // being changed, since it may be older, and kept until the changes queued before are sent.
     public void Heard(byte[] message)
     {
-        int taken = A30Protocol.Taken(message), feature = taken != 0 ? taken : A30Protocol.Heard(message);
+        int taken = A30Protocol.Taken(message), refused = A30Protocol.Refused(message), answered = taken != 0 ? taken : refused;
+        int feature = answered != 0 ? answered : A30Protocol.Heard(message);
         if (feature == 0) return;
         bool turnedOff = A30Protocol.TurnedOff(message);
         if (turnedOff && state != null && current.Volume != -1) return;
-        if (state != null && !A30Protocol.Same(current, sent, feature)) return;
+        // An answer can come before the end of the send that makes both the same: Answered looks after it.
+        if (answered == 0 && state != null && !A30Protocol.Same(current, sent, feature)) return;
         if (!Queue.IsCompleted && IsHandleCreated)
         {
             Queue.ContinueWith(_ => { if (IsHandleCreated) BeginInvoke((Action)(() => Heard(message))); });
             return;
         }
-        if (taken != 0)
+        if (answered != 0)
         {
-            if (state == null) return;
-            state.Heard = true;
-            lock (unconfirmed) unconfirmed.Remove(feature);
-            ClearStatus();
+            Answered(feature, refused != 0);
             return;
         }
         if (state == null)
