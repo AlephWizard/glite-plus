@@ -1,6 +1,6 @@
 # Reference catalog
 
-Checked/discovered 2026-11-08; the last rows of the mouse, keyboard and audio tables on 2026-12-29 (#59). **Deep** means source/recording files were inspected; **lead** means discovery/readme/issue evidence only. Licenses here describe inspected project notices, not permission to import every file or its dependencies. G-Lite's rule remains: no GPL/AGPL code. [Exact commits](snapshots.md) pin the 27 local reference checkouts; links below are navigational unless commit-pinned.
+Checked/discovered 2026-11-08; the last rows of the mouse, keyboard and audio tables on 2026-12-29 (#59), and of the mouse and keyboard ones on 2026-12-30 (#65). **Deep** means source/recording files were inspected; **lead** means discovery/readme/issue evidence only. Licenses here describe inspected project notices, not permission to import every file or its dependencies. G-Lite's rule remains: no GPL/AGPL code. [Exact commits](snapshots.md) pin the 27 local reference checkouts; links below are navigational unless commit-pinned.
 
 ## Broad protocol and device databases
 
@@ -41,6 +41,10 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [ratslap-g305x](https://github.com/pablobc-mx/ratslap-g305x) | Readme read; GPL-3.0, facts only | G305 X SUPERLIGHT 40BB and C0A4, format 7, reading and backup tried on MPM 39.00 build 0012 |
 | [LightMouse](https://github.com/Emre1001/LightMouse) | Readme and fixture seen; AGPL-3.0, facts only | G502 X PLUS format 5, with a real one's factory profile in `tests/fixtures` |
 | [g703-mac-config](https://github.com/m-try1/g703-mac-config) | Readme read; GPL-2.0-or-later, facts only | G703 HERO, firmware 22.02: rate and DPI saved on a real one |
+| [Tavo](https://github.com/ndbeals/Tavo) | Protocol page read; AGPL-3.0, facts only | G502 LIGHTSPEED 407F on a real one: G HUB captures described, macros that repeat and the binding that stops them, 0x8110, the factory profile |
+| [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse) | Readme read; MIT | G304 X LIGHTSPEED C0A7 and 40BC: ids, firmware and profile format read from a real one |
+| [AetherControl](https://github.com/michael-systems/AetherControl) | Readme and capability page read; MIT | G502 X PLUS 4099 on format 5, tried on a real one: rate, DPI and lighting, and the LampArray service locking its light until the mouse is switched off and on |
+| [gshift](https://github.com/atharvrawal/gshift) | Readme read; MIT | G402 C07E, firmware 90.03: button order (`src/binding.cpp`), G-shift layer and onboard macros tried on a real one |
 
 ## Keyboards and legacy GamePanel
 
@@ -63,6 +67,7 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [henninglive/logitech-led](https://github.com/henninglive/logitech-led/blob/master/DEVICES.md) | Capability-document lead; not a raw driver | Old SDK lighting limitations by product; recheck primary SDK/manual before asserting hardware behavior |
 | [RGB.NET](https://github.com/DarthAffe/RGB.NET) | PR/release lead; file terms not checked here | New model names/layouts, G515 RAPID PR #447; identify SDK dependency before calling it direct hardware support |
 | [G316X](https://github.com/OnlyTegra/G316X) | Lighting code read; MIT | G316 X 98 C36B: 97 key ids and the 30 light bar zones over 0x8081, from [a SignalRGB plugin](https://github.com/purrk0t/g316x-signalrgb-plugin) (MIT). See [G316X.md](../G316X.md) |
+| [g710-keys](https://github.com/kelno/g710-keys) | Protocol page read; MIT | G710+ C24D on a real one: backlight levels, G-key table, M lights, with captures |
 
 ## Audio, wheels and applications
 
