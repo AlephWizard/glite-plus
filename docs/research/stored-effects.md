@@ -1,6 +1,6 @@
 # Custom effects kept on a device (0x00D0 and 0x8071)
 
-How a colour per LED, or an animation, is kept on a G502 X PLUS and on the keyboards with 0x00D0 (#54). Read on 2026-12-30. G-Lite only lists the slots, in the report; it writes none.
+How a colour per LED, or an animation, is kept on a G502 X PLUS and on the keyboards with 0x00D0 (#54). Read on 2026-12-30. The report lists the slots; G-Lite writes them only for Each LED on a G502 X PLUS (last section), untried on a real one.
 
 Sources: [g502x-onboard-rgb](https://github.com/itsNintu/g502x-onboard-rgb/blob/6732e2b/docs/protocol.md) (MIT, one real G502 X PLUS, MPM 27.00 build 0016, on its cable); [g515-konfigurator](https://github.com/werty1st/g515-konfigurator) (AGPL-3.0, facts only, a real G515 LIGHTSPEED TKL on its cable); [keyboard-protocol](https://github.com/OpenMouse-Project/keyboard-protocol) (AGPL-3.0, facts only, a G915 X TKL); [logi-ghub-linux](https://github.com/theo-antonescu/logi-ghub-linux) (GPL-2.0, facts only, a recording of G HUB with a G915 X); G HUB's `lghub_agent.exe` decompiled (its onboard effect download job) and its device table; [Logitech's help page](https://support.logi.com/hc/en-us/articles/36580165753367-Managing-LIGHTSYNC-effects-on-your-Logitech-device).
 
@@ -24,10 +24,11 @@ Sources: [g502x-onboard-rgb](https://github.com/itsNintu/g502x-onboard-rgb/blob/
 - Logitech's page says the same of G HUB: an effect can be replaced, not deleted.
 - So a slot isn't used up for good. Not shown on a G502 X PLUS yet: its one test filled an empty slot.
 
-## If G-Lite saves one
+## What G-Lite does (`app/EffectStore.cs`)
 
-- Only entities 2 to 7 on a G502 X PLUS, by its id, and only if 0x0003 gives type 8 for that entity at that moment.
-- One slot of its own, found again by its name, else the first empty one. Never one with another name.
-- On the cable: every success was over USB. g515-konfigurator doesn't offer it over Bluetooth.
-- Stop at the first unexpected reply and don't retry that packet. Point the profile at the slot only once it reads as used, with the right name.
-- To try first, by someone with the mouse who knows the risk: replacing G-Lite's own effect, then unplugging halfway and uploading again.
+- Only on a G502 X PLUS, by its id, with profile format 5, on its cable: every success was over USB. Only entities 2 to 7, and only if 0x0003 gives type 8 for that entity right before the upload.
+- The effect: one frame of eight colours. Its name is `G-Lite`, a zero, then the 24 colour bytes, since the frame can't be read back; its id starts with the colours' CRC32. g515-konfigurator hides its design behind the name's zero the same way. Whether G HUB shows such a name isn't known.
+- The slot: the one that holds these colours already; else one of G-Lite's that no profile plays; else an empty one (unused and every other field `FF`: some of Logitech's effects read as unused too); else G-Lite's that only this profile plays. One is G-Lite's by its name and the fixed end of its id. Never another program's. So two slots take turns, and an upload cut halfway leaves the light being played, except when the mouse has no other slot.
+- It stops at the first unexpected reply and never sends a packet twice; after a timeout the connection is dropped. The slot is read back (used, name, id) before the profile is written.
+- A backup or another program's copy of a profile names a slot, not its colours: restored after two more saves, it plays the colours that are in that slot by then.
+- To try, by an owner who knows the risk: a first save, replacing G-Lite's own effect, then unplugging halfway and saving again.

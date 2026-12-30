@@ -3357,8 +3357,8 @@ static class SelfTest
             && mouseSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3)),
             "the mouse report only reads");
         var plus = FakeMouse.G502XPlus();
-        plus.StoredEffects = new KeyValuePair<int, string>?[10];
-        plus.StoredEffects[1] = new KeyValuePair<int, string>(576, "Colours of the whole strip");
+        plus.StoredEffects[0] = new FakeMouse.StoredEffect();
+        plus.StoredEffects[1] = new FakeMouse.StoredEffect(576, "Colours of the whole strip");
         var plusSpy = new Recorder(plus);
         var plusReport = Report.Build(plusSpy, new FoundDevice
             { Name = "G502 X PLUS", Kind = "mouse", Index = 1, WirelessId = 0x4099, Features = new[] { 0x0003, 0x00D0, 0x8071 } }, "MousePage");
@@ -3367,6 +3367,84 @@ static class SelfTest
             && plusReport.Contains("stored effect 9=") && !plusReport.Contains("stored effect 10=")
             && plusSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3) && call.Item1 != 0x00D0),
             "the report lists the effects kept on a G502 X PLUS and never calls 0x00D0");
+        var litPlus = FakeMouse.G502XPlus(true);
+        var litPlusMouse = new HidppMouse { HasEffectSlots = true };
+        var litPlusBefore = (byte[])litPlus.Sectors[1].Clone();
+        Func<int, int[]> ledsOf = color => Enumerable.Range(0, 8).Select(led => color + led).ToArray();
+        // Each save as the page does it: what's read, then what the profile holds.
+        Func<int, MouseProtocol.State> saveLeds = color =>
+        {
+            var read = litPlusMouse.Read(litPlus);
+            litPlusMouse.Save(litPlus, read, (byte[])litPlus.Sectors[1].Clone(), new MouseSettings
+                { Dpi = 1600, Stage = 2, Light = new MouseLight { Effect = MouseProtocol.EachLed, Bright = 80, Leds = ledsOf(color) } });
+            return litPlusMouse.Read(litPlus);
+        };
+        Func<string> slotsPlayed = () => litPlus.Sectors[1][0xD1] + ":" + string.Join("", litPlus.StoredEffects.Take(6).Select(effect => effect.Used ? "1" : "0"));
+        var litState = saveLeds(0xFF0020);
+        Check(litState.SavesEachLed && MouseProtocol.Valid(litPlus.Sectors[1]) && litState.Light != null && litState.Light.Effect == MouseProtocol.EachLed
+            && litState.Light.Bright == 80 && litState.Light.Leds.SequenceEqual(ledsOf(0xFF0020))
+            && BitConverter.ToString(litPlus.Sectors[1], 0xD0, 0x2D) == "0C-02-00-00-00-01-00-20-50-00-00-00-00-00-00-00-00-00-00-00-00-00"
+                + "-0C-02-00-00-00-01-00-20-28-00-00-00-00-00-00-00-00-00-00-00-00-00-03"
+            && litPlus.Sectors[1].Take(0xD0).Where((value, at) => at > 12).SequenceEqual(litPlusBefore.Take(0xD0).Where((value, at) => at > 12))
+            && BitConverter.ToString(litPlus.StoredEffects[2].Commands, 0, 52)
+                == "1B-01-FF-00-20-02-FF-00-21-03-FF-00-22-04-FF-00-23-1B-05-FF-00-24-06-FF-00-25-07-FF-00-26-08-FF-00-27"
+                + "-7B-00-00-00-00-01-00-00-00-00-00-00-00-00-00-00-00-FF"
+            && System.Text.Encoding.ASCII.GetString(litPlus.StoredEffects[2].Name, 0, 7) == "G-Lite\0" && slotsPlayed() == "2:111000",
+            "Each LED saved on a G502 X PLUS on its cable goes in the first empty slot, which the profile plays, and reads back");
+        // The second colours go beside the first, the third over them; the same colours again are found where they are.
+        saveLeds(0x00FF00);
+        var second = slotsPlayed();
+        saveLeds(0x0000F0);
+        var third = slotsPlayed();
+        saveLeds(0x00FF00);
+        Check(second == "3:111100" && third == "2:111100" && slotsPlayed() == "3:111100" && !litPlus.WroteElsewhere
+            && System.Text.Encoding.ASCII.GetString(litPlus.StoredEffects[1].Name, 0, 6) == "Second",
+            "Each LED's later saves take turns between two slots, and other effects are left alone");
+        var litProfile = (byte[])litPlus.Sectors[1].Clone();
+        litPlus.FailsAtPacket = 9;
+        bool uploadRefused = false;
+        try { saveLeds(0xABCD00); } catch (RefusedException) { uploadRefused = true; }
+        Check(uploadRefused && litPlus.Sectors[1].SequenceEqual(litProfile) && litPlusMouse.Read(litPlus).Light.Leds.SequenceEqual(ledsOf(0x00FF00)),
+            "an upload that stops halfway leaves the profile and the light it plays");
+        litPlus.FailsAtPacket = -1;
+        litPlus.SilentAtPacket = 9;
+        bool uploadTimedOut = false;
+        try { saveLeds(0xABCD00); } catch (TimeoutException) { uploadTimedOut = true; }
+        litPlus.SilentAtPacket = -1;
+        litPlus.RefuseWrites = true;
+        bool profileRefused = false;
+        litPlus.Frames = 0;
+        try { saveLeds(0x777700); } catch (HidppError) { profileRefused = true; }
+        litPlus.RefuseWrites = false;
+        Check(uploadTimedOut && profileRefused && litPlus.Frames == 1 && litPlus.Sectors[1].SequenceEqual(litProfile),
+            "an upload the mouse doesn't answer is a timeout, which drops the connection; a profile it refuses brings the live colours back");
+        // Dimmed only: the slot stays, and nothing is uploaded.
+        litPlus.FailsAtPacket = 1;
+        var litDimmed = litPlusMouse.Read(litPlus);
+        litDimmed.Light.Bright = 30;
+        var litDimmedLight = litDimmed.Light.Clone();
+        litDimmed.Light.Bright = 80;
+        litPlusMouse.Save(litPlus, litDimmed, (byte[])litPlus.Sectors[1].Clone(), new MouseSettings { Dpi = 1600, Stage = 2, Light = litDimmedLight });
+        Check(litPlus.Sectors[1][0xD1] == 3 && litPlus.Sectors[1][0xD8] == 30 && litPlus.Sectors[1][0xEE] == 15, "Each LED's brightness is saved without an upload");
+        litPlus.FailsAtPacket = -1;        saveLeds(0xABCD00);
+        Check(slotsPlayed() == "2:111100", "the slot an upload stopped in is used again");
+        // Another profile playing slot 3 keeps it, and with every other place taken the save is refused.
+        litPlus.Sectors[3][0xD0] = 0x0C;
+        litPlus.Sectors[3][0xD1] = 0x03;
+        // One with G-Lite's name but not its id, and one marked unused that isn't empty: both another's.
+        litPlus.StoredEffects[4] = new FakeMouse.StoredEffect(9, "G-Lite");
+        litPlus.StoredEffects[5] = new FakeMouse.StoredEffect(9, "Mine") { Used = false };
+        saveLeds(0x123400);
+        Check(slotsPlayed() == "2:111110" && litPlusMouse.Read(litPlus).Light.Leds.SequenceEqual(ledsOf(0x123400)),
+            "with no slot free, the one only this profile plays is replaced, not another profile's");
+        litPlus.StoredEffects[2] = new FakeMouse.StoredEffect(9, "Mine");
+        bool fullRefused = false;
+        try { saveLeds(0x555500); } catch (RefusedException) { fullRefused = true; }
+        Check(fullRefused && !litPlus.WroteElsewhere && litPlus.StoredEffects[4].Frames == 9 && litPlus.StoredEffects[5].Frames == 9 && litPlusMouse.Read(litPlus).Light == null, "with every slot another's, nothing is replaced");
+        var radioPlus = FakeMouse.G502XPlus();
+        var radioState = litPlusMouse.Read(radioPlus);
+        Check(!radioState.SavesEachLed && radioState.SavesEachLedOnCable && !new HidppMouse().Read(FakeMouse.G502XPlus(true)).SavesEachLed,
+            "Each LED is saved only on the cable, and only on a G502 X PLUS");
         var keyboardSpy = new Recorder(new FakeHidpp());
         var keyboardReport = Report.Build(keyboardSpy, new FoundDevice
             {

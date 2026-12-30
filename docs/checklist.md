@@ -31,6 +31,7 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **Pass a `failed` callback** to `RunOnDevice` when buttons were turned off or a flag set: it puts them back (`ShowFailed`). Flags like `busy` or `saving` are cleared on every way out. (`41a832d`, `917bd08`)
 - [ ] **The next change after a failed call is sent.** `sent` says what the device holds, so forget it when that's no longer known. A loop or animation starts again too. (`dbdf447`, `ac4f248`)
 - [ ] **Catch what can be thrown**: `HidppError` (the device refused), `TimeoutException` (asleep or away), `RefusedException` (G-Lite refused), `IOException` (unplugged). Catching only the first is the usual mistake.
+- [ ] **A timeout or an unplug isn't turned into a `RefusedException`**: that keeps the connection, with the device in an unknown state (Each LED's upload).
 - [ ] **One refused read loses only its own row**, not the whole screen or section. (`e6dcc59`, `f9abf48`, `f6af813`) In a report too: one that fails costs its own line, and shows its error code.
 - [ ] **Several settings in one send**: each one taken is noted as sent, so a refusal in the middle neither hides those before it nor drops those after (`SettingsWrite`). (`744cf57`)
 - [ ] **A quick replug can go unseen by the scan**, so the page stays but its listener has ended. A listener has an `Ended` flag and is started again in `SetFound`; a page that must send again has `ReopensWhenFound`. (`dbdf447`, `8a4cd75`, `a3d6679`)
@@ -44,7 +45,7 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **A new setting goes everywhere**: `Clone`, the comparison, the preset text (or a comment saying it's not in presets), `Matches`, `ApplyPreset`, `Revert` and `Unsaved`, with a preset picked and without. Revert with a preset picked is easy to forget. (`e0f62e6`)
 - [ ] **Old presets and settings still load**, and still match what they set. (`7a2d7cb`, `a884278`)
 - [ ] **A preset can come from another mouse, link or firmware**: leave out what this one doesn't offer (rate, stages, DPI shift). (`d23e04d`, `86e2841`)
-- [ ] **Compare as the device reads it back** (rounded, dimmed), or the preset is sent at each start and always looks changed. (`a884278`, `ae3d140`)
+- [ ] **Compare as the device reads it back** (rounded, dimmed), or the preset is sent at each start and always looks changed. A looser `Same` needs the preset text's comparison (`Matches`) looser too. (`a884278`, `ae3d140`)
 - [ ] **The status line is true** for this device: live only, saved only (`SaveOnly`), and "Saved" isn't replaced at once by "Matches". (`55b442a`, `a3d6679`)
 
 ## 5. Protocol facts and device families

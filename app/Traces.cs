@@ -2663,6 +2663,52 @@ static class Traces
         }
     }
 
+    // Each LED saved on a G502 X PLUS on its cable (EffectStore): asked to press again first, uploaded to an empty slot and read back, then the profile
+    // plays it; kept in a preset, which a new page finds unchanged; an upload the mouse stops leaves the profile and brings the live colours back; over the receiver it stays live.
+    static string EachLedStored()
+    {
+        var output = "";
+        foreach (bool wired in new[] { true, false })
+        {
+            var found = new FoundDevice
+            {
+                Key = wired ? "trace|eachled" : "trace|eachledradio", Name = "G502 X PLUS", Kind = "mouse", Link = wired ? "USB" : "LIGHTSPEED", Index = (byte)(wired ? 0xFF : 1),
+                WirelessId = wired ? 0 : 0x4099, Models = wired ? "USB C095" : "",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x00D0, 0x1004, 0x2121, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 }
+            };
+            var device = FakeMouse.G502XPlus(wired);
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            {
+                script.Pick("Effect", "Each LED");
+                script.Press("Color FF2020");
+                if (wired)
+                {
+                    script.Menu("More preset actions", "Save as new preset…");
+                    script.Type("Strip");
+                    script.Press("Save");
+                    script.Press("Save to P1");
+                    script.Press("Save to P1");
+                }
+                output += (wired ? "on its cable\n" : "through its receiver\n") + script.Text;
+            }
+            if (!wired) continue;
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            {
+                script.Pick("LED", "2");
+                script.Press("Color 30D050");
+                device.FailsAtPacket = 5;
+                script.Press("Save to P1");
+                script.Press("Save to P1");
+                device.FailsAtPacket = -1;
+                script.Press("Save to P1");
+                script.Pick("Effect", "Static");
+                script.Press("Save to P1");
+                output += "a new page\n" + script.Text;
+            }
+        }
+        return output;
+    }
+
     // The G705 (docs/reports/g705-409d-20261207-1222.txt), format 5 like the G502 X PLUS but one profile: it opens on its factory
     // light (0x18 and 0x19) picked as Immerse; the G305's button names, the shutdown effect turned off though its read is refused,
     // the Power rows named for its lights, Immerse saved back from the factory profile, Static then the smooth Cycle (0x15) saved in
@@ -4152,6 +4198,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);
         yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);
+        yield return new KeyValuePair<string, Func<string>>("eachled", EachLedStored);
         yield return new KeyValuePair<string, Func<string>>("g705", G705);
         yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);

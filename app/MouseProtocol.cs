@@ -43,7 +43,7 @@ static class MouseProtocol
     public static bool IsFactoryEffect(byte effect) { return SavedOnlyEffects.ContainsKey(effect); }
 
     // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (id 0 left out, LedIds: the G203
-    // LIGHTSYNC's left, middle and right). Never saved: a profile record has one colour.
+    // LIGHTSYNC's left, middle and right). Not saved, since a profile record has one colour, but on a G502 X PLUS (EffectStore).
     public const byte EachLed = 0xF0;
     static readonly EffectInfo EachLedEffect = new EffectInfo { Id = EachLed, Name = "Each LED", Color = true };
 
@@ -115,6 +115,8 @@ static class MouseProtocol
         // 0x8081's LED ids, which take a colour each (Each LED).
         public List<byte[]> Clusters = new List<byte[]>();
         public int[] Leds = new int[0];
+        // Each LED can be saved (EffectStore), and could be on the mouse's cable; both false on every mouse but the G502 X PLUS.
+        public bool SavesEachLed, SavesEachLedOnCable;
         public bool HasLight { get { return Zones.Count > 0 || LedLogo >= 0 || Clusters.Count > 0; } }
         public byte[][] Buttons;
         // The macros Buttons point to, their bodies by binding (Macros.Read); empty when none or not macro format 1.
@@ -351,7 +353,7 @@ static class MouseProtocol
     // The G-Shift layers: 0x60 on formats 1 to 5 (docs/G502.md), 0x70 on 6 to 8 (OMM's builders, linux-superstrike).
     const int WideStagesAt = 4, WideStageLength = 5, WideButtonsAt = 0x30, ShiftAt = 0x60, WideShiftAt = 0x70;
     // Formats 5 to 8: the lighting flags after the 0x8071 records (OMM's builders; format 4 has none).
-    const int LightFlagsAt = 0xFC;
+    public const int LightFlagsAt = 0xFC;
     // Format 8 (the SUPERSTRIKE): left and right click's analog settings at 0x26, 3 bytes each as 0x1B0C fn 2 reads them, which the
     // mouse loads at power-on (docs/superstrike.md).
     public const int AnalogButtonsAt = 0x26;
@@ -970,6 +972,13 @@ static class MouseProtocol
             if (ex.Code != 2) throw;
             return Enumerable.Repeat((byte)0xFF, size).ToArray();
         }
+    }
+
+    // Profiles 1 to 5 but the one running, listed in the directory or not: one that's off can be turned on again.
+    public static byte[][] OtherProfiles(Hidpp hidpp, State state)
+    {
+        return Enumerable.Range(1, 5).Where(sector => sector != state.Sector)
+            .Select(sector => ReadOrUnwritten(hidpp, sector, state.SectorSize)).ToArray();
     }
 
     public static void Store(Hidpp hidpp, State state, byte[] profile)

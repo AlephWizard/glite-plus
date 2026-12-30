@@ -1040,7 +1040,7 @@ class MainWindow : Form
     {
         HidePanel();
         foreach (var page in pages.Values.OfType<DevicePage>()) page.ToOnboard();
-        WaitAll(milliseconds);
+        WaitAll(EffectStore.Saving ? Math.Max(milliseconds, 15000) : milliseconds);
     }
 
     public void Quit()

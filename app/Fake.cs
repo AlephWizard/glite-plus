@@ -1212,7 +1212,7 @@ class FakeMouse : Hidpp
 
     public FakeMouse() : this(false) { }
 
-    public FakeMouse(bool fresh) : base(false)
+    public FakeMouse(bool fresh, bool wired = false) : base(false, (byte)(wired ? 0xFF : 1))
     {
         var rom = Enumerable.Repeat((byte)0xFF, 255).ToArray();
         rom[0] = 1; rom[1] = 2; rom[2] = 2;
@@ -1284,7 +1284,7 @@ class FakeMouse : Hidpp
             : found.WirelessId == 0x4074 ? G305()
             : found.WirelessId == 0x4079 ? ProWireless()
             : found.WirelessId == 0x4093 ? Superlight()
-            : found.WirelessId == 0x4099 ? G502XPlus()
+            : found.IsG502XPlus ? G502XPlus(found.Index == 0xFF)
             : found.WirelessId == 0x409D ? G705()
             : found.WirelessId == 0x4085 ? G604()
             : found.WirelessId == 0x4087 ? G903Hero()
@@ -1417,11 +1417,17 @@ class FakeMouse : Hidpp
     // A G502 X PLUS, from its report (docs/reports/g502xplus-4099-20261205-1415.txt): profile format 5, G HUB's directory of five
     // profiles (1 and 2 on), profile 1 with its user's bindings and its light Off, 2 to 5 and the factory copies 0x0101 and 0x0102 with
     // the factory light (effects 0x0F and 0x10, flags 03), the timeouts set only in the factory profiles, a 0x8071 cluster with Off,
-    // Static, Breathe and Cycle, and a 0x8081 with LEDs 0 to 8.
-    public static FakeMouse G502XPlus()
+    // Static, Breathe and Cycle, and a 0x8081 with LEDs 0 to 8. Its slots for light effects as g502x-onboard-rgb found them: two used,
+    // four empty, then Logitech's four.
+    public static FakeMouse G502XPlus(bool wired = false)
     {
-        var mouse = new FakeMouse
+        var mouse = new FakeMouse(false, wired)
         {
+            StoredEffects = new[]
+            {
+                new StoredEffect(136, "First"), new StoredEffect(576, "Second"), new StoredEffect(), new StoredEffect(), new StoredEffect(),
+                new StoredEffect(), new StoredEffect(1, ""), new StoredEffect(1, ""), new StoredEffect(1, ""), new StoredEffect(1, "")
+            },
             Info = "01050105020B1000FF0A04", Wheel = true, ZoneCount = 0, Dpi = 1600, Stage = 2, Rgb = true, Strip = true, StripLeds = 9,
             RgbInfo = "FF000100010004", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x03 }, StartupState = 2
         };
@@ -1739,20 +1745,82 @@ class FakeMouse : Hidpp
 
     protected override void Write(byte featureIndex, int fn, byte[] parameters) { Send(featureIndex, fn, parameters); }
 
-    // The frames and name of each custom effect kept on the mouse, null for an empty slot; with them it lists its firmware entities
-    // (0x0003), the two of its firmware first.
-    public KeyValuePair<int, string>?[] StoredEffects;
+    public class StoredEffect
+    {
+        public bool Used;
+        public int Frames = 0xFFFF;
+        public byte[] Name = Enumerable.Repeat((byte)0xFF, 32).ToArray(), Id = Enumerable.Repeat((byte)0xFF, 16).ToArray(), Commands;
 
-    byte[] StoredEffect(int slot, int page)
+        public StoredEffect() { }
+
+        public StoredEffect(int frames, string name)
+        {
+            Used = true;
+            Frames = frames;
+            Name = Encoding.ASCII.GetBytes(name.PadRight(32, '\0'));
+            Id = Enumerable.Repeat((byte)0x55, 16).ToArray();
+        }
+    }
+
+    // The custom effects kept on the mouse, null on one without; with them it lists its firmware entities (0x0003), the two of its
+    // firmware first, and takes uploads (0x00D0).
+    public StoredEffect[] StoredEffects;
+    // The packet its upload stops at with an error, or without an answer, or -1. What a cut upload leaves in the slot isn't known: here
+    // its old name and frames.
+    public int FailsAtPacket = -1, SilentAtPacket = -1;
+    // What was opened besides a slot of the user's: firmware, or Logitech's effects.
+    public bool WroteElsewhere;
+    int uploadSlot = -1, uploadPacket;
+    readonly List<byte> uploaded = new List<byte>();
+
+    byte[] StoredEffectPage(int slot, int page)
     {
         if (StoredEffects == null || slot >= StoredEffects.Length) throw new HidppError(2, "HID++ error 0x02");
         var effect = StoredEffects[slot];
-        var data = Enumerable.Repeat((byte)(effect == null ? 0xFF : 0x00), 11).ToArray();
-        if (page == 0) data = new byte[] { (byte)(effect == null ? 0 : 1), (byte)(effect == null ? 0xFF : effect.Value.Key >> 8), (byte)(effect == null ? 0xFF : effect.Value.Key), 0, 0, 0, 0, 0, 0, 0, 0 };
-        else if (page >= 4 && effect != null)
-            Encoding.ASCII.GetBytes(effect.Value.Value).Skip(11 * (page - 4)).Take(11).ToArray().CopyTo(data, 0);
-        return new byte[] { 0xFF, 0x01, 0x01, 0x00, 0x00 }.Concat(data).ToArray();
+        bool empty = effect.Frames == 0xFFFF;
+        var data = page == 0 ? new[] { (byte)(effect.Used ? 1 : 0), (byte)(effect.Frames >> 8), (byte)effect.Frames }
+            : page == 1 ? empty ? Enumerable.Repeat((byte)0xFF, 7).ToArray() : new byte[] { 0, 0, (byte)(effect.Frames >> 8), (byte)effect.Frames, 0, 32, 100 }
+            : page < 4 ? effect.Id.Skip(11 * (page - 2)).Take(11).ToArray() : effect.Name.Skip(11 * (page - 4)).Take(11).ToArray();
+        return new byte[] { 0xFF, 0x01, 0x01, 0x00, 0x00 }.Concat(data).Concat(new byte[11 - data.Length]).ToArray();
     }
+
+    // 0x00D0 as g502x-onboard-rgb saw it: opening answers 3, then an event; a packet out of turn is refused; the slot is marked unused
+    // until its last packet.
+    byte[] Upload(int fn, byte[] parameters)
+    {
+        if (fn == 4)
+        {
+            if (parameters[0] < 2 || parameters[0] > 7 || parameters[1] != 1 || Encoding.ASCII.GetString(parameters, 2, 9) != "RGB_V0000")
+            {
+                WroteElsewhere = true;
+                throw new HidppError(2, "HID++ error 0x02");
+            }
+            uploadSlot = parameters[0] - 2;
+            uploadPacket = 0;
+            uploaded.Clear();
+            StoredEffects[uploadSlot].Used = false;
+            return new byte[] { 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        }
+        uploadPacket++;
+        if (uploadPacket == SilentAtPacket) throw new TimeoutException("The device didn't answer. Is it on?");
+        if (uploadSlot < 0 || fn != uploadPacket % 4 || uploadPacket == FailsAtPacket) { uploadSlot = -1; throw new HidppError(5, "HID++ error 0x05"); }
+        uploaded.AddRange(parameters);
+        bool last = uploadPacket == 18;
+        if (last)
+        {
+            if (parameters[0] != 3 || uploaded[0] != 1 || uploaded[7] != 1) throw new HidppError(5, "HID++ error 0x05");
+            var body = uploaded.Skip(16).Take(256).ToArray();
+            StoredEffects[uploadSlot] = new StoredEffect
+            {
+                Used = true, Frames = body[48] << 8 | body[49], Name = body.Take(32).ToArray(), Id = body.Skip(32).Take(16).ToArray(),
+                Commands = body.Skip(59).ToArray()
+            };
+            uploadSlot = -1;
+        }
+        return new byte[] { 0, 0, 0, (byte)uploadPacket, (byte)(last ? 2 : 1), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    }
+
+    protected override byte[] NextEvent(byte featureIndex) { return new byte[] { 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }; }
 
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
@@ -1763,7 +1831,7 @@ class FakeMouse : Hidpp
         {
             case 0:
                 int id = readUInt16(0);
-                reply[0] = (byte)(id == 0x0003 && StoredEffects != null ? 16 : id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
+                reply[0] = (byte)(id == 0x0003 && StoredEffects != null ? 16 : id == 0x00D0 && StoredEffects != null ? 17 : id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
                     : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds != null ? 10 : id == 0x2230 && AngleSnapping != null ? 14 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
                 if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11
@@ -1829,12 +1897,13 @@ class FakeMouse : Hidpp
                 if (fn == 1) reply[0] = (byte)Rate;
                 if (fn == 2) throw new HidppError(5, "HID++ error 0x05");
                 break;
+            case 17: return Upload(fn, parameters);
             case 16:
                 if (fn == 0) reply[0] = (byte)(2 + StoredEffects.Length);
                 if (fn == 1) reply[0] = (byte)(parameters[0] == 0 ? 1 : parameters[0] == 1 ? 0 : 8);
                 break;
             case 11:
-                if (fn == 0 && parameters[0] == 0xFF && parameters[2] == 1) StoredEffect(parameters[3], parameters[4]).CopyTo(reply, 0);
+                if (fn == 0 && parameters[0] == 0xFF && parameters[2] == 1) StoredEffectPage(parameters[3], parameters[4]).CopyTo(reply, 0);
                 else if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
                 else if (fn == 0)
                 {

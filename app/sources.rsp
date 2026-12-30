@@ -49,6 +49,7 @@ Macros.cs
 MacrosView.cs
 Mouse.cs
 MouseProtocol.cs
+EffectStore.cs
 G9x.cs
 G600.cs
 G300.cs

@@ -153,6 +153,11 @@ class FoundDevice
     {
         get { return Models.Contains("C07D") || (Path != null && Regex.IsMatch(Path, @"PID_C07D", RegexOptions.IgnoreCase)); }
     }
+    // On its cable, where it has no wireless id, its USB id tells it.
+    public bool IsG502XPlus
+    {
+        get { return WirelessId == 0x4099 || Models.Contains("C095") || (Path != null && Regex.IsMatch(Path, @"PID_C095", RegexOptions.IgnoreCase)); }
+    }
     public bool IsG9 { get { return Hidpp10 && Path != null && Regex.IsMatch(Path, @"PID_C048", RegexOptions.IgnoreCase); } }
     public G9xModel G500Model
     {
