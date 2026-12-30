@@ -1490,6 +1490,20 @@ static class SelfTest
         Check(!a30VolumeTooEarly && a30NoVolume.Volume == -1 && a30VolumeWritten.SetEquals(new[] { A30Protocol.Volume })
             && a30Fake.LastFrame[16] == 0x07 && a30Fake.LastFrame[17] >> 4 == 1 && a30Fake.LastFrame[18] == 9
             && A30Protocol.Write(a30Fake, a30NoVolume, a30Quiet, null).Count == 0, "an A30's volume that was never heard");
+        // The report's two questions, in the header G HUB sends a G735 (docs/research/a30.md): nothing but the two reads, the second at
+        // the index answered, past an event that comes in between.
+        var a30Unanswering = new FakeA30();
+        var a30NoAnswer = A30Protocol.Questions(() => a30Unanswering);
+        Check(a30Unanswering.Asked.Count == 2 && a30Unanswering.Asked[0].SequenceEqual(Hex("F201051EFA8240CE0000002000000000" + "000E0104").Concat(new byte[27]))
+            && a30Unanswering.Asked[1].SequenceEqual(Hex("F201051EFA8240CE0000002000000000" + "020E").Concat(new byte[29]))
+            && a30NoAnswer.Split(new[] { "no answer" }, StringSplitOptions.None).Length == 3, "an A30's two questions, unanswered");
+        var a30Answering = new FakeA30();
+        foreach (var text in new[] { "F200000C1E82400000F200050000000007001000", "F200000C1E82400000F2000400000000000E05", "F200000C1E82400000F2000600000000050E3B3202" })
+            a30Answering.Heard.Enqueue(Hex(text).Concat(new byte[32]).ToArray());
+        var a30Answered = A30Protocol.Questions(() => a30Answering);
+        Check(a30Answering.Asked.Count == 2 && a30Answering.Asked[1][16] == 0x05 && a30Answering.Heard.Count == 0 && !a30Answered.Contains("no answer"),
+            "an A30's two questions, answered");
+        Check(A30Protocol.Questions(() => { throw new System.IO.IOException("gone"); }).Contains("failed: gone"), "an A30's questions that can't be asked");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
         var direct = ProX2Dongle.Frame(ProX2Dongle.Unaddressed, 0, new byte[] { 0x02, 0x11, 0x99 });

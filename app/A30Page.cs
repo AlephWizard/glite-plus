@@ -206,7 +206,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         base.Revert();
     }
 
-    protected override string MoreReport() { return A30Protocol.Report(); }
+    protected override string MoreReport() { return A30Protocol.Report() + A30Protocol.Questions(() => new A30Dongle(found.Path)); }
 
     // A preset sets only what can be changed.
     protected override void ApplyPreset(string text)

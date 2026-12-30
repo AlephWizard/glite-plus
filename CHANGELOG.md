@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- ASTRO A30: its report asks the headset two questions, which only read, the way G HUB asks a G735, to find out why changing its settings has no effect; from @felipepastorecosta's tests (#60).
+
 ### Fixed
 
 - ASTRO A30: the volume can be changed once the headset said its sidetone, noise gate and mix, also when it never says its volume. The note about the battery says when it will show: once its level changes or its charging cable is plugged in; from @felipepastorecosta's third report (#60).

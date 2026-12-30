@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 
 // What the A30 holds, as it last said or was last sent (docs/research/a30.md); -1, or null, for what it never said. Volume and the game/voice mix are the
 // headset's own controls, so presets keep only the rest.
@@ -89,6 +90,8 @@ class A30Dongle : Hidpp
     readonly FileStream stream;
     readonly int outputLength;
     int calls;
+    byte[] inputBuffer;
+    Task<int> pending;
 
     // The features' indexes on firmware 1.0.59, as a lookup can't be answered. A setting is only written once the headset sent an
     // event for it that reads as one from the same index (A30Protocol.Heard); the volume and the equalizer also once the others did
@@ -140,6 +143,57 @@ class A30Dongle : Hidpp
         var buffer = new byte[Math.Max(frame.Length, outputLength)];
         frame.CopyTo(buffer, 0);
         stream.Write(buffer, 0, buffer.Length);
+    }
+
+    // How G HUB asks a G735, whose dongle answers in the frames the A30's events come in (docs/research/a30.md): untried on a real A30.
+    static readonly byte[] QuestionHeader = { ReportId, 0x01, 0x05, 0x1E, 0xFA, 0x82, 0x40, 0xCE, 0x00, 0x00, 0x00, 0x20 };
+    // Neither G HUB's (0D) nor the battery apps' (0B).
+    const byte AskingSoftwareId = 0x0E;
+    const int AnswerMilliseconds = 700;
+
+    public static byte[] Question(byte featureIndex, int fn, params byte[] parameters)
+    {
+        var frame = new byte[ReportLength];
+        QuestionHeader.CopyTo(frame, 0);
+        frame[PayloadAt + 1] = featureIndex;
+        frame[PayloadAt + 2] = (byte)(fn << 4 | AskingSoftwareId);
+        parameters.CopyTo(frame, PayloadAt + 3);
+        return frame;
+    }
+
+    // The answer to a question, `<feature index> <fn/swid> <values>`, or `FF <feature index> <fn/swid> <error>`; null for anything else.
+    public static byte[] AnswerTo(byte[] question, byte[] report)
+    {
+        var message = Message(report);
+        if (message == null) return null;
+        int at = message[0] == 0xFF ? 1 : 0;
+        return message.Length > at + 1 && message[at] == question[PayloadAt + 1] && message[at + 1] == question[PayloadAt + 2] ? message : null;
+    }
+
+    // The reports heard after a question, up to its answer.
+    public List<byte[]> Ask(byte[] question)
+    {
+        WriteFrame(question);
+        var heard = new List<byte[]>();
+        var deadline = DateTime.UtcNow.AddMilliseconds(AnswerMilliseconds);
+        while (heard.Count == 0 || AnswerTo(question, heard.Last()) == null)
+        {
+            var report = ReadFrame(deadline);
+            if (report == null) break;
+            heard.Add(report);
+        }
+        return heard;
+    }
+
+    protected virtual byte[] ReadFrame(DateTime deadline)
+    {
+        if (inputBuffer == null) inputBuffer = new byte[InputLength(stream.SafeFileHandle)];
+        if (pending == null) pending = stream.ReadAsync(inputBuffer, 0, inputBuffer.Length);
+        int milliseconds = (int)(deadline - DateTime.UtcNow).TotalMilliseconds;
+        if (milliseconds <= 0 || Task.WaitAny(new Task[] { pending }, milliseconds) < 0) return null;
+        CheckRead(pending);
+        pending = null;
+        return (byte[])inputBuffer.Clone();
     }
 
     // Software ids 1 to 15: 0 marks the headset's own events.
@@ -278,6 +332,37 @@ static class A30Protocol
             text.AppendLine("reports not understood: " + unread + (unread == 0 ? "" : ", the last one's header " + lastUnread));
         }
         return text.ToString();
+    }
+
+    // For the report: whether the headset answers when asked as G HUB asks a G735. Two questions, which only read: where the battery
+    // feature is, then its level, at the index answered or else the known one.
+    public static string Questions(Func<A30Dongle> open)
+    {
+        var text = new StringBuilder();
+        text.AppendLine();
+        text.AppendLine("Two questions, which only read, asked as G HUB asks a G735, and what was heard after each");
+        try
+        {
+            using (var dongle = open())
+            {
+                var lookup = A30Dongle.Question(0, 0, Battery >> 8, Battery & 0xFF);
+                var answer = Ask(text, dongle, "battery feature", lookup);
+                bool found = answer != null && answer[0] == 0 && answer.Length > 2 && answer[2] != 0;
+                Ask(text, dongle, "battery level", A30Dongle.Question(found ? answer[2] : (byte)A30Dongle.IndexOf(Battery), 0));
+            }
+        }
+        catch (IOException ex) { text.AppendLine("failed: " + ex.Message); }
+        return text.ToString();
+    }
+
+    static byte[] Ask(StringBuilder text, A30Dongle dongle, string what, byte[] question)
+    {
+        text.AppendLine(what + ": asked " + Centurion.Hex(question, 20));
+        var heard = dongle.Ask(question);
+        foreach (var report in heard) text.AppendLine("  heard " + Centurion.Hex(report, 32));
+        var answer = heard.Count == 0 ? null : A30Dongle.AnswerTo(question, heard.Last());
+        text.AppendLine(answer == null ? "  no answer" : answer[0] == 0xFF ? "  answered, an error" : "  answered");
+        return answer;
     }
 
     static void Set(Hidpp hidpp, int feature, params byte[] parameters) { hidpp.SendWithoutReply(hidpp.FeatureIndex(feature), 1, parameters); }

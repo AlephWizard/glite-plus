@@ -2278,7 +2278,12 @@ class FakeA30 : A30Dongle
 
     public override void Dispose() { }
 
-    protected override void WriteFrame(byte[] frame) { Latency.Pause(); LastFrame = frame; }
+    protected override void WriteFrame(byte[] frame) { Latency.Pause(); LastFrame = frame; Asked.Add(frame); }
+
+    // What comes after each question, for the tests; nothing, as a real one's answers aren't known.
+    public readonly List<byte[]> Asked = new List<byte[]>();
+    public readonly Queue<byte[]> Heard = new Queue<byte[]>();
+    protected override byte[] ReadFrame(DateTime deadline) { return Heard.Count == 0 ? null : Heard.Dequeue(); }
 
     // The demo's headset has been heard before.
     public static Hidpp For(FoundDevice found)
