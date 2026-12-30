@@ -2289,6 +2289,7 @@ class FakeA30 : A30Dongle
     public static Hidpp For(FoundDevice found)
     {
         var settings = A30Protocol.Remembered(found.SettingsKey);
+        if (settings.Sleep < 0) settings.Sleep = 30;
         if (settings.Volume < 0) foreach (var message in Connecting) A30Protocol.Heard(FakeHidpp.Hex(message.Replace(" ", "")), settings);
         A30Protocol.Remember(found.SettingsKey, settings);
         return new FakeA30();

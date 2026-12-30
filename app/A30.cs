@@ -12,6 +12,8 @@ using System.Threading.Tasks;
 class A30Settings : ICenturionSettings<A30Settings>
 {
     public int Volume = -1, Mix = -1, Mode = -1;
+    // Turn off after, in minutes, 0 never. Set only once the headset answered with it (A30Protocol.AskSleep).
+    public int Sleep = -1;
     // A volume that can be set, its level not known: only the event of turning off gave it (A30Protocol.TurnedOff).
     public const int LevelNotSaid = -2;
     // By microphone (A30Protocol.Internal, Boom).
@@ -36,7 +38,7 @@ class A30Settings : ICenturionSettings<A30Settings>
 
     public string ToText()
     {
-        return string.Join(",", Sidetone[0], NoiseGate[0], Sidetone[1], NoiseGate[1], Mode) + "|" + (Gains == null ? "" : string.Join(" ", Gains));
+        return string.Join(",", Sidetone[0], NoiseGate[0], Sidetone[1], NoiseGate[1], Mode) + (Sleep < 0 ? "" : "," + Sleep) + "|" + (Gains == null ? "" : string.Join(" ", Gains));
     }
 
     // Null when it isn't an A30 preset.
@@ -45,10 +47,12 @@ class A30Settings : ICenturionSettings<A30Settings>
         var sections = (text ?? "").Split('|');
         var parts = sections[0].Split(',');
         var values = new int[parts.Length];
-        if (sections.Length != 2 || parts.Length != 5 || Enumerable.Range(0, 5).Any(i => !int.TryParse(parts[i], out values[i]))) return null;
+        // The sixth, Turn off after, only when it was known.
+        if (sections.Length != 2 || parts.Length < 5 || parts.Length > 6 || Enumerable.Range(0, parts.Length).Any(i => !int.TryParse(parts[i], out values[i]))) return null;
         return new A30Settings
         {
             Sidetone = new[] { values[0], values[2] }, NoiseGate = new[] { values[1], values[3] }, Mode = values[4],
+            Sleep = parts.Length > 5 ? Math.Max(-1, Math.Min(255, values[5])) : -1,
             Gains = Centurion.GainsFrom(sections[1], -A30Protocol.MostGain, A30Protocol.MostGain, A30Protocol.Frequencies.Length)
         };
     }
@@ -121,6 +125,8 @@ class A30Dongle : Hidpp
     static readonly byte[] Header = { ReportId, 0x01, 0x05, 0x1E, 0xFA, 0x82, 0x40, 0xCE, 0x00, 0x00, 0x00, MostPayload };
     // In the calls and their answers; 0 marks the headset's own events. Neither G HUB's (0D) nor the battery apps' (0B).
     public const byte SoftwareId = 0x0E;
+    // In G-Lite's lookup for Turn off after: the report's lookups, whose answers come here too, may give the same index for another feature.
+    public const byte SleepLookupId = 0x0C;
     const int AnswerMilliseconds = 700;
 
     public static byte[] Frame(byte featureIndex, int fn, params byte[] parameters)
@@ -187,7 +193,9 @@ class A30Dongle : Hidpp
 
     protected override void Write(byte featureIndex, int fn, byte[] parameters)
     {
-        WriteFrame(Frame(featureIndex, fn, parameters));
+        var frame = Frame(featureIndex, fn, parameters);
+        if (featureIndex == 0) frame[PayloadAt + 2] = SleepLookupId;
+        WriteFrame(frame);
     }
 
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
@@ -199,9 +207,11 @@ class A30Dongle : Hidpp
 
 static class A30Protocol
 {
-    public const int Battery = 0x0104, Volume = 0x0200, Equalizer = 0x0201, Sidetone = 0x0604, NoiseGate = 0x0608, Mix = 0x0609;
+    public const int Battery = 0x0104, Volume = 0x0200, Equalizer = 0x0201, Sidetone = 0x0604, NoiseGate = 0x0608, Mix = 0x0609, Sleep = 0x0108;
     const int DeviceInfo = 0x0100, DeviceName = 0x0101;
     public const int MostVolume = 31, MostMix = 20, MostSidetone = 100, MostGain = 12;
+    // The phone app's; the headset takes 1 to 255 (astro-a30-port).
+    public static readonly int[] SleepMinutes = { 0, 15, 30, 60 };
     public const int Internal = 0, Boom = 1;
     public static readonly string[] GateNames = { "Off", "Night", "Home", "Tournament" };
     public static readonly int[] Frequencies = { 31, 63, 125, 250, 500 };
@@ -240,6 +250,16 @@ static class A30Protocol
         return message.Length >= 3 && message[0] == 0xFF && message[2] == (1 << 4 | A30Dongle.SoftwareId) ? Math.Max(0, A30Dongle.FeatureAt(message[1])) : 0;
     }
 
+    // Asks where Turn off after is. Firmware update (0x010A) is next to it, so another firmware could have that at its index: it's read,
+    // and can be set, only once the headset answered that it's at the known one.
+    public static void AskSleep(Hidpp hidpp) { hidpp.SendWithoutReply(0, 0, Sleep >> 8, Sleep & 0xFF); }
+
+    static bool AnswersSleep(byte[] message) { return message.Length > 2 && message[0] == 0 && message[1] == A30Dongle.SleepLookupId; }
+
+    public static bool SleepFound(byte[] message) { return AnswersSleep(message) && message[2] == A30Dongle.IndexOf(Sleep); }
+
+    public static bool SleepElsewhere(byte[] message) { return AnswersSleep(message) && message[2] != A30Dongle.IndexOf(Sleep); }
+
     // What the headset says into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
     public static int Heard(byte[] message, params A30Settings[] targets)
     {
@@ -270,6 +290,11 @@ static class A30Protocol
                     || Enumerable.Range(0, count).Any(i => values[1 + 2 * i] > Boom || values[2 + 2 * i] > most)) return 0;
                 foreach (var target in targets)
                     for (int i = 0; i < count; i++) (feature == Sidetone ? target.Sidetone : target.NoiseGate)[values[1 + 2 * i]] = values[2 + 2 * i];
+                return feature;
+            case Sleep:
+                // An event alone doesn't show that the timer is at this index (AskSleep).
+                if (message[1] == 0x00 && targets.All(target => target.Sleep < 0)) return 0;
+                foreach (var target in targets) target.Sleep = values[0];
                 return feature;
             case Equalizer:
                 // `<mode>`, then each band's gain in tenths of a dB, signed.
@@ -358,7 +383,7 @@ static class A30Protocol
                 byte[] level = null;
                 if (batteryIndex == null || IsAt(batteryIndex, Battery)) level = AskValue(text, dongle, Battery);
                 if (batteryIndex == null && level == null) return text.ToString();
-                foreach (int feature in new[] { Volume, Sidetone, NoiseGate, Mix, Equalizer })
+                foreach (int feature in new[] { Volume, Sidetone, NoiseGate, Mix, Equalizer, Sleep })
                     if (IsAt(AskIndex(text, dongle, feature), feature)) AskValue(text, dongle, feature);
             }
         }
@@ -429,6 +454,12 @@ static class A30Protocol
                 written.Add(NoiseGate);
             }
         }
+        if (sent.Sleep >= 0 && (want.Sleep != sent.Sleep || preset != null && preset.Sleep >= 0))
+        {
+            // The minutes twice, as the phone app sends them (astro-a30-port).
+            Set(hidpp, Sleep, (byte)want.Sleep, (byte)want.Sleep);
+            written.Add(Sleep);
+        }
         // A mode of another app's (Other) isn't written back.
         bool again = preset != null && preset.Mode >= 0 && Modes.Contains(want.Mode);
         if (!sent.TakesEqualizer || want.Mode < 0 || !again && SameEqualizer(want, sent)) return written;
@@ -457,6 +488,7 @@ static class A30Protocol
             case Mix: to.Mix = copy.Mix; break;
             case Sidetone: to.Sidetone = copy.Sidetone; break;
             case NoiseGate: to.NoiseGate = copy.NoiseGate; break;
+            case Sleep: to.Sleep = copy.Sleep; break;
             case Equalizer: to.Mode = copy.Mode; to.Gains = copy.Gains; break;
         }
     }
@@ -469,6 +501,7 @@ static class A30Protocol
             case Mix: return one.Mix == other.Mix;
             case Sidetone: return one.Sidetone.SequenceEqual(other.Sidetone);
             case NoiseGate: return one.NoiseGate.SequenceEqual(other.NoiseGate);
+            case Sleep: return one.Sleep == other.Sleep;
         }
         return SameEqualizer(one, other);
     }

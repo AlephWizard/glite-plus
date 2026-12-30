@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- ASTRO A30 (untested): Turn off after (Never, 15, 30 or 60 minutes), which can be changed once the headset answers with it; asked for by @felipepastorecosta (#60).
+
 ### Changed
 
+- ASTRO A30: settings the headset hasn't said yet show greyed out, waiting for an answer from it, the equalizer's bands too, which were hidden.
 - ASTRO A30: a change the headset refuses goes back to what it was, and the status says so.
 - ASTRO A30: the report asks for a setting only where the headset says it is, and leaves out its name and serial.
 
