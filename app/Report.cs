@@ -352,14 +352,15 @@ static class Report
             text.AppendLine();
             text.AppendLine("collection " + (name == "" ? "main" : name)
                 + (found.HasVendorCollection && Devices.PathOf(id) == found.Path ? ", used by G-Lite" : ""));
-            Collection(text, Devices.PathOf(id), !found.IsInPlayStationMode && pid != "004F" && pid != "0050");
+            Collection(text, Devices.PathOf(id), !found.IsInPlayStationMode && pid != "004F" && pid != "0050" && pid != "0AD8");
         }
         if (found.IsRacingGear) Racing(text, found, pid);
         return text.ToString();
     }
 
     // Without the feature reports' contents for a wheel in a PlayStation mode: a controller's can hold its identity. Nor for an A30,
-    // whose F0 and F1 look like its firmware's (docs/research/a30.md), found with its vendor collection or not.
+    // whose F0 and F1 look like its firmware's (docs/research/a30.md), found with its vendor collection or not, nor for a G735, whose
+    // dongle has the same collections.
     static void Collection(StringBuilder text, string path, bool readsFeatures)
     {
         int page, outputLength;

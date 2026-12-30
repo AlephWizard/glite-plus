@@ -66,7 +66,8 @@ The details behind the README's [Supported devices](../README.md#supported-devic
 | PRO X 2 LIGHTSPEED (USB 0AF7) | Its own LIGHTSPEED receiver | Sidetone, the equalizer (five bands, G HUB's presets), turning off when idle, battery, profiles. See [research/prox2.md](research/prox2.md). |
 | G522 LIGHTSPEED (USB 0B18) | Its own LIGHTSPEED receiver | Untested: sidetone, the equalizer (ten bands, G HUB's presets), lighting, turning off when idle, battery, profiles. Not on its cable. See [research/g522.md](research/g522.md). |
 | G533, G535, G933, G935 | Their own LIGHTSPEED receiver | Untested: sidetone, turning off when idle, battery, profiles; lighting on the G933 and G935. |
-| G735 and other G headsets | USB | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
+| G735 (USB 0AD8) | Its own LIGHTSPEED receiver | Untested: lighting on its two zones while G-Lite runs (Static or Off, given back when it quits), sidetone and turning off when idle if the headset answers for them, battery, profiles. No equalizer yet. See [research/g735.md](research/g735.md). |
+| Other G headsets | USB | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
 
 ## Speakers and POWERPLAY
 

@@ -404,8 +404,8 @@ class MainWindow : Form
     {
         if (demo || (DateTime.UtcNow - batteriesRead).TotalSeconds < 5) return;
         var due = found
-            .Where(device => !device.Asleep && (device.Battery >= 0 || device.IsBridgedHeadset) && device.Path != null && !device.Hidpp10
-                && (!device.PlainHid && device.BatteryFeature != 0 || device.IsA50X || device.IsBridgedHeadset))
+            .Where(device => !device.Asleep && (device.Battery >= 0 || device.IsBridgedHeadset || device.IsG735) && device.Path != null && !device.Hidpp10
+                && (!device.PlainHid && device.BatteryFeature != 0 || device.IsA50X || device.IsBridgedHeadset || device.IsG735))
             .ToList();
         if (scanning || reading || due.Count == 0) return;
         reading = true;
@@ -901,8 +901,7 @@ class MainWindow : Form
             ShowUpdatePage(false);
             return;
         }
-        HidePanel();
-        WaitAll(5000);
+        HandBack(5000);
         if (TrayIcons != null) TrayIcons.Hide();
         Application.Exit();
     }

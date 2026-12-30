@@ -86,7 +86,8 @@ The [USB ID registry cross-check](usb-id-registry.md) adds 79 pinned identifier/
 | [HaloDaemon-plugins](https://github.com/TimP4w/HaloDaemon-plugins) | Published index lead; terms not checked | Separate Logitech G560 and HID++ protocol documents |
 | [hypercolor](https://github.com/hyperb1iss/hypercolor) | Compatibility index lead; terms not checked | Logitech G13/G19/G560/G600 driver-family pointers; not independent device verification |
 | [headsetlink](https://github.com/JOCKER3201/headsetlink) | Protocol page and source read; MIT | G522 0B18: Centurion frames, feature list and settings, on firmware 7.126; its writes only put back the value read ([g522.md](g522.md)) |
-| [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) | Controller code read; GPL-2.0-or-later in its source header, facts only | G735 0AD8: Centurion in 271-byte F2 reports on FF03, live colours for both sides |
+| [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) | Controller code read; GPL-2.0-or-later in its source header, facts only | G735 0AD8: Centurion in 271-byte F2 reports on FF03, live colours for both sides ([g735.md](g735.md)) |
+| [TaskbarVitals](https://github.com/symNistaken/TaskbarVitals), [Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor), [battery-hub](https://github.com/battery-hub/battery-hub) | Their G735 drivers read; GPL-3.0, GPL-3.0 and MIT, facts only | G735 0AD8: the battery, from a G HUB capture; a scan of what a real one sends ([g735.md](g735.md)) |
 | [LogiWheelHost](https://github.com/botsofcog/LogiWheelHost) | Header read; MIT | G923 PlayStation: switch to PC mode (C267, report 30, `F8 09 07 01 01`), buttons and rev lights confirmed on a C266 |
 
 ## Vendor configuration tools and research

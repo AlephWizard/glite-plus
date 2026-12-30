@@ -139,7 +139,7 @@ The control endpoint may be the USB DAC or wireless dongle rather than the heads
 | G633 | 046D:0A5C | Classic HID++ headset family | [L], [H] |
 | G635 | 046D:0A89 | Classic HID++ headset family | [R], [H] |
 | G733 | 046D:0AB5 / 0AFE / 0B1F | Classic HID++ headset family | [R], [S], [H]; three reference IDs |
-| G735 | 046D:0AD8, OpenLogi-reported | Proprietary/unknown route | [OpenLogi #1675](https://github.com/AprilNEA/OpenLogi/issues/1675) + existing notes; no verified implementation here |
+| G735 | 046D:0AD8 | Centurion in F2 reports on FF03 | [g735.md](g735.md): battery and live colours known, G-Lite's screen untried |
 | G930 | 046D:0A1F | Legacy HID++-style dedicated implementation | [L], [H] |
 | G933 | 046D:0A5B | Classic HID++ headset family | [L], [S], [H] |
 | G935 | 046D:0A87 | Classic HID++ headset family | [R], [S], [H] |

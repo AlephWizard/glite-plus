@@ -1595,6 +1595,40 @@ static class SelfTest
         var g522Found = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" };
         var g522Cable = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b19&mi_03&col03" };
         Check(g522Found.IsG522 && !g522Found.IsProX2 && g522Found.ShortName == "G522" && !g522Cable.IsBridgedHeadset, "a G522 by its dongle's id");
+        // The G735's frame, as TaskbarVitals sends G HUB's battery lookup, and what it answers (docs/research/g735.md).
+        Check(BitConverter.ToString(G735Dongle.Frame(0, 0x0B, new byte[] { 0x01, 0x04 }), 0, 21).Replace("-", " ")
+            == "F2 01 05 1E FA 82 40 CE 00 00 00 20 00 00 00 00 00 0B 01 04 00" && G735Dongle.Frame(0, 0, new byte[29]).Length == 271, "a G735 frame");
+        var g735 = new FakeG735 { Charging = true };
+        var g735Battery = new FoundDevice();
+        var g735State = G735Protocol.Read(g735);
+        Check(G735Protocol.ReadBattery(g735, g735Battery) && g735Battery.Battery == 41 && g735Battery.Charging && g735State.HasLight
+            && g735State.Set.ToText() == "4,30|" && g735State.Layout.SidetoneLevels == 10, "a G735 read");
+        var g735Want = new G735Settings { Sidetone = 7, SleepMinutes = 45, Light = new G735Light { Colors = new[] { 0x102030, 0x405060 } } };
+        var g735Sent = g735State.Set.Clone();
+        G735Protocol.Write(g735, g735State, g735Want, g735Sent);
+        Check(g735.Sidetone == 7 && g735.SleepTimers.SequenceEqual(new byte[] { 45, 0x01, 0x10 }) && g735.Shown.SequenceEqual(new[] { 0x102030, 0x405060 })
+            && g735Sent.ToText() == g735Want.ToText(), "a G735's settings and light written");
+        Check(G735Settings.FromText(g735Want.ToText()).ToText() == g735Want.ToText() && G735Settings.FromText("7,45|").Light == null
+            && G735Settings.FromText("7,45") == null && G735Settings.FromText("7,45|static 102030") == null
+            && G735Settings.FromText("7,45|blink 102030 405060") == null, "G735 presets");
+        // Refused at the colours: handed back, and neither the new light nor the one before is noted as shown.
+        g735.Refusing = 0x0635;
+        g735Want.Light.Off = true;
+        bool lightRefused = false;
+        try { G735Protocol.Write(g735, g735State, g735Want, g735Sent); }
+        catch (HidppError) { lightRefused = true; }
+        Check(lightRefused && g735Sent.Light == null && !g735.HostMode && !g735.Controlled, "a G735 light refused is handed back");
+        var oddState = G735Protocol.Read(new FakeG735 { TwoMicrophones = true, SleepTimers = new byte[] { 30, 1, 16, 9 } });
+        Check(oddState.Set.Sidetone == -1 && oddState.Set.SleepMinutes == -1 && oddState.HasLight, "a G735's settings in another layout are left alone");
+        bool g735Off = false;
+        try { G735Protocol.Read(new FakeG735 { Off = true }); }
+        catch (TimeoutException) { g735Off = true; }
+        Check(g735Off, "a G735 that's off");
+        var g735Report = G735Protocol.Report(new FakeG735());
+        Check(g735Report.Contains("02 0104  01 01 04 00 02") && g735Report.Contains("0104 fn0=29 1E 00") && g735Report.Contains("0636 fn0=none")
+            && g735Report.Contains("0634 fn2=01") && !g735Report.Contains("stopped"), "a G735 report");
+        var g735Found = new FoundDevice { Name = "G735 Gaming Headset", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04" };
+        Check(g735Found.IsG735 && !g735Found.IsBridgedHeadset && !g735Found.IsA30 && g735Found.SettingsKey == "g735", "a G735 by its dongle's id");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         // A battery icon takes the lowest threshold its level is at or below, the charging colour while charging, else none (the taskbar's ink).
         var batteryIcon = BatteryIcon.FromText("G915|30D050|40:FF8000,20:FF2020");

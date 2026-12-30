@@ -46,6 +46,7 @@ static class Devices
         { "C22E", new[] { "G510 Gaming Keyboard", "keyboard" } },
         { "004F", new[] { "ASTRO A30", "headset" } },
         { "0050", new[] { "ASTRO A30", "headset" } },
+        { "0AD8", new[] { "G735 Gaming Headset", "headset" } },
         { "C216", new[] { "Gamepad F310", "gamepad" } },
         { "C218", new[] { "Rumble Gamepad F510", "gamepad" } },
         { "C219", new[] { "Wireless Gamepad F710", "gamepad" } },
@@ -153,11 +154,12 @@ static class Devices
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
             // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
             // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
-            // PRO X 2 LIGHTSPEED and the G522 on FFA0 (docs/research/prox2.md, g522.md), the A30 on FF03 (docs/research/a30.md).
+            // PRO X 2 LIGHTSPEED and the G522 on FFA0 (docs/research/prox2.md, g522.md), the A30 and the G735 on FF03
+            // (docs/research/a30.md, g735.md).
             // The G29 takes its commands on its joystick collection, page 1, and the other racing gear is listened to there.
             int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
                 : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" || pid == "0B18" ? 0xFFA0
-                : pid == "004F" || pid == "0050" ? 0xFF03
+                : pid == "004F" || pid == "0050" || pid == "0AD8" ? 0xFF03
                 : racing != null ? 0x0001 : 0;
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
@@ -170,12 +172,13 @@ static class Devices
             var device = new FoundDevice
             {
                 Key = "plain|" + pid, Path = vendor ?? paths[0], HasVendorCollection = vendor != null,
-                // The PRO X 2's, the G522's and the A30's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is
+                // The PRO X 2's, the G522's, the A30's and the G735's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is
                 // (relabelled in ScanPort).
                 Name = name, Kind = kind,
-                Link = pid == "0AF7" || pid == "0B18" || pid == "004F" || pid == "0050" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
+                Link = pid == "0AF7" || pid == "0B18" || pid == "004F" || pid == "0050" || pid == "0AD8" ? "LIGHTSPEED" : "USB",
+                Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
-            if (device.IsA50X || device.IsBridgedHeadset) CenturionBattery(device);
+            if (device.IsA50X || device.IsBridgedHeadset || device.IsG735) CenturionBattery(device);
             if (device.IsA30) { device.Battery = A30Protocol.LastBattery.Battery; device.Charging = A30Protocol.LastBattery.Charging; }
             if (racing != null) device.Version = Version(device.Path);
             if (device.IsG29 || device.IsG29InOtherMode) device.Name = RacingGear.Names["C24F"][0];
@@ -576,12 +579,12 @@ static class Devices
 
     public static FoundDevice ReadBattery(FoundDevice device)
     {
-        // A PRO X 2 or G522 that's off reads -1 while its dongle answers: a rescan wouldn't find more, and it's read again on the
+        // A PRO X 2, G522 or G735 that's off reads -1 while its dongle answers: a rescan wouldn't find more, and it's read again on the
         // next turn.
-        if (device.IsBridgedHeadset)
+        if (device.IsBridgedHeadset || device.IsG735)
         {
             var reading = new FoundDevice { Name = device.Name, Path = device.Path };
-            return ProX2Battery(reading) ? reading : null;
+            return (device.IsG735 ? G735Battery(reading) : ProX2Battery(reading)) ? reading : null;
         }
         if (device.IsA50X)
         {
@@ -612,6 +615,7 @@ static class Devices
     static void CenturionBattery(FoundDevice device)
     {
         if (device.IsBridgedHeadset) { ProX2Battery(device); return; }
+        if (device.IsG735) { G735Battery(device); return; }
         try
         {
             using (var baseStation = new A50XBaseStation(device.Path, true))
@@ -639,6 +643,23 @@ static class Devices
                 if (reply[0] > 100) return true;
                 device.Battery = reply[0];
                 device.Charging = reply[2] == 1 || reply[2] == 2;
+                return true;
+            }
+        }
+        catch (Exception) { return false; }
+    }
+
+    // Returns whether the dongle could be opened: with the headset off, it answers nothing or an error.
+    static bool G735Battery(FoundDevice device)
+    {
+        try
+        {
+            using (var dongle = new G735Dongle(device.Path, true))
+            {
+                try { G735Protocol.ReadBattery(dongle, device); }
+                catch (TimeoutException) { }
+                catch (HidppError) { }
+                catch (NotSupportedException) { }
                 return true;
             }
         }

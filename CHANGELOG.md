@@ -5,10 +5,16 @@
 ### Added
 
 - G304 X LIGHTSPEED, also sold as the G305 X LIGHTSPEED: the Bindings view names its side and DPI buttons, rather than Button 4 to 6 (untested, #64). Its facts are from [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse) and a [PeriHub report](https://github.com/hex-dump/perihub/issues/353).
+- **G735** (untested, a report from a real one helps), through its receiver: battery, lighting on its two zones while G-Lite runs, and sidetone and Turn off after if the headset answers for them; its report lists its features and equalizers (#55). Built from [TaskbarVitals](https://github.com/symNistaken/TaskbarVitals), [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) and [battery-hub](https://github.com/battery-hub/battery-hub)'s facts.
+
+### Changed
+
+- Headsets: Test sidetone runs until you press Stop or leave the screen, not for 30 s.
 
 ### Fixed
 
 - Mice: saving a light effect the mouse doesn't list, which a preset may hold, leaves the profile's lighting flags as they were, by @trevoedwards (#66).
+- Restarting G-Lite after an update gives the lights and onboard profiles back first, as quitting does.
 - A damaged onboard macro whose jumps only lead to each other reads as broken instead of keeping G-Lite busy for good, by @trevoedwards (#67).
 - Listening to devices' events no longer holds a background thread for each port, by @trevoedwards (#68).
 

@@ -2553,6 +2553,99 @@ class FakeG522 : FakeProX2
     }
 }
 
+// The G735's dongle and headset (docs/research/g735.md): the battery at 2 (TaskbarVitals), 0x0635, 0x0634 and 0x0600 at 0E, 0F and 10
+// (logitech-g735-openrgb, battery-hub's scan). The rest of the list, and the sidetone and auto sleep, are the G522's: not known for a
+// G735. Colours show only in host mode, under software control, with the streaming effect on; turning off forgets all three.
+class FakeG735 : G735Dongle
+{
+    public int Battery = 41, Sidetone = 4;
+    public byte[] SleepTimers = { 0x1E, 0x01, 0x10 };
+    public bool Charging;
+    // An A30's sidetone, with two microphones.
+    public bool TwoMicrophones;
+    // A feature whose fn 1 is refused.
+    public int Refusing = -1;
+    public bool HostMode, Controlled, Streaming;
+    // By zone, null while the headset runs its own lighting.
+    public int[] Shown;
+    int[] sent;
+    bool off;
+    // Off, its dongle refuses calls rather than leave them unanswered.
+    public bool RefusesWhenOff;
+    readonly Queue<byte[]> replies = new Queue<byte[]>();
+    static readonly int[] Features =
+    {
+        0x0000, 0x0001, 0x0104, 0x0100, 0x010A, 0x0004, 0x0101, 0x0108, 0x0601, 0x0604, 0x0200, 0x0609, 0x0201, 0x060B, 0x0635, 0x0634, 0x0600
+    };
+
+    public bool Off
+    {
+        get { return off; }
+        set { off = value; if (off) { HostMode = Controlled = Streaming = false; Shown = null; } }
+    }
+
+    public override void Dispose() { }
+
+    protected override void WriteFrame(byte[] frame)
+    {
+        Latency.Pause();
+        if (off && !RefusesWhenOff || frame.Length != FrameLength || !frame.Take(16).SequenceEqual(Frame(0, 0, new byte[0]).Take(16))) return;
+        byte featureIndex = frame[16], tag = frame[17];
+        try { Reply(new[] { featureIndex, tag }.Concat(Answer(featureIndex, tag >> 4, frame.Skip(18).Take(29).ToArray()))); }
+        catch (HidppError ex) { Reply(new byte[] { 0xFF, featureIndex, tag, (byte)ex.Code }); }
+    }
+
+    protected override byte[] ReadFrame(DateTime deadline) { return replies.Count == 0 ? null : replies.Dequeue(); }
+
+    void Reply(IEnumerable<byte> message)
+    {
+        var frame = new byte[FrameLength];
+        new byte[] { 0xF2, 0x00, 0x00, 0x0C, 0x1E, 0x82, 0x40, 0x00, 0x00, 0xF2, 0x00, 0x13 }.CopyTo(frame, 0);
+        message.ToArray().CopyTo(frame, 16);
+        replies.Enqueue(frame);
+    }
+
+    byte[] Answer(byte featureIndex, int fn, byte[] parameters)
+    {
+        var none = new byte[0];
+        if (off) throw new HidppError(0x04, "off");
+        int feature = featureIndex < Features.Length ? Features[featureIndex] : -1;
+        if (feature == Refusing && fn == 1) throw new HidppError(0x0B, "out of range");
+        switch (feature << 4 | fn)
+        {
+            case 0x00000: return FakeCenturion.Lookup(Features, parameters, (byte)((parameters[0] << 8 | parameters[1]) == 0x0108 ? 4 : 2));
+            case 0x00010: return new[] { (byte)Features.Length };
+            case 0x00011:
+                if (parameters[0] >= Features.Length) throw new HidppError(0x0B, "out of range");
+                return new byte[] { 1, (byte)(Features[parameters[0]] >> 8), (byte)Features[parameters[0]], 0, 2 };
+            case 0x01040: return new byte[] { (byte)Battery, 0x1E, (byte)(Charging ? 1 : 0) };
+            case 0x01080: return (byte[])SleepTimers.Clone();
+            case 0x01081: SleepTimers = parameters.Take(3).ToArray(); return none;
+            case 0x06040: return TwoMicrophones ? new byte[] { 2, 0, 30, 1, 3 } : new byte[] { 0x01, 0x01, 0x39, (byte)Sidetone };
+            case 0x06041:
+                if (parameters[0] != 0x01 || parameters[1] != 0xFF || parameters[2] > 9) throw new HidppError(0x0B, "out of range");
+                Sidetone = parameters[2];
+                return none;
+            case 0x06042: return new byte[] { 0, 0, 10 };
+            case 0x06341:
+                HostMode = parameters[0] == 0x02;
+                if (!HostMode) { Streaming = false; Shown = null; }
+                return none;
+            case 0x06342: return new byte[] { (byte)(HostMode ? 2 : 1) };
+            case 0x06005: Controlled = parameters[1] != 0; return none;
+            case 0x06001:
+                if (!Controlled) throw new HidppError(5, "not allowed");
+                Streaming = parameters[0] == 0xFF && parameters[1] == 0x05 && parameters[12] == 0x01;
+                return none;
+            case 0x06351:
+                sent = new[] { 0, 1 }.Select(zone => parameters[4 * zone + 1] << 16 | parameters[4 * zone + 2] << 8 | parameters[4 * zone + 3]).ToArray();
+                return none;
+            case 0x06357: if (HostMode && Streaming) Shown = sent; return none;
+        }
+        throw new HidppError(feature < 0 ? 5 : 2, "unknown");
+    }
+}
+
 class FakeHeadset : Hidpp
 {
     public int Sidetone = 30, AutoOffMinutes = 30;
@@ -3197,6 +3290,10 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g522", Name = "G522 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
                 Models = "USB 0B18", PlainHid = true, HasVendorCollection = true, Battery = 47,
                 Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" },
+            // As the scan would find it (docs/research/g735.md).
+            new FoundDevice { Key = "demo|g735", Name = "G735 Gaming Headset", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
+                Models = "USB 0AD8", PlainHid = true, HasVendorCollection = true, Battery = 41,
+                Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04" },
         };
         return Few ? all.Where(device => FewKeys.Contains(device.Key)).ToList() : all;
     }

@@ -50,7 +50,7 @@ The common word LIGHTSPEED does not establish the same control transport. Name f
 3. Preserve the existing PRO X hardware finding: stored 8310 EQ did not audibly apply on the tested unit; G HUB did EQ on the PC. G522's hardware EQ does not overturn that finding because it is a different transport and implementation.
 4. Record sidetone's microphone-stream prerequisite from the existing repository notes. A successful set alone is not an audible-effect test.
 5. Battery-voltage percentages from a generic straight-line formula are estimates. HeadsetControl has family-specific calibration data; do not relabel estimates as reported percentages.
-6. G735 0AD8 remains a research gap: [OpenLogi #1675](https://github.com/AprilNEA/OpenLogi/issues/1675) starts with the enumeration problem and explicitly asks whether the dongle is HID++. The sibling OpenLogi notes record a proprietary FF00 route. Neither establishes a reusable G-Lite implementation.
+6. G735 0AD8 is Centurion in 271-byte F2 reports on FF03, not a proprietary FF00 route as [OpenLogi #1675](https://github.com/AprilNEA/OpenLogi/issues/1675) and its notes had it: [g735.md](g735.md).
 
 ## Audio models without a verified control route here
 

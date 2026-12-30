@@ -18,6 +18,7 @@ Research date: **2026-11-08**. This directory is a reference-backed expansion ma
 | [ASTRO A30](a30.md) | The A30's dongle: Centurion in F2 reports, writes only, and the events it sends |
 | [PRO X 2 LIGHTSPEED](prox2.md) | The PRO X 2's Centurion bridge, features and onboard equalizer, byte by byte (from HeadsetControl and Solaar) |
 | [G522 LIGHTSPEED](g522.md) | The G522's frames, features and settings: HeadsetLink, HeadsetControl, Solaar and G HUB compared |
+| [G735](g735.md) | The G735's frames, battery and live colours, from four projects, and what isn't known |
 | [Webcams](webcams.md) | The C920: UVC and DirectShow controls, Logitech's extension units, settings lost on unplug |
 | [Wheels and other devices](wheels-and-other.md) | G25/G27/G29/G920/G923/PRO/RS50, POWERPLAY, G560 and flight controls |
 | [G29](g29.md) | The G29 wheel: modes, input report and commands byte by byte, what G HUB does, Windows' calibration, and what G-Lite can do without a driver |

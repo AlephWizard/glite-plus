@@ -4028,6 +4028,92 @@ static class Traces
         }
     }
 
+    // The G735 (docs/research/g735.md): the sidetone sent once let go, Turn off after with its light timers, colours for both zones, Off,
+    // a preset saved and loaded again, the headset turned off and on, which sends the light again, its own lighting given back by hand
+    // and at quit, a refused light, then the headset turned off.
+    static string G735()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g735", Name = "G735 Gaming Headset", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 0AD8",
+            PlainHid = true, HasVendorCollection = true, Battery = 41, Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04"
+        };
+        var headset = new FakeG735();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            Action<string, bool> check = (what, right) =>
+            {
+                if (!right) throw new InvalidOperationException(what + ": sidetone " + headset.Sidetone + ", timers " + string.Join(" ", headset.SleepTimers)
+                    + ", light " + (headset.Shown == null ? "its own" : string.Join(" ", headset.Shown.Select(color => color.ToString("X6")))));
+            };
+            Func<bool> ownLight = () => headset.Shown == null && !headset.HostMode && !headset.Controlled;
+            Action<int> battery = level => { found.Battery = level; ((DevicePage)script.Page).SetFound(found); };
+            script.Drag("Sidetone", 6, 9);
+            script.Pick("Turn off after", "15 min");
+            script.Pick("Effect", "Static");
+            script.Press("Zone 1 color FF2020");
+            script.Press("Zone 2 color 3080FF");
+            script.Do("check the headset's settings", () => check("set", headset.Sidetone == 9
+                && headset.SleepTimers.SequenceEqual(new byte[] { 15, 0x01, 0x10 }) && headset.Shown.SequenceEqual(new[] { 0xFF2020, 0x3080FF })));
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Red and blue");
+            script.Press("Save");
+            script.Pick("Effect", "Off");
+            script.Do("check the lights are off", () => check("off", headset.Shown.All(color => color == 0)));
+            script.Press("Revert changes");
+            script.Do("the headset turns off", () => { headset.Off = true; battery(-1); });
+            script.Do("the headset turns on", () => { headset.Off = false; battery(40); });
+            script.Do("check the light was sent again", () => check("back", headset.Shown != null && headset.Shown[0] == 0xFF2020));
+            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
+            script.Pick("Effect", "Headset's own");
+            script.Do("check the light was given back", () => check("own", ownLight()));
+            script.Pick("Effect", "Static");
+            script.Do("G-Lite quits", () => ((DevicePage)script.Page).ToOnboard());
+            script.Do("check the light was given back", () => check("quit", ownLight()));
+            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
+            script.Do("the headset refuses the lights", () => headset.Refusing = 0x0635);
+            script.Pick("Effect", "Static");
+            script.Do("check the light was given back", () => check("refused", ownLight()));
+            script.Do("the headset turns off and the screen is read again", () => { headset.Off = true; ((DevicePage)script.Page).Load(); });
+            return script.Text;
+        }
+    }
+
+    // The G735 off when G-Lite starts, then on, which reads it; a colour picked while it's off, its dongle refusing calls, which keeps the
+    // light before and sends it again once it's on; then on again refusing the light, which shows its own.
+    static string G735Off()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g735off", Name = "G735 Gaming Headset", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 0AD8",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04"
+        };
+        var headset = new FakeG735 { Off = true };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            Action<bool> turn = on =>
+            {
+                headset.Off = !on;
+                found.Battery = on ? 41 : -1;
+                ((DevicePage)script.Page).SetFound(found);
+            };
+            script.Do("the headset turns on", () => turn(true));
+            script.Pick("Effect", "Static");
+            script.Press("Zone 1 color FF2020");
+            script.Do("the headset turns off, its dongle refusing calls", () => { headset.RefusesWhenOff = true; turn(false); });
+            script.Press("Zone 1 color 30D050");
+            script.Do("the headset turns on", () => turn(true));
+            script.Do("check the light before was sent again", () =>
+            {
+                if (headset.Shown == null || headset.Shown[0] != 0xFF2020) throw new InvalidOperationException("light " + (headset.Shown == null ? "its own" : headset.Shown[0].ToString("X6")));
+            });
+            script.Do("the headset turns off", () => turn(false));
+            script.Do("the headset turns on and refuses the light", () => { headset.Refusing = 0x0635; turn(true); });
+            script.Do("check the headset runs its own light", () => { if (headset.HostMode || headset.Controlled) throw new InvalidOperationException("still held"); });
+            return script.Text;
+        }
+    }
+
     static IEnumerable<KeyValuePair<string, Func<string>>> All()
     {
         yield return new KeyValuePair<string, Func<string>>("g515", G515);
@@ -4106,6 +4192,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("a30", A30);
         yield return new KeyValuePair<string, Func<string>>("prox2", ProX2);
         yield return new KeyValuePair<string, Func<string>>("g522", G522);
+        yield return new KeyValuePair<string, Func<string>>("g735", G735);
+        yield return new KeyValuePair<string, Func<string>>("g735off", G735Off);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
         yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);
         yield return new KeyValuePair<string, Func<string>>("mxmaster", MxMaster);
