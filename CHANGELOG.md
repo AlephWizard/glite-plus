@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- G304 X LIGHTSPEED: the Bindings view names its side and DPI buttons, rather than Button 4 to 6 (untested, #64). Its facts are from [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse).
+
 ### Fixed
 
 - Mice: saving a light effect the mouse doesn't list, which a preset may hold, leaves the profile's lighting flags as they were, by @trevoedwards (#66).

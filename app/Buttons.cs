@@ -296,9 +296,10 @@ static class Bindings
                 }
             // The G305, G305 X SUPERLIGHT and G705's slots, from their factory bindings (docs/reports/g305-4074.txt,
             // g305xsuperlight-40bb.txt, g705-409d-20261207-1222.txt): Back, Forward and DPI cycle, the two thumb buttons and the one
-            // behind the wheel.
-            : wpid == 0x4074 || wpid == 0x40BB || wpid == 0x409D || found.Models.Contains("B046")
-                || hasUsbId("C07F") || hasUsbId("C080")
+            // behind the wheel. The G304 X LIGHTSPEED (40BC, C0A7 on its cable) has the same six (AeroCrafter/Logi-Mouse, MIT); their
+            // order is a guess.
+            : wpid == 0x4074 || wpid == 0x40BB || wpid == 0x40BC || wpid == 0x409D || found.Models.Contains("B046")
+                || hasUsbId("C07F") || hasUsbId("C080") || hasUsbId("C0A7")
                 ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "DPI button" }
             : hasUsbId("C07E")
                 ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "Sniper", "DPI down", "DPI up" }

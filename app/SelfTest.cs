@@ -1824,6 +1824,8 @@ static class SelfTest
             && Bindings.Describe(Hex("90000000")) == "Disabled" && Bindings.Find(Bindings.KeyboardActions, Hex("9000FF00")) >= 0
             && Bindings.Names(new FoundDevice { Models = "USB C08B" }, 11)[5] == "Sniper"
             && Bindings.Names(new FoundDevice { WirelessId = 0x40BB }, 6)[5] == "DPI button"
+            && Bindings.Names(new FoundDevice { WirelessId = 0x40BC }, 6)[5] == "DPI button"
+            && Bindings.Names(new FoundDevice { Path = @"\\?\hid#vid_046d&pid_c0a7&mi_02" }, 6)[3] == "Thumb, back"
             && Bindings.Names(new FoundDevice { Models = "USB C332" }, 11)[9] == "Wheel tilt right"
             && Bindings.Names(new FoundDevice { Models = "USB C080" }, 6)[5] == "DPI button"
             && Bindings.Names(new FoundDevice { Path = @"\\?\hid#vid_046d&pid_c07e" }, 8)[7] == "DPI up"
