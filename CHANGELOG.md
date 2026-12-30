@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.33-beta] - 2026-12-30
+
+### Changed
+
+- ASTRO A30: works on a real one, thanks to @felipepastorecosta's sixth report (#60). Its settings and battery are read when G-Lite starts, its screen opens or the headset is turned on, instead of waiting for it to say them. Turn off after is still untested.
+
+### Fixed
+
+- ASTRO A30: after its dongle was unplugged and plugged back in quickly, its screen could go on showing old settings.
+- ASTRO A30: Revert no longer brings back older values than those the headset said.
+
 ## [0.1.32-beta] - 2026-12-30
 
 ### Added

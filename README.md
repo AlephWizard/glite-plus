@@ -96,7 +96,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G733 | Its own receiver | Works | Lighting, sidetone, auto-off, battery, an equalizer (experimental). |
 | A50 X | Base station, USB | Works | Volume, game and voice mix, sidetone, noise gate, equalizers, the base station's light, auto-off, battery. |
 | A50 Gen 5 | Base station, USB | Untested | The same as the A50 X. |
-| A30 | Its 2.4 GHz dongle | Untested | Volume, game and voice mix, sidetone and noise gate for each microphone, an equalizer, Turn off after (if the headset answers), battery. |
+| A30 | Its 2.4 GHz dongle | Works | Volume, game and voice mix, sidetone and noise gate for each microphone, an equalizer, auto-off (untested), battery. |
 
 ### Speakers, lights, microphones, wheels and POWERPLAY
 

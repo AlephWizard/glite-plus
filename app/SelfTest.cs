@@ -1568,10 +1568,17 @@ static class SelfTest
         Check(a30TimerAsked && !a30TimerTooEarly && A30Protocol.Heard(Hex("0C0E1E1E"), a30Timed) == A30Protocol.Sleep && a30Timed.Sleep == 30
             && A30Protocol.Write(a30Timer, a30Sixty, a30Timed, null).SetEquals(new[] { A30Protocol.Sleep })
             && a30Timer.LastFrame.Skip(16).Take(5).SequenceEqual(Hex("0C1E3C3C00")) && A30Protocol.Write(a30Timer, a30Timed, a30Timed, null).Count == 0
-            && A30Protocol.SleepFound(Hex("000C0C0000")) && !A30Protocol.SleepFound(Hex("000E0C0000")) && !A30Protocol.SleepFound(Hex("000C0B0000")) && A30Protocol.SleepElsewhere(Hex("000C0B0000"))
-            && A30Protocol.SleepElsewhere(Hex("FF000C05")) && !A30Protocol.SleepElsewhere(Hex("FF000C02")) && !A30Protocol.SleepElsewhere(Hex("000C0C0000")) && !A30Protocol.SleepElsewhere(Hex("000E0B0000"))
+            && A30Protocol.SleepFound(Hex("000C0C0000")) && !A30Protocol.SleepFound(Hex("000E0C0000")) && !A30Protocol.SleepFound(Hex("000C0B0000")) && A30Protocol.ListDiffers(Hex("000C0B0000"))
+            && A30Protocol.ListDiffers(Hex("FF000C05")) && !A30Protocol.ListDiffers(Hex("FF000C02")) && !A30Protocol.ListDiffers(Hex("000C0C0000")) && !A30Protocol.ListDiffers(Hex("000E0B0000"))
             && A30Settings.FromMemory(a30Sixty.ToMemory()).Sleep == 60 && A30Settings.FromText(new A30Settings().ToText()).Sleep == -1,
             "an A30's Turn off after");
+        // Then the rest is read, only read, and the equalizer looked up with an id of its own.
+        a30Timer.Asked.Clear();
+        A30Protocol.ReadKnown(a30Timer);
+        Check(string.Join(" ", a30Timer.Asked.Select(frame => frame[16].ToString("X2") + frame[17].ToString("X2"))) == "020E 070E 080E 090E 0A0E 0C0E 000A"
+            && a30Timer.LastFrame[18] == 0x02 && a30Timer.LastFrame[19] == 0x01
+            && A30Protocol.EqualizerFound(Hex("000A0E")) && !A30Protocol.EqualizerFound(Hex("000C0E")) && A30Protocol.ListDiffers(Hex("000A0F"))
+            && A30Protocol.ListDiffers(Hex("FF000A05")) && !A30Protocol.ListDiffers(Hex("000A0E")), "an A30's settings read");
         // With another feature list, the volume and the equalizer wait for their own events, also after a restart.
         var a30Other = new A30Settings { Sidetone = new[] { 1, 1 }, NoiseGate = new[] { 1, 1 }, Mix = 1 };
         bool a30KnownList = a30Other.TakesVolume && a30Other.TakesEqualizer;

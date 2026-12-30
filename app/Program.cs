@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.32")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.32")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.32-beta")]
+[assembly: System.Reflection.AssemblyVersion("0.1.33")]
+[assembly: System.Reflection.AssemblyFileVersion("0.1.33")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.1.33-beta")]
 [assembly: System.Reflection.AssemblyTitle("G-Lite")]
 [assembly: System.Reflection.AssemblyProduct("G-Lite")]
 [assembly: System.Reflection.AssemblyCompany("g-lite.org")]
@@ -562,6 +562,12 @@ class MainWindow : Form
                     + (device.Asleep ? ", asleep" : ""));
         foreach (var device in found.Where(device => !keys.Contains(device.Key))) Log.Add(DeviceLabel(device), "lost", device.Link);
         found = list;
+        // Heard since the scan began.
+        foreach (var device in list.Where(device => device.IsA30 && !demo))
+        {
+            device.Battery = A30Protocol.LastBattery.Battery;
+            device.Charging = A30Protocol.LastBattery.Charging;
+        }
         foreach (var stale in pages.Keys.Where(stale => !keys.Contains(stale)).ToList()) Remove(stale);
         int y = 0;
         var made = new List<DevicePage>();

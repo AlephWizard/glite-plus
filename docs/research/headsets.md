@@ -27,7 +27,7 @@ Rows are individual implementations. Some implementations group retail products 
 - **Centurion G522, PID 0B18 receiver**: prefix 50 23; dynamic feature discovery through the bridge. OpenRGB and Solaar additionally identify 0B19 wired. HeadsetControl's declaration only lists 0B18, so its capabilities are not independent proof for 0B19. All sources compared in [g522.md](g522.md).
 - **ASTRO A50 Gen 5, 046D:0B1C**: report 02, 64 bytes, FF32/0074, interface 8. HeadsetControl calls it neither HID++ nor Centurion, but its frames are the A50 X's Centurion ones at fixed indexes ([a50x.md](a50x.md#other-sources)). The reference documents battery, game/chat mix, sidetone, dock LED brightness, hardware volume, noise gate and parametric EQ as hardware-verified.
 - **ASTRO A50 X, 046D:0B0B**: the same interface as the Gen 5 (FF32/0074, MI_08, report 02), with Centurion's framing and feature ids: [a50x.md](a50x.md).
-- **ASTRO A30, 9886:004F and 0050**: Centurion in the dongle's F2 reports, not known to answer: [a30.md](a30.md).
+- **ASTRO A30, 9886:004F and 0050**: Centurion in the dongle's F2 reports: [a30.md](a30.md).
 - **ASTRO A50 Gen 4**: PID 002C is under **ASTRO VID 9886**, not Logitech 046D; check the implementation's getVendorId. FF32/0074 interface 6. G-Lite's discovery takes 046D and the A30's two ids only.
 
 The common word LIGHTSPEED does not establish the same control transport. Name filters that accept ASTRO/A50 are insufficient when discovery rejects the device's VID, usage page or report length.

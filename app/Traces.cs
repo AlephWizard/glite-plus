@@ -4021,6 +4021,15 @@ static class Traces
             script.Press("Save");
             script.Do("another feature is at the timer's index", () => page.Heard(message("000E0C")));
             script.Do("it says where the timer is", () => page.Heard(message("000C0C")));
+            // As in a30-004f-20261230-1546.txt.
+            script.Do("it answers the reads", () =>
+            {
+                foreach (var text in new[] { "020E403C00", "070E1F00", "080E0200280128", "090E0200000100", "0A0E0A", "000A0E" }) page.Heard(message(text));
+            });
+            script.Do("and the equalizer's", () => page.Heard(message("0E0E800000000000")));
+            script.Pick("Equalizer preset", "Custom");
+            script.Do("it took it", () => page.Heard(message("0E1E")));
+            script.Do("and says it", () => page.Heard(message("0E0E040000000000")));
             script.Do("it says the timer", () => page.Heard(message("0C0E1E1E")));
             script.Pick("Turn off after", "60 min");
             script.Do("it took it", () => page.Heard(message("0C1E3C3C")));
@@ -4054,7 +4063,49 @@ static class Traces
             script.Do("the write is refused late", () => page.Heard(message("FF0C1E05")));
             script.Do("an answer of the feature now there", () => page.Heard(message("0C0E0505")));
             // Lookups aren't in a trace: one when the screen opened.
-            return first + "that one opened again\n" + script.Text + "asked where the timer is: " + headset.Asked.Count(frame => frame[16] == 0) + " times\n";
+            first += "that one opened again\n" + script.Text + "asked where the timer is: " + headset.Asked.Count(frame => frame[16] == 0 && frame[17] == A30Dongle.SleepLookupId) + " times\n";
+        }
+        // A preset saved before the equalizer was known still matches once it is, and isn't sent at the next start.
+        found.Name = "ASTRO A30 fifth";
+        headset = new FakeA30();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the microphone mute is heard, not a setting", () => page.Heard(message("050000")));
+            script.Do("all but the equalizer is heard", () => { for (int i = 0; i < 4; i++) page.Heard(message(FakeA30.Connecting[i])); });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Quiet");
+            script.Press("Save");
+            script.Do("the equalizer is said", () => { page.Heard(message("000A0E")); page.Heard(message("0E0E800000000000")); });
+            script.Drag("Game and voice", 15);
+            script.Do("a mix read before that comes after it", () => page.Heard(message("0A0E0A")));
+            script.Do("it took the mix, and says it", () => { page.Heard(message("0A1E")); page.Heard(message("0A0E0F")); });
+            script.Do("two wheel steps while the screen is read again", () =>
+            {
+                page.Load();
+                page.Heard(message("07001100"));
+                page.Heard(message("07001200"));
+            });
+            first += "a preset without an equalizer, answered\n" + script.Text + "asked where the timer is: "
+                + headset.Asked.Count(frame => frame[16] == 0 && frame[17] == A30Dongle.SleepLookupId) + " times\n";
+        }
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the equalizer is elsewhere", () => { page.Heard(message("000C0C")); page.Heard(message("000A0F")); });
+            script.Do("the known list again", () => { page.Heard(message("000C0C")); page.Heard(message("000A0E")); page.Heard(message("0E0E800000000000")); });
+            first += "that one opened again\n" + script.Text;
+        }
+        // Without a preset: a change made before the answers, then Revert, brings back nothing older than them.
+        found.Name = "ASTRO A30 sixth";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the headset connects", () => { foreach (var text in FakeA30.Connecting) page.Heard(message(text)); });
+            script.Slide("Volume", 20);
+            script.Do("it says another sidetone", () => page.Heard(message("080E0200320132")));
+            script.Press("Revert");
+            return first + "a change before the answers\n" + script.Text;
         }
     }
 

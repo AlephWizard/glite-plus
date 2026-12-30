@@ -14,7 +14,7 @@ class A30Settings : ICenturionSettings<A30Settings>
     public int Volume = -1, Mix = -1, Mode = -1;
     // Turn off after, in minutes, 0 never.
     public int Sleep = -1;
-    // The headset answered that its timer isn't at the known index (A30Protocol.SleepElsewhere), so other features may have moved too.
+    // The headset answered that its timer or its equalizer isn't at the known index (A30Protocol.ListDiffers), so other features may have moved too.
     public bool OtherFeatureList;
     // A volume that can be set, its level not known: only the event of turning off gave it (A30Protocol.TurnedOff).
     public const int LevelNotSaid = -2;
@@ -87,7 +87,7 @@ class A30State
 }
 
 // The A30's 2.4 GHz dongle: Centurion in report F2, a header (Header) then `00 <feature index> <fn << 4 | swid> <parameters>`; the
-// headset's own reports have another, `F2 00 00 0C 1E 82 40 00 00 F2 00 <length> 00 00 00`. Whether it answers a call isn't known.
+// headset's own reports have another, `F2 00 00 0C 1E 82 40 00 00 F2 00 <length> 00 00 00`. It answers calls in it too.
 class A30Dongle : Hidpp
 {
     public const byte ReportId = 0xF2, LongReportId = 0xF3;
@@ -98,7 +98,7 @@ class A30Dongle : Hidpp
     byte[] inputBuffer;
     Task<int> pending;
 
-    // The features' indexes on firmware 1.0.59, as a lookup can't be answered. A setting is only written once the headset sent an
+    // The features' indexes on firmware 1.0.59. A setting is only written once the headset sent an
     // event for it that reads as one from the same index (A30Protocol.Heard); the volume and the equalizer also once the others did
     // (TakesVolume, TakesEqualizer).
     static readonly int[] Features =
@@ -123,13 +123,13 @@ class A30Dongle : Hidpp
 
     public static int FeatureAt(int index) { return index < Features.Length ? Features[index] : -1; }
 
-    // How G HUB addresses a G735, whose dongle's reports are framed as the A30's (docs/research/a30.md): untried on a real A30.
+    // How G HUB addresses a G735, whose dongle's reports are framed as the A30's (docs/research/a30.md). A real A30 answers it (#60).
     // astro-a30-port's header, `F2 00 01 1E 0C 82 40 00 00 F2 00 <length>`, had no effect on the 004F dongle in #60.
     static readonly byte[] Header = { ReportId, 0x01, 0x05, 0x1E, 0xFA, 0x82, 0x40, 0xCE, 0x00, 0x00, 0x00, MostPayload };
     // In the calls and their answers; 0 marks the headset's own events. Neither G HUB's (0D) nor the battery apps' (0B).
     public const byte SoftwareId = 0x0E;
     // In G-Lite's lookup for Turn off after: the report's lookups, whose answers come here too, may give the same index for another feature.
-    public const byte SleepLookupId = 0x0C;
+    public const byte SleepLookupId = 0x0C, EqualizerLookupId = 0x0A;
     const int AnswerMilliseconds = 700;
 
     public static byte[] Frame(byte featureIndex, int fn, params byte[] parameters)
@@ -197,13 +197,13 @@ class A30Dongle : Hidpp
     protected override void Write(byte featureIndex, int fn, byte[] parameters)
     {
         var frame = Frame(featureIndex, fn, parameters);
-        if (featureIndex == 0) frame[PayloadAt + 2] = SleepLookupId;
+        if (featureIndex == 0) frame[PayloadAt + 2] = (parameters[0] << 8 | parameters[1]) == A30Protocol.Equalizer ? EqualizerLookupId : SleepLookupId;
         WriteFrame(frame);
     }
 
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
-        if (featureIndex != 0 || fn != 0) throw new NotSupportedException("The A30 isn't known to answer through its dongle");
+        if (featureIndex != 0 || fn != 0) throw new NotSupportedException("The A30's answers come as events (A30Page.Heard)");
         return new byte[] { (byte)Math.Max(0, IndexOf(parameters[0] << 8 | parameters[1])), 0 };
     }
 }
@@ -241,6 +241,8 @@ static class A30Protocol
     // An event, or the answer to one of G-Lite's reads: both fn 0, with the same values.
     static bool Says(byte[] message) { return message[1] == 0x00 || message[1] == A30Dongle.SoftwareId; }
 
+    public static bool IsEvent(byte[] message) { return message.Length > 1 && message[0] != 0 && message[0] != 0xFF && message[1] == 0; }
+
     // The feature of a setting the headset answers it took; 0 for any other message.
     public static int Taken(byte[] message)
     {
@@ -257,15 +259,34 @@ static class A30Protocol
     // and can be set, only once the headset answered on this connection that it's at the known one (A30Page.sleepFound).
     public static void AskSleep(Hidpp hidpp) { hidpp.SendWithoutReply(0, 0, Sleep >> 8, Sleep & 0xFF); }
 
-    static bool AnswersSleep(byte[] message) { return message.Length > 2 && message[0] == 0 && message[1] == A30Dongle.SleepLookupId; }
+    // Once the timer is where it's known to be, so are the features before it: their values, and the battery's. The equalizer is after
+    // firmware update, so it's looked up too.
+    public static void ReadKnown(Hidpp hidpp)
+    {
+        foreach (int feature in new[] { Battery, Volume, Sidetone, NoiseGate, Mix, Sleep }) Read(hidpp, feature);
+        hidpp.SendWithoutReply(0, 0, Equalizer >> 8, Equalizer & 0xFF);
+    }
 
-    public static bool SleepFound(byte[] message) { return AnswersSleep(message) && message[2] == A30Dongle.IndexOf(Sleep); }
+    static bool Finds(byte[] message, byte lookupId, int feature)
+    {
+        return message.Length > 2 && message[0] == 0 && message[1] == lookupId && message[2] == A30Dongle.IndexOf(feature);
+    }
 
     // At another index, or no such feature (error 5).
-    public static bool SleepElsewhere(byte[] message)
+    static bool FindsElsewhere(byte[] message, byte lookupId, int feature)
     {
-        return AnswersSleep(message) && message[2] != A30Dongle.IndexOf(Sleep)
-            || message.Length > 3 && message[0] == 0xFF && message[1] == 0 && message[2] == A30Dongle.SleepLookupId && message[3] == 0x05;
+        return message.Length > 2 && message[0] == 0 && message[1] == lookupId && message[2] != A30Dongle.IndexOf(feature)
+            || message.Length > 3 && message[0] == 0xFF && message[1] == 0 && message[2] == lookupId && message[3] == 0x05;
+    }
+
+    public static bool SleepFound(byte[] message) { return Finds(message, A30Dongle.SleepLookupId, Sleep); }
+
+    public static bool EqualizerFound(byte[] message) { return Finds(message, A30Dongle.EqualizerLookupId, Equalizer); }
+
+    // The feature list isn't the known one.
+    public static bool ListDiffers(byte[] message)
+    {
+        return FindsElsewhere(message, A30Dongle.SleepLookupId, Sleep) || FindsElsewhere(message, A30Dongle.EqualizerLookupId, Equalizer);
     }
 
     // What the headset says into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
@@ -363,7 +384,7 @@ static class A30Protocol
     {
         var text = new StringBuilder();
         text.AppendLine();
-        text.AppendLine("Last event of each feature since G-Lite started: <UTC time>  <feature index> <fn/swid> <values> (swid E: an answer to G-Lite, FF first: refused)");
+        text.AppendLine("Last event of each feature since G-Lite started: <UTC time>  <feature index> <fn/swid> <values> (swid E, C or A: an answer to G-Lite, FF first: refused)");
         lock (lastEvents)
         {
             if (lastEvents.Count == 0) text.AppendLine("none: turn the headset off and on, then make the report again");

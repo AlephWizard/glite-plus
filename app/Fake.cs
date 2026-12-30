@@ -2411,7 +2411,7 @@ class FakeA30 : A30Dongle
     public Action<byte[]> Answer;
     byte sleepMinutes = 30;
 
-    // What comes after each question, for the tests; nothing, as a real one's answers aren't known.
+    // What comes after each question, for the tests.
     public readonly List<byte[]> Asked = new List<byte[]>();
     public readonly Queue<byte[]> Heard = new Queue<byte[]>();
     protected override byte[] ReadFrame(DateTime deadline) { return Heard.Count == 0 ? null : Heard.Dequeue(); }
