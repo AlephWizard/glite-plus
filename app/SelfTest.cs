@@ -1037,12 +1037,18 @@ static class SelfTest
         staleKeys[0x15] = Hex("00090000");
         Check(Refused(() => G515KeyFiles.StoreKeys(fileKeyboard, staleKeys, Bindings.Copy(manyKeys)))
             && G515KeyFiles.ReadBindings(fileKeyboard).Data.SequenceEqual(manyRead.Data), "a pointer to a macro file that moved isn't saved");
-        // A macro with a jump, or a macro record of a layout not seen: the file doesn't move, and nothing is written.
-        foreach (var odd in new[] { "0201000000000000090000", "0201000000000100090000" })
+        // A macro with a jump (forward, or back to its own start), or a macro record of a layout not seen: the file doesn't move, and
+        // nothing is written.
+        foreach (var odd in new[]
+        {
+            new[] { "0201000000000000090000", "6000090005430004440004FF" },
+            new[] { "0201000000000000090000", "4300044400046000090000FF" },
+            new[] { "0201000000000100090000", "430004440004FF" }
+        })
         {
             var jumping = new FakeHidpp();
-            var jumpMacro = odd == "0201000000000000090000" ? Hex("6000090005430004440004FF") : Hex("430004440004FF");
-            var oddBindings = Hex("0001" + odd);
+            var jumpMacro = Hex(odd[1]);
+            var oddBindings = Hex("0001" + odd[0]);
             jumping.Flash[0x0008] = Hex(boundProfileHex.Replace("0002FFFFFFFF", "0003FFFFFFFF"));
             jumping.Flash[0x0009] = jumpMacro;
             jumping.Flash[0x000A] = oddBindings;
@@ -1058,7 +1064,7 @@ static class SelfTest
             jumpKeys[0x13] = Macros.Taps(Enumerable.Range(0x04, 26).Select(usage => new byte[] { 0, (byte)usage }).ToList());
             Check(Refused(() => G515KeyFiles.StoreKeys(jumping, jumpKeys, jumpWere)) && jumping.Flash[0x0000].SequenceEqual(jumpDirectory)
                 && jumping.Flash[0x0009].SequenceEqual(jumpMacro) && jumping.Flash[0x000A].SequenceEqual(oddBindings),
-                "a macro file G-Lite can't move whole stays (" + odd + ")");
+                "a macro file G-Lite can't move whole stays (" + string.Join(", ", odd) + ")");
         }
         // A save that stops before the directory: the files it lists read as they were, and the save goes through again.
         var stopped = Bindings.Copy(manyKeys);
@@ -1846,6 +1852,9 @@ static class SelfTest
             { 8, Enumerable.Repeat((byte)0x43, 255).ToArray() },
             { 9, Hex("43000460000900000000").Concat(Enumerable.Repeat((byte)0x00, 245)).ToArray() },
             { 10, macroSector("430004800000FF") },
+            // Jumps alone, to each other: no step is ever added.
+            { 11, macroSector("60000C0000") },
+            { 12, macroSector("60000B0000") },
         };
         Func<int, int, string> macroText = (sector, offset) =>
         {
@@ -1855,7 +1864,7 @@ static class SelfTest
         Check(macroText(6, 0) == "A" && macroText(6, 0x0A) == "A" && macroText(4, 0) == "A, S, D"
             && macroText(7, 0) == "A, held until released" && macroText(7, 8) == "Left click (repeats while held)"
             && macroText(7, 0x13) == "Shift, Mute, Scroll up ×2" && macroText(7, 0x1C) == "Y (repeats until the profile changes)"
-            && macroText(8, 0) == null && macroText(9, 0) == null && macroText(10, 0) == null
+            && macroText(8, 0) == null && macroText(9, 0) == null && macroText(10, 0) == null && macroText(11, 0) == null
             && Macros.Describe(Hex("00060000"), new Dictionary<string, string> { { "00060000", "Macro: A" } }) == "Macro: A"
             && Macros.Describe(Hex("00060000"), null) == "Macro",
             "macros (format 1) are followed through jumps and named by what they press, and broken ones read as null");
