@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 
-// The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset can't be asked: it says its settings when it
-// connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
+// The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset isn't known to answer: it says its settings
+// when it connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
 // be changed once it has been heard; the volume and the equalizer sometimes before (A30Settings.TakesVolume, TakesEqualizer).
 class A30Page : CenturionPage<A30Settings, A30State>
 {
@@ -292,11 +292,11 @@ class A30Page : CenturionPage<A30Settings, A30State>
             : feature == A30Protocol.Equalizer && settings.Mode >= 0;
     }
 
-    // What the headset says it holds, on connecting or after its wheel and buttons. Dropped for a setting being changed, since it may
-    // be older, and kept until the changes queued before are sent.
+    // What the headset says it holds, on connecting or after its wheel and buttons, or that it took a setting. Dropped for a setting
+    // being changed, since it may be older, and kept until the changes queued before are sent.
     public void Heard(byte[] message)
     {
-        int feature = A30Protocol.Heard(message);
+        int taken = A30Protocol.Taken(message), feature = taken != 0 ? taken : A30Protocol.Heard(message);
         if (feature == 0) return;
         bool turnedOff = A30Protocol.TurnedOff(message);
         if (turnedOff && state != null && current.Volume != -1) return;
@@ -304,6 +304,14 @@ class A30Page : CenturionPage<A30Settings, A30State>
         if (!Queue.IsCompleted && IsHandleCreated)
         {
             Queue.ContinueWith(_ => { if (IsHandleCreated) BeginInvoke((Action)(() => Heard(message))); });
+            return;
+        }
+        if (taken != 0)
+        {
+            if (state == null) return;
+            state.Heard = true;
+            lock (unconfirmed) unconfirmed.Remove(feature);
+            ClearStatus();
             return;
         }
         if (state == null)

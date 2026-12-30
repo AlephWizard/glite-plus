@@ -1,10 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.32-alpha.1] - 2026-12-30
 
-### Added
+A pre-release for testing, not offered by the update check.
 
-- ASTRO A30: its report asks the headset two questions, which only read, the way G HUB asks a G735, to find out why changing its settings has no effect; from @felipepastorecosta's tests (#60).
+### Changed
+
+- ASTRO A30 (experimental): the volume, mix, sidetone, noise gate and equalizer are sent the way G HUB addresses a G735, whose dongle looks the same, because the way used so far changed nothing on @felipepastorecosta's headset (#60). If the headset answers, its screen no longer says that it doesn't confirm a change.
+- ASTRO A30: its report asks the headset for its battery the same way, then, if it answers, for its settings. Nothing is changed by it.
 
 ### Fixed
 

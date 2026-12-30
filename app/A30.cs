@@ -79,9 +79,8 @@ class A30State
     public bool Heard;
 }
 
-// The A30's 2.4 GHz dongle: Centurion in report F2, `F2 00 01 1E 0C 82 40 00 00 F2 00 <length> 00 00 00` then `00 <feature index>
-// <fn << 4 | swid> <parameters>`; the headset's own reports have byte 2 at 00 and `0C 1E`. It takes writes and answers nothing, not
-// even a lookup.
+// The A30's 2.4 GHz dongle: Centurion in report F2, a header (Header) then `00 <feature index> <fn << 4 | swid> <parameters>`; the
+// headset's own reports have another, `F2 00 00 0C 1E 82 40 00 00 F2 00 <length> 00 00 00`. Whether it answers a call isn't known.
 class A30Dongle : Hidpp
 {
     public const byte ReportId = 0xF2, LongReportId = 0xF3;
@@ -89,7 +88,6 @@ class A30Dongle : Hidpp
     const int PayloadAt = 15, LengthAt = 11, MostPayload = 32;
     readonly FileStream stream;
     readonly int outputLength;
-    int calls;
     byte[] inputBuffer;
     Task<int> pending;
 
@@ -118,13 +116,20 @@ class A30Dongle : Hidpp
 
     public static int FeatureAt(int index) { return index < Features.Length ? Features[index] : -1; }
 
-    public static byte[] Frame(byte featureIndex, byte functionAndSoftware, byte[] parameters)
+    // How G HUB addresses a G735, whose dongle's reports are framed as the A30's (docs/research/a30.md): untried on a real A30.
+    // astro-a30-port's header, `F2 00 01 1E 0C 82 40 00 00 F2 00 <length>`, had no effect on the 004F dongle in #60.
+    static readonly byte[] Header = { ReportId, 0x01, 0x05, 0x1E, 0xFA, 0x82, 0x40, 0xCE, 0x00, 0x00, 0x00, MostPayload };
+    // In the calls and their answers; 0 marks the headset's own events. Neither G HUB's (0D) nor the battery apps' (0B).
+    public const byte SoftwareId = 0x0E;
+    const int AnswerMilliseconds = 700;
+
+    public static byte[] Frame(byte featureIndex, int fn, params byte[] parameters)
     {
         if (parameters.Length + 3 > MostPayload) throw new ArgumentException("too long for the A30's report");
         var frame = new byte[ReportLength];
-        new byte[] { ReportId, 0x00, 0x01, 0x1E, 0x0C, 0x82, 0x40, 0x00, 0x00, ReportId, 0x00, (byte)(3 + parameters.Length) }.CopyTo(frame, 0);
+        Header.CopyTo(frame, 0);
         frame[PayloadAt + 1] = featureIndex;
-        frame[PayloadAt + 2] = functionAndSoftware;
+        frame[PayloadAt + 2] = (byte)(fn << 4 | SoftwareId);
         parameters.CopyTo(frame, PayloadAt + 3);
         return frame;
     }
@@ -143,22 +148,6 @@ class A30Dongle : Hidpp
         var buffer = new byte[Math.Max(frame.Length, outputLength)];
         frame.CopyTo(buffer, 0);
         stream.Write(buffer, 0, buffer.Length);
-    }
-
-    // How G HUB asks a G735, whose dongle answers in the frames the A30's events come in (docs/research/a30.md): untried on a real A30.
-    static readonly byte[] QuestionHeader = { ReportId, 0x01, 0x05, 0x1E, 0xFA, 0x82, 0x40, 0xCE, 0x00, 0x00, 0x00, 0x20 };
-    // Neither G HUB's (0D) nor the battery apps' (0B).
-    const byte AskingSoftwareId = 0x0E;
-    const int AnswerMilliseconds = 700;
-
-    public static byte[] Question(byte featureIndex, int fn, params byte[] parameters)
-    {
-        var frame = new byte[ReportLength];
-        QuestionHeader.CopyTo(frame, 0);
-        frame[PayloadAt + 1] = featureIndex;
-        frame[PayloadAt + 2] = (byte)(fn << 4 | AskingSoftwareId);
-        parameters.CopyTo(frame, PayloadAt + 3);
-        return frame;
     }
 
     // The answer to a question, `<feature index> <fn/swid> <values>`, or `FF <feature index> <fn/swid> <error>`; null for anything else.
@@ -196,15 +185,14 @@ class A30Dongle : Hidpp
         return (byte[])inputBuffer.Clone();
     }
 
-    // Software ids 1 to 15: 0 marks the headset's own events.
     protected override void Write(byte featureIndex, int fn, byte[] parameters)
     {
-        WriteFrame(Frame(featureIndex, (byte)(fn << 4 | 1 + calls++ % 15), parameters));
+        WriteFrame(Frame(featureIndex, fn, parameters));
     }
 
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
-        if (featureIndex != 0 || fn != 0) throw new NotSupportedException("The A30 doesn't answer through its dongle");
+        if (featureIndex != 0 || fn != 0) throw new NotSupportedException("The A30 isn't known to answer through its dongle");
         return new byte[] { (byte)Math.Max(0, IndexOf(parameters[0] << 8 | parameters[1])), 0 };
     }
 }
@@ -237,10 +225,19 @@ static class A30Protocol
         return message.Length >= 4 && message[1] == 0x00 && A30Dongle.FeatureAt(message[0]) == Volume && message[2] == MostVolume && message[3] == 0x01;
     }
 
-    // An event into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
+    // An event, or the answer to one of G-Lite's reads: both fn 0, with the same values.
+    static bool Says(byte[] message) { return message[1] == 0x00 || message[1] == A30Dongle.SoftwareId; }
+
+    // The feature of a setting the headset answers it took; 0 for any other message.
+    public static int Taken(byte[] message)
+    {
+        return message.Length >= 2 && message[1] == (1 << 4 | A30Dongle.SoftwareId) ? Math.Max(0, A30Dongle.FeatureAt(message[0])) : 0;
+    }
+
+    // What the headset says into each of targets. Returns the feature's id, or 0 for one that isn't a setting or doesn't read as one.
     public static int Heard(byte[] message, params A30Settings[] targets)
     {
-        if (message.Length < 3 || message[1] != 0x00) return 0;
+        if (message.Length < 3 || !Says(message)) return 0;
         int feature = A30Dongle.FeatureAt(message[0]);
         var values = message.Skip(2).ToArray();
         switch (feature)
@@ -290,10 +287,10 @@ static class A30Protocol
 
     public static void ForgetBattery() { lastBattery = new FoundDevice(); }
 
-    // The battery in an event, -1 once the headset turned off; null for another event.
+    // The battery in an event or an answer, -1 once the headset turned off; null for another event.
     public static FoundDevice BatteryHeard(byte[] message)
     {
-        if (message.Length < 4 || message[1] != 0x00) return null;
+        if (message.Length < 4 || !Says(message)) return null;
         if (TurnedOff(message)) return lastBattery = new FoundDevice();
         if (A30Dongle.FeatureAt(message[0]) != Battery || message.Length < 5 || message[2] > 100) return null;
         return lastBattery = new FoundDevice { Battery = message[2], Charging = message[4] >= 1 && message[4] <= 3 };
@@ -324,7 +321,7 @@ static class A30Protocol
     {
         var text = new StringBuilder();
         text.AppendLine();
-        text.AppendLine("Last event of each feature since G-Lite started: <UTC time>  <feature index> <fn/swid> <values>");
+        text.AppendLine("Last event of each feature since G-Lite started: <UTC time>  <feature index> <fn/swid> <values> (swid E: an answer to G-Lite, FF first: refused)");
         lock (lastEvents)
         {
             if (lastEvents.Count == 0) text.AppendLine("none: turn the headset off and on, then make the report again");
@@ -334,21 +331,24 @@ static class A30Protocol
         return text.ToString();
     }
 
-    // For the report: whether the headset answers when asked as G HUB asks a G735. Two questions, which only read: where the battery
-    // feature is, then its level, at the index answered or else the known one.
+    // For the report: whether the headset answers. Questions which only read: where the battery feature is, then its level, at the
+    // index answered or else the known one, and what the settings are if it answered.
     public static string Questions(Func<A30Dongle> open)
     {
         var text = new StringBuilder();
         text.AppendLine();
-        text.AppendLine("Two questions, which only read, asked as G HUB asks a G735, and what was heard after each");
+        text.AppendLine("Questions, which only read, asked as G HUB asks a G735, and what was heard after each");
         try
         {
             using (var dongle = open())
             {
-                var lookup = A30Dongle.Question(0, 0, Battery >> 8, Battery & 0xFF);
+                var lookup = A30Dongle.Frame(0, 0, Battery >> 8, Battery & 0xFF);
                 var answer = Ask(text, dongle, "battery feature", lookup);
                 bool found = answer != null && answer[0] == 0 && answer.Length > 2 && answer[2] != 0;
-                Ask(text, dongle, "battery level", A30Dongle.Question(found ? answer[2] : (byte)A30Dongle.IndexOf(Battery), 0));
+                var level = Ask(text, dongle, "battery level", A30Dongle.Frame(found ? answer[2] : (byte)A30Dongle.IndexOf(Battery), 0));
+                if (answer == null && level == null) return text.ToString();
+                foreach (int feature in new[] { Volume, Sidetone, NoiseGate, Mix, Equalizer })
+                    Ask(text, dongle, feature.ToString("X4"), A30Dongle.Frame((byte)A30Dongle.IndexOf(feature), 0));
             }
         }
         catch (IOException ex) { text.AppendLine("failed: " + ex.Message); }
