@@ -19,7 +19,7 @@ abstract class DevicePage : Control, IPage
 {
     protected FoundDevice found;
     // The connection and work queue (RunOnDevice), and the presets in settings.txt.
-    readonly DeviceSession session;
+    protected readonly DeviceSession session;
     readonly Presets presets;
     const string NoPreset = "–";
     readonly DeviceSubtitle subtitle;

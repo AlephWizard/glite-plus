@@ -4007,7 +4007,36 @@ static class Traces
             script.Pick("Equalizer preset", "Footstep");
             script.Press("Revert changes");
             script.Do("the wheel turns the volume to 14", () => page.Heard(message("07000E00")));
-            return first + "a preset without an equalizer\n" + script.Text;
+            first += "a preset without an equalizer\n" + script.Text;
+        }
+        // One that answers: Turn off after shows once it said where it is and what it is.
+        found.Name = "ASTRO A30 fourth";
+        var headset = new FakeA30();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the headset connects", () => { foreach (var text in FakeA30.Connecting) page.Heard(message(text)); });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Untimed");
+            script.Press("Save");
+            script.Do("another feature is at the timer's index", () => page.Heard(message("000E0C")));
+            script.Do("it says where the timer is", () => page.Heard(message("000C0C")));
+            script.Do("it says the timer", () => page.Heard(message("0C0E1E1E")));
+            script.Pick("Turn off after", "60 min");
+            script.Do("it took it", () => page.Heard(message("0C1E3C3C")));
+            script.Pick("Turn off after", "Never");
+            script.Do("it refuses it", () => page.Heard(message("FF0C1E05")));
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("An hour");
+            script.Press("Save");
+            script.Pick("Turn off after", "15 min");
+            script.Pick("G-Lite preset", "Untimed");
+            // With its unsaved 15 minutes, which Revert takes back.
+            script.Pick("G-Lite preset", "An hour");
+            script.Press("Revert changes");
+            script.Do("the timer is elsewhere, as after a firmware update", () => page.Heard(message("000C0D")));
+            // Lookups aren't in a trace: one when the screen opened, one when the headset connected.
+            return first + "one that answers\n" + script.Text + "asked where the timer is: " + headset.Asked.Count(frame => frame[16] == 0) + " times\n";
         }
     }
 

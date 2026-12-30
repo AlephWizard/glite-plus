@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 
-// The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset can't be asked: it says its settings when it
-// connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
-// be changed once it has been heard; the volume and the equalizer sometimes before (A30Settings.LevelNotSaid, TakesEqualizer).
+// The ASTRO A30, through its 2.4 GHz dongle (A30Protocol over A30Dongle). The headset isn't known to answer: it says its settings
+// when it connects to the dongle and when they change (Heard), and what it said last, or was sent since, is kept in settings.txt. A setting can
+// be changed once it has been heard; the volume and the equalizer sometimes before (A30Settings.TakesVolume, TakesEqualizer).
 class A30Page : CenturionPage<A30Settings, A30State>
 {
     static readonly string[] MicrophoneNames = { "Internal", "Boom" };
@@ -14,17 +14,24 @@ class A30Page : CenturionPage<A30Settings, A30State>
     readonly Slider volume, mix;
     readonly Label volumeValue, mixValue;
     readonly Dropdown mode;
+    // On once the headset answered with its timer.
+    readonly RowText sleepText;
+    readonly Dropdown sleep;
+    int[] sleepMinutes = A30Protocol.SleepMinutes;
     // By microphone.
     readonly RowText[] sideTexts = new RowText[2], gateTexts = new RowText[2];
     readonly Slider[] sidetones = new Slider[2];
     readonly Label[] sideValues = new Label[2];
     readonly Dropdown[] gates = new Dropdown[2];
-    // The bands' rows show with Custom only.
+    // Hidden while a preset without bands plays.
     readonly int[] bandRows = new int[A30Protocol.Frequencies.Length];
+    readonly RowText[] bandTexts = new RowText[A30Protocol.Frequencies.Length];
     readonly Slider[] bands = new Slider[A30Protocol.Frequencies.Length];
     readonly Label[] bandValues = new Label[A30Protocol.Frequencies.Length];
-    // The features written that no event has shown since.
-    readonly HashSet<int> unconfirmed = new HashSet<int>();
+    // The features written that no event or answer has shown since, with the settings before the first of those writes.
+    readonly Dictionary<int, A30Settings> unconfirmed = new Dictionary<int, A30Settings>();
+    // What the headset refused, until the next change.
+    volatile string refusal;
     // A preset picked, until it's sent.
     volatile A30Settings presetToSend;
     // The last event of each feature index since the last read began: the read's copy may be older.
@@ -39,7 +46,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         headset = rows.Section("Headset", out heading);
         volume = AddBand(headset, "Volume", A30Protocol.MostVolume, value =>
         {
-            if (current.Volume == -1) return false;
+            if (!current.TakesVolume) return false;
             current.Volume = value;
             return true;
         }, out volumeText, out volumeValue);
@@ -51,6 +58,10 @@ class A30Page : CenturionPage<A30Settings, A30State>
             return true;
         }, out mixText, out mixValue);
         mixText.Title.Text = "Game and voice";
+        int sleepRow = rows.Row(headset);
+        sleepText = Rows.Row(headset, sleepRow, "Turn off after", "");
+        sleep = Rows.Dropdown(headset, sleepRow, "Turn off after");
+        sleep.Picked += index => { current.Sleep = sleepMinutes[index]; Changed(true); };
 
         AddMicrophone(A30Protocol.Boom);
         AddMicrophone(A30Protocol.Internal);
@@ -70,7 +81,6 @@ class A30Page : CenturionPage<A30Settings, A30State>
         {
             int band = i;
             var frequency = HeadsetPage.FrequencyText(A30Protocol.Frequencies[i]);
-            RowText bandText;
             // AddBand makes the next row.
             bandRows[i] = (i + 1) * Ui.RowHeight;
             bands[i] = AddBand(equalizer, frequency, 2 * A30Protocol.MostGain, value =>
@@ -78,8 +88,8 @@ class A30Page : CenturionPage<A30Settings, A30State>
                 if (current.Gains == null) return false;
                 current.Gains[band] = value - A30Protocol.MostGain;
                 return true;
-            }, out bandText, out bandValues[i]);
-            bandText.Title.Text = frequency;
+            }, out bandTexts[i], out bandValues[i]);
+            bandTexts[i].Title.Text = frequency;
         }
         RefreshControls();
         ShowBatteryHint();
@@ -92,7 +102,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
     }
 
     // The headset sends its battery when it changes or its cable is plugged in, and can't be asked.
-    void ShowBatteryHint() { SubtitleNote(null, found.Battery < 0 ? "Waiting for battery signal..." : ""); }
+    void ShowBatteryHint() { SubtitleNote(null, found.Battery < 0 ? "Battery shows once it changes or charges" : ""); }
 
     void AddMicrophone(int microphone)
     {
@@ -129,6 +139,13 @@ class A30Page : CenturionPage<A30Settings, A30State>
         base.Dispose(disposing);
     }
 
+    // Only Turn off after is asked for, after the read, which a failure of it doesn't stop.
+    public override void Load()
+    {
+        base.Load();
+        session.RunIfOpen(A30Protocol.AskSleep);
+    }
+
     // Nothing is sent to read it.
     protected override A30State ReadDevice(Hidpp hidpp)
     {
@@ -155,8 +172,9 @@ class A30Page : CenturionPage<A30Settings, A30State>
     {
         var preset = presetToSend;
         presetToSend = null;
+        refusal = null;
         var written = A30Protocol.Write(hidpp, want, last, preset);
-        lock (unconfirmed) unconfirmed.UnionWith(written);
+        lock (unconfirmed) foreach (int feature in written) if (!unconfirmed.ContainsKey(feature)) unconfirmed.Add(feature, last);
         A30Protocol.Remember(found.SettingsKey, want);
     }
 
@@ -180,6 +198,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
     protected override void ClearStatus()
     {
         if (state == null) base.ClearStatus();
+        else if (refusal != null) ShowError(refusal);
         else if (Unanswered) ShowStatus("Turn the headset off and on: it says its settings when it connects", true);
         else
         {
@@ -188,7 +207,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
             bool someUnknown = current.Volume < 0 || current.Mix < 0 || !Knows(current, A30Protocol.Sidetone)
                 || !Knows(current, A30Protocol.NoiseGate) || !Knows(current, A30Protocol.Equalizer);
             ShowStatus(waits || current.ToMemory() != sent.ToMemory() ? "Sent to the headset, which doesn't confirm it"
-                : someUnknown && current.Volume != -1 && current.TakesEqualizer ? "Some settings aren't known, but can be changed"
+                : someUnknown && current.TakesVolume && current.TakesEqualizer ? "Some settings aren't known, but can be changed"
                 : someUnknown ? "Turn the headset off and on: some settings aren't known yet"
                 : state.Heard ? "Matches the headset" : "As last heard from the headset, or sent to it");
         }
@@ -206,7 +225,17 @@ class A30Page : CenturionPage<A30Settings, A30State>
         base.Revert();
     }
 
-    protected override string MoreReport() { return A30Protocol.Report(); }
+    protected override string MoreReport() { return A30Protocol.Report() + A30Protocol.Questions(() => new A30Dongle(found.Path)); }
+
+    // A preset saved before the timer was known has none: it matches whatever the timer is.
+    protected override bool Matches(string text)
+    {
+        var preset = A30Settings.FromText(text);
+        if (preset == null || preset.Sleep >= 0) return base.Matches(text);
+        var untimed = current.Clone();
+        untimed.Sleep = -1;
+        return untimed.ToText() == text;
+    }
 
     // A preset sets only what can be changed.
     protected override void ApplyPreset(string text)
@@ -220,6 +249,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
             if (next.NoiseGate[i] >= 0 && preset.NoiseGate[i] >= 0 && preset.NoiseGate[i] < A30Protocol.GateNames.Length)
                 next.NoiseGate[i] = preset.NoiseGate[i];
         }
+        if (next.Sleep >= 0 && preset.Sleep >= 0) next.Sleep = preset.Sleep;
         if (next.TakesEqualizer && A30Protocol.Modes.Contains(preset.Mode) && (preset.Mode != A30Protocol.Custom || preset.Gains != null))
         {
             next.Mode = preset.Mode;
@@ -236,9 +266,16 @@ class A30Page : CenturionPage<A30Settings, A30State>
         return value == middle ? "Even" : value > middle ? "Game +" + (value - middle) : "Voice +" + (middle - value);
     }
 
-    static void ShowSlider(Slider slider, RowText text, Label valueLabel, bool known, int value, string valueText)
+    // A setting the headset hasn't said yet is off, and its row says why.
+    void ShowRow(RowText text, bool known)
     {
         text.Enable(known);
+        text.Hint.Text = known || state == null ? "" : "Waiting for an answer from the headset";
+    }
+
+    void ShowSlider(Slider slider, RowText text, Label valueLabel, bool known, int value, string valueText)
+    {
+        ShowRow(text, known);
         slider.Enabled = known;
         if (known && !slider.Dragging) slider.Value = value;
         valueLabel.Text = known ? valueText : "";
@@ -249,10 +286,13 @@ class A30Page : CenturionPage<A30Settings, A30State>
     {
         loading = true;
         bool ready = state != null, custom = ready && current.Mode == A30Protocol.Custom && current.Gains != null;
-        foreach (int row in bandRows) rows.ShowRow(equalizer, row, custom);
+        foreach (int row in bandRows) rows.ShowRow(equalizer, row, custom || !ready || current.Mode < 0);
+        bool hasSleep = ready && current.Sleep >= 0;
+        ShowRow(sleepText, hasSleep);
+        sleepMinutes = FillSleep(sleep, A30Protocol.SleepMinutes, current.Sleep, hasSleep);
         FitBody(rows.Place(Scaled, true));
 
-        ShowSlider(volume, volumeText, volumeValue, ready && current.Volume != -1, Math.Max(0, current.Volume),
+        ShowSlider(volume, volumeText, volumeValue, ready && current.TakesVolume, Math.Max(0, current.Volume),
             current.Volume < 0 ? "Not known" : current.Volume + " of " + A30Protocol.MostVolume);
         ShowSlider(mix, mixText, mixValue, ready && current.Mix >= 0, current.Mix, MixText(current.Mix));
         for (int i = 0; i < 2; i++)
@@ -260,14 +300,14 @@ class A30Page : CenturionPage<A30Settings, A30State>
             int level = current.Sidetone[i];
             ShowSlider(sidetones[i], sideTexts[i], sideValues[i], ready && level >= 0, level, level == 0 ? "Off" : level + "%");
             bool hasGate = ready && current.NoiseGate[i] >= 0;
-            gateTexts[i].Enable(hasGate);
+            ShowRow(gateTexts[i], hasGate);
             gates[i].Enabled = hasGate;
             gates[i].Index = hasGate ? current.NoiseGate[i] : -1;
             gates[i].Invalidate();
         }
         bool hasMode = ready && current.TakesEqualizer;
         int picked = Array.IndexOf(A30Protocol.Modes, current.Mode);
-        modeText.Enable(hasMode);
+        ShowRow(modeText, hasMode);
         mode.Items.Clear();
         mode.Items.AddRange(A30Protocol.ModeNames);
         // Other: one set by another app.
@@ -278,8 +318,10 @@ class A30Page : CenturionPage<A30Settings, A30State>
         for (int i = 0; i < bands.Length; i++)
         {
             int gain = custom ? current.Gains[i] : 0;
+            bandTexts[i].Enable(custom);
+            bands[i].Enabled = custom;
             if (!bands[i].Dragging) bands[i].Value = gain + A30Protocol.MostGain;
-            bandValues[i].Text = (gain > 0 ? "+" : "") + gain + " dB";
+            bandValues[i].Text = !custom ? "" : (gain > 0 ? "+" : "") + gain + " dB";
             bands[i].Invalidate();
         }
         loading = false;
@@ -289,21 +331,78 @@ class A30Page : CenturionPage<A30Settings, A30State>
     {
         return feature == A30Protocol.Sidetone ? settings.Sidetone.All(level => level >= 0)
             : feature == A30Protocol.NoiseGate ? settings.NoiseGate.All(gate => gate >= 0)
+            : feature == A30Protocol.Sleep ? settings.Sleep >= 0
             : feature == A30Protocol.Equalizer && settings.Mode >= 0;
     }
 
-    // What the headset says it holds, on connecting or after its wheel and buttons. Dropped for a setting being changed, since it may
-    // be older, and kept until the changes queued before are sent.
+    static string NameOf(int feature)
+    {
+        return feature == A30Protocol.Volume ? "volume" : feature == A30Protocol.Mix ? "game and voice mix" : feature == A30Protocol.Sidetone ? "sidetone"
+            : feature == A30Protocol.NoiseGate ? "noise gate" : feature == A30Protocol.Sleep ? "Turn off after time" : "equalizer";
+    }
+
+    // The answer to a write. A refused one puts back what was there before and asks for what the headset holds: of two writes of one
+    // feature (each microphone, Immersive then Custom), one may have been taken.
+    void Answered(int feature, bool refused)
+    {
+        if (state == null || !A30Protocol.Same(current, sent, feature)) return;
+        A30Settings before;
+        lock (unconfirmed)
+        {
+            if (!unconfirmed.TryGetValue(feature, out before)) return;
+            unconfirmed.Remove(feature);
+        }
+        state.Heard = true;
+        if (refused)
+        {
+            refusal = "The headset refused the " + NameOf(feature);
+            A30Protocol.Copy(before, current, feature);
+            A30Protocol.Copy(before, sent, feature);
+            rememberLater.Stop();
+            rememberLater.Start();
+            RefreshControls();
+            Edited();
+            RunOnDevice(hidpp => A30Protocol.Read(hidpp, feature));
+        }
+        ClearStatus();
+    }
+
+    // What the headset says it holds, on connecting or after its wheel and buttons, or its answer to a write. Dropped for a setting
+    // being changed, since it may be older, and kept until the changes queued before are sent.
     public void Heard(byte[] message)
     {
-        int feature = A30Protocol.Heard(message);
-        if (feature == 0) return;
+        if (A30Protocol.SleepFound(message))
+        {
+            session.RunIfOpen(hidpp => A30Protocol.Read(hidpp, A30Protocol.Sleep));
+            return;
+        }
+        int taken = A30Protocol.Taken(message), refused = A30Protocol.Refused(message), answered = taken != 0 ? taken : refused;
+        int feature = answered != 0 ? answered : A30Protocol.Heard(message);
+        bool sleepElsewhere = A30Protocol.SleepElsewhere(message);
+        if (feature == 0 && !sleepElsewhere) return;
         bool turnedOff = A30Protocol.TurnedOff(message);
         if (turnedOff && state != null && current.Volume != -1) return;
-        if (state != null && !A30Protocol.Same(current, sent, feature)) return;
+        // An answer can come before the end of the send that makes both the same: Answered looks after it.
+        if (answered == 0 && !sleepElsewhere && state != null && !A30Protocol.Same(current, sent, feature)) return;
         if (!Queue.IsCompleted && IsHandleCreated)
         {
             Queue.ContinueWith(_ => { if (IsHandleCreated) BeginInvoke((Action)(() => Heard(message))); });
+            return;
+        }
+        if (sleepElsewhere)
+        {
+            // Remembered from another firmware: off again, and not written.
+            if (state == null || current.Sleep < 0) return;
+            current.Sleep = stored.Sleep = sent.Sleep = -1;
+            RememberNow();
+            RefreshControls();
+            Edited();
+            ClearStatus();
+            return;
+        }
+        if (answered != 0)
+        {
+            Answered(feature, refused != 0);
             return;
         }
         if (state == null)
@@ -328,5 +427,7 @@ class A30Page : CenturionPage<A30Settings, A30State>
         RefreshControls();
         Edited();
         ClearStatus();
+        // Last, since an event waits for the queue. The noise gate comes when the headset connects: it was off when the screen asked.
+        if (feature == A30Protocol.NoiseGate && current.Sleep < 0) session.RunIfOpen(A30Protocol.AskSleep);
     }
 }

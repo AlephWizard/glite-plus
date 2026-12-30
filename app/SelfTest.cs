@@ -1478,9 +1478,9 @@ static class SelfTest
         var a30Collections = new[] { new[] { 0x000C, 1 }, new[] { 0xFF03, 3 }, new[] { 0xFF03, 2 }, new[] { 0xFF03, 1 }, new[] { 0xFF00, 1 } };
         Check(Array.FindIndex(a30Collections, collection => Devices.IsVendorCollection(0xFF03, collection[0], collection[1])) == 3
             && Devices.IsVendorCollection(0xFF32, 0xFF32, 0x0074), "the A30's collection is its page's usage 1");
-        // The A30's frames as captured on a real one (docs/research/a30.md): volume 16 set, and the headset's volume and battery events.
-        var volumeFrame = A30Dongle.Frame(0x07, 0x11, new byte[] { 0x10 });
-        Check(volumeFrame.Length == 47 && volumeFrame.Take(19).SequenceEqual(Hex("F200011E0C8240 0000F20004000000 00071110".Replace(" ", "")))
+        // The A30's frames (docs/research/a30.md): volume 16 set, in the G735's header, and the headset's volume and battery events as captured.
+        var volumeFrame = A30Dongle.Frame(0x07, 1, 0x10);
+        Check(volumeFrame.Length == 47 && volumeFrame.Take(19).SequenceEqual(Hex("F201051EFA8240 CE00000020000000 00071E10".Replace(" ", "")))
             && volumeFrame.Skip(19).All(value => value == 0), "an A30 volume frame");
         Func<string, byte[]> a30Message = start => A30Dongle.Message(Hex(start.Replace(" ", "")).Concat(new byte[64]).ToArray());
         var a30Heard = new A30Settings();
@@ -1505,7 +1505,7 @@ static class SelfTest
         var a30BoomOnly = new A30Settings { Sidetone = new[] { -1, 40 } };
         var a30Written = A30Protocol.Write(a30Fake, a30BoomOnly, a30BoomOnly, null).Count;
         A30Protocol.Write(a30Fake, a30BoomOnly, a30BoomOnly, a30Preset);
-        Check(a30Silent && a30Written == 0 && a30Fake.LastFrame[11] == 5 && a30Fake.LastFrame[16] == 0x08 && a30Fake.LastFrame[17] >> 4 == 1
+        Check(a30Silent && a30Written == 0 && a30Fake.LastFrame[11] == 0x20 && a30Fake.LastFrame[16] == 0x08 && a30Fake.LastFrame[17] >> 4 == 1
             && a30Fake.LastFrame[18] == 1 && a30Fake.LastFrame[19] == 40, "an A30 is only written what it said it holds");
         // The volume can be set once the headset turned off, its level not known (a30-004f-20261229-1731.txt); not knowing it is never sent.
         var a30NoLevel = new A30Settings();
@@ -1525,6 +1525,54 @@ static class SelfTest
         var a30Equalizer = A30Protocol.Write(a30Fake, a30Footstep, a30Three, null);
         Check(!a30TooEarly && a30Equalizer.Contains(A30Protocol.Equalizer) && a30Fake.LastFrame[16] == 0x0E && a30Fake.LastFrame[17] >> 4 == 1
             && a30Fake.LastFrame[18] == 0x81 && A30Protocol.Write(a30Fake, a30Three, a30Footstep, null).Count == 0, "an A30's equalizer that isn't known");
+        // So is the volume, in a headset that never said it (a30-004f-20261229-2024.txt).
+        var a30NoVolume = new A30Settings();
+        var a30Quiet = new A30Settings { Volume = 9 };
+        bool a30VolumeTooEarly = A30Protocol.Write(a30Fake, a30Quiet, a30NoVolume, null).Count > 0;
+        A30Protocol.Heard(Hex("08000200640164"), a30NoVolume, a30Quiet);
+        A30Protocol.Heard(Hex("09000200020102"), a30NoVolume, a30Quiet);
+        A30Protocol.Heard(Hex("0A0000"), a30NoVolume, a30Quiet);
+        var a30VolumeWritten = A30Protocol.Write(a30Fake, a30Quiet, a30NoVolume, null);
+        Check(!a30VolumeTooEarly && a30NoVolume.Volume == -1 && a30VolumeWritten.SetEquals(new[] { A30Protocol.Volume })
+            && a30Fake.LastFrame[16] == 0x07 && a30Fake.LastFrame[17] >> 4 == 1 && a30Fake.LastFrame[18] == 9
+            && A30Protocol.Write(a30Fake, a30NoVolume, a30Quiet, null).Count == 0, "an A30's volume that was never heard");
+        // The report's questions: only reads, and only two when they aren't answered. Once they are, the settings' too, the battery's at
+        // the index answered, past an event that comes in between.
+        var a30Unanswering = new FakeA30();
+        var a30NoAnswer = A30Protocol.Questions(() => a30Unanswering);
+        Check(a30Unanswering.Asked.Count == 2 && a30Unanswering.Asked[0].SequenceEqual(Hex("F201051EFA8240CE0000002000000000" + "000E0104").Concat(new byte[27]))
+            && a30Unanswering.Asked[1].SequenceEqual(Hex("F201051EFA8240CE0000002000000000" + "020E").Concat(new byte[29]))
+            && a30NoAnswer.Split(new[] { "no answer" }, StringSplitOptions.None).Length == 3, "an A30's questions, unanswered");
+        var a30Answering = new FakeA30();
+        // The mix is elsewhere, the others where they're known to be; a message of the name's index isn't listed.
+        foreach (var text in new[] { "07001000", "000E02", "020E3B3202", "000E07", "070E1000", "000E08", "080E020028", "04006162", "000E09", "090E020001", "000E0B", "000E0E", "0E0E80", "000E0C", "0C0E1E1E" })
+            a30Answering.Heard.Enqueue(Hex("F200000C1E82400000F200" + (text.Length / 2 + 1).ToString("X2") + "00000000" + text).Concat(new byte[32]).ToArray());
+        var a30Answered = A30Protocol.Questions(() => a30Answering);
+        Check(a30Answering.Asked.Select(frame => (int)frame[16]).SequenceEqual(new[] { 0, 2, 0, 7, 0, 8, 0, 9, 0, 0, 14, 0, 12 }) && a30Answering.Asked.All(frame => frame[17] == 0x0E)
+            && a30Answering.Heard.Count == 0 && !a30Answered.Contains("no answer") && !a30Answered.Contains("61 62"), "an A30's questions, answered");
+        // The answers: to a read as an event is, to a write that it was taken, and an error is neither.
+        var a30Told = new A30Settings();
+        Check(A30Protocol.Heard(Hex("0A0E07"), a30Told) == A30Protocol.Mix && a30Told.Mix == 7 && A30Protocol.BatteryHeard(Hex("020E3B3202")).Battery == 59
+            && A30Protocol.Taken(Hex("071E10")) == A30Protocol.Volume && A30Protocol.Heard(Hex("071E10"), a30Told) == 0 && a30Told.Volume == -1
+            && A30Protocol.Taken(Hex("0910020000010000")) == 0 && A30Protocol.Taken(Hex("FF071E05")) == 0 && A30Protocol.Refused(Hex("FF071E05")) == A30Protocol.Volume && A30Protocol.Refused(Hex("FF070E05")) == 0
+            && A30Protocol.Refused(Hex("071E10")) == 0 && A30Protocol.Heard(Hex("FF071E05"), a30Told) == 0,
+            "an A30's answers");
+        Check(A30Protocol.Questions(() => { throw new System.IO.IOException("gone"); }).Contains("failed: gone"), "an A30's questions that can't be asked");
+        // Turn off after: asked for with its own software id, known from an answer only, and written with the minutes twice.
+        var a30Timer = new FakeA30();
+        A30Protocol.AskSleep(a30Timer);
+        bool a30TimerAsked = a30Timer.LastFrame.Skip(16).Take(4).SequenceEqual(Hex("000C0108"));
+        var a30Timed = new A30Settings();
+        bool a30TimerEventAlone = A30Protocol.Heard(Hex("0C001E1E"), a30Timed) != 0;
+        var a30Sixty = new A30Settings { Sleep = 60 };
+        bool a30TimerTooEarly = A30Protocol.Write(a30Timer, a30Sixty, a30Timed, a30Sixty).Count > 0;
+        Check(a30TimerAsked && !a30TimerEventAlone && !a30TimerTooEarly && A30Protocol.Heard(Hex("0C0E1E1E"), a30Timed) == A30Protocol.Sleep && a30Timed.Sleep == 30
+            && A30Protocol.Write(a30Timer, a30Sixty, a30Timed, null).SetEquals(new[] { A30Protocol.Sleep })
+            && a30Timer.LastFrame.Skip(16).Take(5).SequenceEqual(Hex("0C1E3C3C00")) && A30Protocol.Write(a30Timer, a30Timed, a30Timed, null).Count == 0
+            && A30Protocol.SleepFound(Hex("000C0C0000")) && !A30Protocol.SleepFound(Hex("000E0C0000")) && !A30Protocol.SleepFound(Hex("000C0B0000")) && A30Protocol.SleepElsewhere(Hex("000C0B0000"))
+            && !A30Protocol.SleepElsewhere(Hex("000C0C0000")) && !A30Protocol.SleepElsewhere(Hex("000E0B0000"))
+            && A30Settings.FromMemory(a30Sixty.ToMemory()).Sleep == 60 && A30Settings.FromText(new A30Settings().ToText()).Sleep == -1,
+            "an A30's Turn off after");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
         var direct = ProX2Dongle.Frame(ProX2Dongle.Unaddressed, 0, new byte[] { 0x02, 0x11, 0x99 });

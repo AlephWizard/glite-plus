@@ -15,10 +15,10 @@ Research date: **2026-11-08**. This directory is a reference-backed expansion ma
 | [keyboard-center](keyboard-center.md) | Its G815, G915, G910, G710+, G510 and G935 facts compared with G-Lite's (GPL, facts only); the wired G915's index in question |
 | [Headsets and ASTRO](headsets.md) | Device/capability declarations, HID++, Centurion and ASTRO transport boundaries |
 | [ASTRO A50 X](a50x.md) | The A50 X's Centurion framing and features, byte by byte (from LibreHub) |
-| [ASTRO A30](a30.md) | The A30's dongle: Centurion in F2 reports, writes only, and the events it sends |
+| [ASTRO A30](a30.md) | The A30's dongle: Centurion in F2 reports, how it's written, and the events it sends |
 | [PRO X 2 LIGHTSPEED](prox2.md) | The PRO X 2's Centurion bridge, features and onboard equalizer, byte by byte (from HeadsetControl and Solaar) |
 | [G522 LIGHTSPEED](g522.md) | The G522's frames, features and settings: HeadsetLink, HeadsetControl, Solaar and G HUB compared |
-| [G735](g735.md) | The G735's frames, battery and live colours, from four projects, and what isn't known |
+| [G735](g735.md) | The G735's frames, battery and live colours, from other projects, and what isn't known |
 | [G710 and G710+](g710.md) | Every report of theirs, from a dozen projects and LGS's code, and what to ask an owner |
 | [Stored effects](stored-effects.md) | Custom light effects kept on a G502 X PLUS and the keyboards: the slots, G HUB's upload, replacing one |
 | [Webcams](webcams.md) | The C920: UVC and DirectShow controls, Logitech's extension units, settings lost on unplug |
