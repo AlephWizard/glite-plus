@@ -930,6 +930,7 @@ static class Language
         "Keyboard layout", "Disposition du clavier",
         "Names the keys; Automatic is Windows' layout", "Pour nommer les touches ; Automatique suit Windows",
         "Automatic", "Automatique",
+        "M{0} now picks {1}", "M{0} lance maintenant {1}",
     };
 }
 

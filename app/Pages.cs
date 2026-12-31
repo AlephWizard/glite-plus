@@ -33,6 +33,7 @@ abstract class DevicePage : Control, IPage
     Action actDo;
     readonly ReportView report;
     bool naming, touched, ready, restoring = true;
+    Action nameSaved;
     string baseline, renaming, loaded, remembered;
     readonly Dictionary<string, string[]> drafts = new Dictionary<string, string[]>();
     public string Note;
@@ -770,7 +771,7 @@ abstract class DevicePage : Control, IPage
         Briefly(note);
     }
 
-    void Briefly(string text)
+    protected void Briefly(string text)
     {
         ShowStatus(text);
         var timer = new Timer { Interval = 8000 };
@@ -807,6 +808,7 @@ abstract class DevicePage : Control, IPage
         profiles.Invalidate();
         undoButton.Enabled = picked ? changed || UnsavedBesidesPreset : Unsaved;
         Remember();
+        PresetShown();
         if (!IsHandleCreated || !Visible) return;
         moreButton.Width = (int)((naming ? 76 : 36) * Ui.DpiScale);
         var main = MainButton();
@@ -815,6 +817,11 @@ abstract class DevicePage : Control, IPage
             FooterPicker.Bounds = new Rectangle(undoButton.Left - (int)(8 * Ui.DpiScale) - FooterPicker.Width, undoButton.Top,
                 FooterPicker.Width, undoButton.Height);
     }
+
+    // The preset picked, or whether it has changes, may be another.
+    protected virtual void PresetShown() { }
+
+    protected bool PresetEdited { get { return profiles.Index > 0 && Changed(); } }
 
     bool Changed() { return touched && baseline != null && Current() != baseline; }
 
@@ -861,9 +868,11 @@ abstract class DevicePage : Control, IPage
             ToolStripDropDownDirection.BelowLeft);
     }
 
-    void StartName(string old)
+    // then: run once the preset is saved, not when it's cancelled.
+    protected void StartName(string old, Action then = null)
     {
         naming = true;
+        nameSaved = then;
         renaming = old;
         nameField.Box.Text = old ?? "";
         ShowSets();
@@ -873,6 +882,7 @@ abstract class DevicePage : Control, IPage
 
     void EndName()
     {
+        nameSaved = null;
         naming = false;
         renaming = null;
         ShowSets();
@@ -931,7 +941,7 @@ abstract class DevicePage : Control, IPage
         restoring = true;
     }
 
-    void UpdateSet()
+    protected void UpdateSet()
     {
         if (profiles.Index <= 0) return;
         var name = profiles.Items[profiles.Index];
@@ -989,9 +999,11 @@ abstract class DevicePage : Control, IPage
         loaded = name;
         restoring = false;
         presets.Store(name, baseline);
+        var then = nameSaved;
         EndName();
         LoadSets(name);
         Briefly("Saved the preset " + name);
+        if (then != null) then();
     }
 }
 

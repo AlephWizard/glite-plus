@@ -10,7 +10,7 @@
 - G815 and G915: Keyboard layout, in the Bindings view's Key colors, names the keys as Windows' layout, AZERTY or QWERTY. Keystrokes and macro steps are named as they're typed too, instead of as on a US keyboard.
 - Keys pressed for Select by pressing keys, the Game view, a Keystroke or a macro are known by their place on the keyboard: on AZERTY, A no longer gives Q, nor M a comma.
 - Pressing an M key no longer loses the unsaved changes of the preset picked.
-- Keyboards with M keys and stream effects: a preset for each of M1, M2 and M3, picked when it's pressed.
+- Keyboards with M keys and stream effects: a preset for each of M1, M2 and M3, picked when it's pressed. Save to M1 gives M1 the preset shown, with its changes, stream effects too.
 - The interface in French, as Windows is or as picked in Settings, Language. The screens of the G815, the G502 HERO and what every device shares; headsets, wheels, lights and MX devices stay partly in English, the logs and reports wholly.
 
 ## [0.1.33-beta] - 2026-12-30

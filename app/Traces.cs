@@ -642,6 +642,20 @@ static class Traces
             script.Press("Save");
             script.Pick("Onboard profile", "M3");
             script.Pick("Onboard profile", "M2");
+            script.Pick("G-Lite preset", "Drops");
+            script.Press("Save to M2");
+            script.Pick("Effect", "Echo");
+            script.Press("Save to M2");
+            script.Pick("Onboard profile", "M3");
+            script.Pick("Effect", "Rain");
+            script.Press("Save to M3");
+            script.Type("Third");
+            script.Press("Save");
+            script.Pick("Onboard profile", "M2");
+            script.Pick("Onboard profile", "M3");
+            script.Pick("G-Lite preset", "–");
+            script.Pick("Effect", "Static");
+            script.Press("Save to M3");
             script.Do("quit", () => page.Exiting());
             return script.Text;
         }

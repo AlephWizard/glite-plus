@@ -152,6 +152,8 @@ class KeyboardPage : DevicePage
     readonly Dropdown idleBox, dimBox, sleepBox;
     readonly int never;
     readonly FlatButton saveButton, backupsButton;
+    // While SaveProfile runs.
+    bool saving;
     readonly KeyPicture picture;
     Backups.Entry fix;
     readonly SegmentedPicker slotPicker;
@@ -480,7 +482,7 @@ class KeyboardPage : DevicePage
                 y += rowHeight;
                 slotRow = Rows.Row(light, y, "Preset for this M key", "Picked when M1, M2 or M3 is pressed");
                 slotBox = Rows.Dropdown(light, y, "Preset for this M key");
-                slotBox.Picked += i => Settings.Set(SlotPreset(running), i > 0 ? slotBox.Items[i] : "");
+                slotBox.Picked += i => { Settings.Set(SlotPreset(running), i > 0 ? slotBox.Items[i] : ""); PresetShown(); };
             }
         }
         if (canScreen)
@@ -780,7 +782,7 @@ class KeyboardPage : DevicePage
         if (Known())
         {
             dirty = true;
-            saveButton.Enabled = !broken && !Screening && !takenOver;
+            saveButton.Enabled = !broken && !Screening && !takenOver || SlotSavable;
         }
         Edited();
         picture.Display(Known() ? current : null, Known() ? bar : null, brightness);
@@ -1392,6 +1394,36 @@ class KeyboardPage : DevicePage
     // The preset an M key picks, by its profile's number: slot.<device>.<number>.
     string SlotPreset(int sector) { return "slot." + found.SettingsKey + "." + sector; }
 
+    // What Save to M1 does besides writing the keyboard's memory, which can't hold a stream effect: M1 picks the preset shown, with its
+    // changes. Off when it already does. A preset M1 picks would otherwise hide what's saved in its memory.
+    bool SlotSavable
+    {
+        get
+        {
+            if (slotBox == null || slots.Count < 2 || !slots.Contains(running) || broken || takenOver || saving) return false;
+            if (PickedPreset == null) return Screening;
+            string kept = Settings.Get(SlotPreset(running)) ?? "";
+            return (Screening || kept != "") && (kept != PickedPreset || PresetEdited);
+        }
+    }
+
+    protected override void PresetShown()
+    {
+        if (saveButton == null || current == null || openView == AnalogView) return;
+        if (Screening || SlotSavable) saveButton.Enabled = SlotSavable;
+    }
+
+    void SaveToSlot(int sector)
+    {
+        if (sector != running) return;
+        if (PickedPreset == null) { StartName(null, () => SaveToSlot(sector)); return; }
+        if (PresetEdited) UpdateSet();
+        Settings.Set(SlotPreset(sector), PickedPreset);
+        LogUserAction("M" + sector + " picks the preset " + PickedPreset);
+        RefreshControls();
+        Briefly("M" + sector + " now picks " + PickedPreset);
+    }
+
     protected override void PresetRenamed(string oldName, string newName)
     {
         for (int sector = 1; sector <= 3; sector++) if (Settings.Get(SlotPreset(sector)) == oldName) Settings.Set(SlotPreset(sector), newName);
@@ -1475,7 +1507,7 @@ class KeyboardPage : DevicePage
         sleepBox.Index = never == 1 && current.Sleep <= 0 ? -1 : Nearest(SleepSecs.Skip(never).ToArray(), current.Sleep);
         dimBox.Enabled = current.Idle > 0;
         // Off for the Screen and live effects, decided here once: switched on, then off further down, it flashed on each slider move.
-        saveButton.Enabled = (dirty || KeysChanged) && !broken && !takenOver && !screening;
+        saveButton.Enabled = (dirty || KeysChanged) && !broken && !takenOver && !screening || SlotSavable;
         ShowSlots();
         ShowFiles();
         ShowViews();
@@ -1542,7 +1574,7 @@ class KeyboardPage : DevicePage
         {
             effects.Index = effectIds.IndexOf(current.Effect);
             effects.Invalidate();
-            saveButton.Enabled = false;
+            saveButton.Enabled = SlotSavable;
             if (sampling) SyncScreen();
         }
         if (openView == AnalogView) saveButton.Enabled = AnalogSavable;
@@ -2507,6 +2539,7 @@ class KeyboardPage : DevicePage
     void Save()
     {
         if (openView == AnalogView && analog != null) { SaveAnalog(); return; }
+        if (SlotSavable && (Screening || !(dirty || KeysChanged))) { SaveToSlot(running); return; }
         if (live && kind.SavesRunningProfile) { SaveRunning(); return; }
         if (live) { SaveProfile(); return; }
         var lighting = current.Clone();
@@ -2606,6 +2639,9 @@ class KeyboardPage : DevicePage
         var newOwners = savesMacros && macroList != null ? macroList.NewOwners(keys) : new Dictionary<int, int>();
         debounce.Stop();
         previewSequence++;
+        int slot = running;
+        string preset = PickedPreset;
+        saving = true;
         saveButton.Enabled = false;
         ShowStatus("Saving…");
         LogUserAction("Save to keyboard");
@@ -2633,6 +2669,13 @@ class KeyboardPage : DevicePage
             claimed = false;
         }, () =>
         {
+            saving = false;
+            // Another preset, or none, takes the place of the one this M key picked.
+            if (lightingToo && slotBox != null && running == slot && PickedPreset == preset && !string.IsNullOrEmpty(Settings.Get(SlotPreset(slot))))
+            {
+                if (PresetEdited) UpdateSet();
+                Settings.Set(SlotPreset(slot), preset ?? "");
+            }
             if (lightingToo)
             {
                 Settings.Remove(Remembered);
@@ -2656,6 +2699,7 @@ class KeyboardPage : DevicePage
     // A save or a restore failed: what's on screen isn't saved, so Save is on again.
     void ShowFailed(string message)
     {
+        saving = false;
         ShowStatus(message, true);
         RefreshControls();
     }
