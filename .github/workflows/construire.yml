@@ -11,7 +11,7 @@ jobs:
       - run: |
           set GLITE_SHOTS=%CD%\shots
           set GLITE_FRENCH=1
-          call app\test.cmd --only g815 g815macro typing g502core gproslots gshift edits lost
+          call app\test.cmd --only g815,g815macro,typing,g502core,gproslots,gshift,edits,lost,buttons,screenframes
           exit /b 0
         shell: cmd
       - run: ls -l shots; tar cf - shots | gzip -9 | base64 -w 3000 | sed 's/^/IMG:/'
