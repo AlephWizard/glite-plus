@@ -580,6 +580,7 @@ static class Language
         "Repeats the steps while holding the button.", "Répète les étapes tant que le bouton est enfoncé.",
         "Record", "Enregistrer",
         "STEPS", "ÉTAPES",
+        "ONBOARD MACROS", "MACROS INTÉGRÉES",
         "Steps", "Étapes",
         "On press", "À l'appui",
         "On release", "Au relâchement",
