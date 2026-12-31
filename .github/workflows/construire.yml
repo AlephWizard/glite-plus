@@ -1,32 +1,35 @@
-# Our copy: the self-test and GLite.exe, unsigned, at each push. Nothing is published.
-name: construire
-
-on:
-  push:
-    branches: ["**"]
-  workflow_dispatch:
-
+name: images
+on: [push]
 permissions:
   contents: read
-
 jobs:
-  construire:
+  traces:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
       - run: |
           set GLITE_SHOTS=%CD%\shots
           set GLITE_FRENCH=1
-          app\test.cmd --only g815 g815macro typing g502core gproslots gshift edits lost
+          call app\test.cmd --only g815 g815macro typing g502core gproslots gshift edits lost
           exit /b 0
         shell: cmd
+      - run: ls -l shots; tar cf - shots | gzip -9 | base64 -w 3000 | sed 's/^/IMG:/'
+        shell: bash
+  fenetre:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
       - run: |
-          app\build.cmd
-          exit /b 0
+          cd app
+          mkdir build
+          set RES=
+          for %%f in (models\*.json) do call set "RES=%%RES%% /resource:%%f,%%~nxf"
+          %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /optimize /target:winexe /nowarn:649 /out:build\GLite.exe %RES% /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.ServiceProcess.dll @sources.rsp
         shell: cmd
-      - run: ./shot.ps1
+      - run: mkdir shots; ./shot.ps1
         shell: powershell
         continue-on-error: true
-      - run: ls -l shots app/build; tar cJf s.tar.xz shots; base64 -w 3000 s.tar.xz | sed 's/^/IMG:/'
+      - run: ls -l shots; tar cf - shots | gzip -9 | base64 -w 3000 | sed 's/^/IMG:/'
         shell: bash
