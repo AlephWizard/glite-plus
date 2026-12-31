@@ -21,7 +21,9 @@ function Shot($n){$r=New-Object R;[void][U]::GetWindowRect($h,[ref]$r)
 function Click($x,$y,$d=0){[void][U]::SetCursorPos($x,$y);Start-Sleep -m 200;if($d){[U]::mouse_event(0x800,0,0,$d,0)}else{[U]::mouse_event(2,0,0,0,0);[U]::mouse_event(4,0,0,0,0)};Start-Sleep 2}
 Shot 1
 $r=New-Object R;[void][U]::GetWindowRect($h,[ref]$r)
-Click 80 ($r.B-75); Shot 2
-Click 600 400 -600; Shot 3
-Click 600 400 -3000; Shot 4
+Click 110 337; Shot 2
+Click 940 120; Shot 3
+Click 600 57; Shot 4
+Click 110 ($r.B-75); Shot 5
+Click 600 400 -3000; Shot 6
 Stop-Process $p -Force
