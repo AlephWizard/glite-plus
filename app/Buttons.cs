@@ -473,9 +473,9 @@ class ButtonRows
     public void AddShift(Label heading, bool withHintBeside)
     {
         hintBeside = withHintBeside;
-        shiftToggle = Ui.Add(Hint.Parent, new Toggle { AccessibleName = "G-Shift layer", Visible = false }, 20 + Rows.Width - Rows.ToggleWidth, 0,
+        shiftToggle = Ui.Add(Hint.Parent, new Toggle { AccessibleName = "G-Shift layer", Visible = false }, 20 + Rows.Width - Rows.ToggleWidth, heading.Top,
             Rows.ToggleWidth, Rows.ToggleHeight);
-        shiftLabel = Ui.Text(Hint.Parent, "G-Shift", shiftToggle.Left - 68, 3, () => Theme.Text, 9f);
+        shiftLabel = Ui.Text(Hint.Parent, "G-Shift", shiftToggle.Left - 68, heading.Top + 3, () => Theme.Text, 9f);
         shiftLabel.AutoSize = false;
         shiftLabel.Size = new Size(60, 18);
         shiftLabel.TextAlign = ContentAlignment.TopRight;
@@ -483,7 +483,7 @@ class ButtonRows
         shiftToggle.Follow(shiftLabel);
         // Before the rows, which it's above.
         shiftToggle.TabIndex = heading.TabIndex;
-        heading.Top = 3;
+        heading.Top += 3;
         if (hintBeside) Hint.Top = 3;
         shiftToggle.Changed += () =>
         {

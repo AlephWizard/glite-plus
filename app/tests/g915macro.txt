@@ -251,10 +251,10 @@ pick Onboard profile M2
   8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings Effect=Static <Your color> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=53 (off) Onboard profile=M2 [Revert (off)] [Save to M2 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Preset for this M key=Off Dim after=1 min Dim to=50% Turn off after=5 min
 pick View Bindings
-  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=- G-Shift layer=off [Deselect (off)] Quick selection=- Select by pressing keys=off Effect of these keys=- (off) [These keys (off)] [All keys (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=- [Deselect (off)] Quick selection=- Select by pressing keys=off Effect of these keys=- (off) [These keys (off)] [All keys (off)] G-Shift layer=off Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 pick G5 Macros > Macro 1
   menu: Macro 1
-  = status "G keys not saved to M2" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=Macro: Macro 1 Onboard profile=M2 [Revert] [Save to M2]
+  = status "G keys not saved to M2" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=Macro: Macro 1 Onboard profile=M2 [Revert] [Save to M2]
 press Save to M2
   8100 fn2
   8100 fn0
@@ -448,9 +448,9 @@ press Save to M2
   8100 fn5  00 02 00 EF
   8100 fn3  00 02
   8071 fn5  01
-  = status "Saved to the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=Macro: Macro 1 Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Saved to the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=Macro: Macro 1 Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 check G5 in M2 points to the macro, in a free sector
-  = status "Saved to the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=Macro: Macro 1 Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Saved to the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=Macro: Macro 1 Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 pick Onboard profile M1
   8071 fn5  01
   8100 fn3  00 01
@@ -498,7 +498,7 @@ pick Onboard profile M1
   8100 fn0
   8040 fn1
   8071 fn0  FF FF
-  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=F5 Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=G5 [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=F5 Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 press Onboard macros
   8100 fn2
   8100 fn0
@@ -678,9 +678,9 @@ press Onboard macros
   8100 fn5  00 04
   8100 fn5  00 04
   8100 fn5  00 04
-  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=F5 Onboard profile=M1 [Back] [Unbind] [Revert (off)] [Revert (off)] [Save to M1 (off)] [Bind]
+  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=F5 Onboard profile=M1 [Back] [Unbind] [Revert (off)] [Revert (off)] [Save to M1 (off)] [Bind]
 press Unbind the macro from its buttons
-  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=F5 Onboard profile=M1 [Revert (off)] [Cancel] [Save to M1 (off)] [Unbind]
+  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=F5 Onboard profile=M1 [Revert (off)] [Cancel] [Save to M1 (off)] [Unbind]
 press Unbind the macro
   8100 fn5  01 01
   8100 fn5  01 01 00 10
@@ -836,6 +836,6 @@ press Unbind the macro
   8100 fn5  00 04
   8100 fn5  00 04
   8100 fn5  00 04
-  = status "Unbound from M2" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=F5 Onboard profile=M1 [Back] [Delete] [Revert (off)] [Revert (off)] [Save to M1 (off)] [Bind]
+  = status "Unbound from M2" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=F5 Onboard profile=M1 [Back] [Delete] [Revert (off)] [Revert (off)] [Save to M1 (off)] [Bind]
 check G5 in M2 is its factory key again, M1 still running
-  = status "Unbound from M2" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G5=F5 Onboard profile=M1 [Back] [Delete] [Revert (off)] [Revert (off)] [Save to M1 (off)] [Bind]
+  = status "Unbound from M2" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings [New] Key bindings=G5 Type=Once (off) Use standard delays=on Show key down and up=off [Record] [+ Delay] [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off G5=F5 Onboard profile=M1 [Back] [Delete] [Revert (off)] [Revert (off)] [Save to M1 (off)] [Bind]
