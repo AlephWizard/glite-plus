@@ -49,18 +49,18 @@ open
   8100 fn5  00 04
   8040 fn1
   8071 fn0  FF FF
-  = status "" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=- Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=- Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
 slide Brightness 50
   8040 fn1
   8040 fn2  00 32
-  = status "" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=- Solid color=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=- Solid color=off (off) Background=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
 pick Effect Static
   8040 fn1
   8071 fn5  01 03 04
   8071 fn8  01 01
   8071 fn1  00 01 FF FF FF 02 00 00 00 00 00 00 01
   8071 fn1  01 01 FF FF FF 02 00 00 00 00 00 00 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Static <Color FFFFFF> Solid color=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert] [Save to M1] Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Static <Color FFFFFF> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Onboard profile=M1 [Revert] [Save to M1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
 press Save to M1
   8100 fn2
   8100 fn0
@@ -117,7 +117,7 @@ press Save to M1
   8100 fn5  00 01 00 EF
   8100 fn3  00 01
   8071 fn5  01
-  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Static <Color FFFFFF> Solid color=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Static <Color FFFFFF> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Dim after=10 min Dim to=50% Turn off after=30 min
 idle times 58-02-08-07
 open
   4540 fn0
@@ -151,11 +151,11 @@ open
   8101 fnC
   8040 fn1
   8071 fn0  FF FF
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=- Solid color=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) [Revert (off)] [Save to keyboard (off)] Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=- Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
 slide Brightness 50
   8040 fn1
   8040 fn2  00 32
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=- Solid color=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) [Revert (off)] [Save to keyboard (off)] Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=- Solid color=off (off) Background=off (off) Direction=- (off) Brightness=50 Speed=0 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
 pick Effect Static
   8040 fn1
   8101 fn6  05
@@ -164,7 +164,7 @@ pick Effect Static
   8071 fn0
   8071 fn0  00 01
   8071 fn1  00 01 FF FF FF 02 00 00 00 00 00 00 01
-  = status "Not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color FFFFFF> Solid color=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) [Revert] [Save to keyboard] Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "Not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color FFFFFF> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=50 Speed=0 (off) [Revert] [Save to keyboard] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
 press Save to keyboard
   8101 fn8  01 01 00 63
   8101 fnC
@@ -241,5 +241,5 @@ press Save to keyboard
   8101 fn6  0B
   8101 fn9  81 01 01 00 01 00 63 8C 09 C6 77
   8101 fn6
-  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color FFFFFF> Solid color=off (off) Direction=- (off) Brightness=50 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) [Revert (off)] [Save to keyboard (off)] Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color FFFFFF> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=50 Speed=0 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=10 min Dim to=50% Turn off after=30 min
 idle times 600, 1800
