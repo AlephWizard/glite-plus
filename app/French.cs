@@ -86,8 +86,11 @@ static class Language
         }
         if (text.EndsWith(".") && exact.TryGetValue(text.Substring(0, text.Length - 1), out french)) return french + ".";
         // A list, only when each of its things is in the table: "and" is in many sentences too.
-        var things = text.Split(new[] { " and " }, StringSplitOptions.None).Select(Translate).ToArray();
-        if (things.Length > 1 && things.All(thing => thing != null)) return string.Join(" et ", things);
+        if (text.Contains(" and "))
+        {
+            var things = text.Split(new[] { " and " }, StringSplitOptions.None).Select(Translate).ToArray();
+            if (things.All(thing => thing != null)) return string.Join(" et ", things);
+        }
         foreach (var separator in Separators)
         {
             var parts = text.Split(new[] { separator }, StringSplitOptions.None);
