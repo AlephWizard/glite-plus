@@ -388,7 +388,7 @@ static class Language
         "Live direction", "Direction en direct",
         "Live only. G keys not saved: turn off the {0} effect to save them.",
             "En direct seulement. Touches G non enregistrées : désactive l'effet {0} pour les enregistrer.",
-        "Turn off the {0} effect to change the keys.", "Désactive l'effet {0} pour modifier les touches.",
+        "Turn off the {0} effect to change what the keys do.", "Désactive l'effet {0} pour changer le rôle des touches.",
         "The {0} effect couldn't reach the keyboard: {1}", "L'effet {0} n'a pas pu atteindre le clavier : {1}",
         "{0}: G-Lite runs it, so it stops if you quit G-Lite", "{0} : G-Lite le fait tourner, il s'arrête donc si tu quittes G-Lite",
         "Drawn by G-Lite while it runs", "Dessiné par G-Lite tant qu'il tourne",

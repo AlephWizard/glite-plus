@@ -51,9 +51,9 @@ open
   8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=53 Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Preset for this M key=Off Dim after=1 min Dim to=50% Turn off after=5 min
 pick View Bindings
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=- G-Shift layer=off [Deselect (off)] Quick selection=- Select by pressing keys=off Effect of these keys=- (off) [These keys (off)] [All keys (off)] Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=- [Deselect (off)] Quick selection=- Select by pressing keys=off Effect of these keys=- (off) [These keys (off)] [All keys (off)] G-Shift layer=off Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 pick F1 Disabled
-  = status "G keys not saved to M1" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=F1 G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] F1=Disabled Onboard profile=M1 [Revert] [Save to M1]
+  = status "G keys not saved to M1" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=F1 [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off F1=Disabled Onboard profile=M1 [Revert] [Save to M1]
 press Save to M1
   8100 fn2
   8100 fn0
@@ -110,7 +110,7 @@ press Save to M1
   8100 fn5  00 01 00 EF
   8100 fn3  00 01
   8071 fn5  01
-  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=F1 G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] F1=Disabled Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=F1 [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off F1=Disabled Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 buttons after the save: 800000008002003B8002003C8002003D8002003E8002003F800200408002004180020042800200438002004480020045900DFF01900DFF02900DFF03
 a G915 counting 15 slots:
 open

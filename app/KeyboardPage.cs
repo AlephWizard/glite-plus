@@ -1684,7 +1684,7 @@ class KeyboardPage : DevicePage
             bool shift = buttonRows.ShiftShown;
             buttonRows.Show(keyNames ?? new string[0], shift ? ShownLayer : keyActions, !broken && !screening,
                 keysNote != null ? keysNote
-                    : screening ? "Turn off the " + EffectName + " effect to change the keys."
+                    : screening ? "Turn off the " + EffectName + " effect to change what the keys do."
                     : placingBody != null ? "Click the key for " + (placingName == "" ? "the macro" : placingName) + ". Esc cancels."
                     : pickedSlot < 0 ? "Click a key to change what it does."
                     : kind.GKeysExperimental ? "Experimental: changes take effect once saved."

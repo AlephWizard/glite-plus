@@ -46,13 +46,13 @@ open
   8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=53 Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=50 While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Preset for this M key=Off
 pick View Bindings
-  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=- G-Shift layer=off [Deselect (off)] Quick selection=- Select by pressing keys=off Effect of these keys=- (off) [These keys (off)] [All keys (off)] Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=- [Deselect (off)] Quick selection=- Select by pressing keys=off Effect of these keys=- (off) [These keys (off)] [All keys (off)] G-Shift layer=off Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 pick Quick selection Arrows
-  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=↑ ← ↓ → G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=↑ ← ↓ → [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys (off)] [All keys (off)] G-Shift layer=off Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 press Key color FF2020
   8040 fn1
   8040 fn1
-  = status "Live only." [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=↑ ← ↓ → G-Shift layer=off [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys] [All keys] Onboard profile=M1 [Revert] [Save to M1 (off)]
+  = status "Live only." [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Bindings Key bindings=↑ ← ↓ → [Deselect] Quick selection=- Select by pressing keys=off <Key color FF2020> Effect of these keys=Static [These keys] [All keys] G-Shift layer=off Onboard profile=M1 [Revert] [Save to M1 (off)]
 pick View Settings
   = status "Live only." [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings Effect=Per key Solid color=off (off) Background=off Live direction=- (off) Brightness=80 Speed=53 (off) Onboard profile=M1 [Revert] [Save to M1 (off)] Intensity=50 (off) While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off) Preset for this M key=Off
 menu More preset actions > Save as new preset…
