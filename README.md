@@ -1,4 +1,4 @@
-# G-Lite
+# G-Lite+
 
 A small Windows app that controls the lighting, DPI, bindings and other settings of Logitech G keyboards, mice, headsets and lights, without G HUB. One file, nothing to install, and next to no CPU when idle. It can also stop G HUB, Logitech Gaming Software and Logi Options+, so they don't undo your settings, and start them again.
 
