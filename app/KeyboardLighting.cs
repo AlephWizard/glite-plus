@@ -12,8 +12,6 @@ class EffectInfo
     public bool OffersSolid;
     // Leaves keys dark, so it offers a background colour (Rain, Echo).
     public bool Background;
-    // Lights a group of keys (Highlight, Lighting.Group).
-    public bool Group;
     public int MinPeriod, MaxPeriod, DefaultPeriod;
 }
 
@@ -25,8 +23,8 @@ class Lighting
     public bool Solid;
     // A live effect's colour on the keys it leaves dark; 0 for none.
     public int Background;
-    // The keys a live effect lights (Highlight.Groups), 0 the first.
-    public int Group;
+    // The keys' own colours over a live effect, by lighting id; null for none. Replaced, never changed in place.
+    public Dictionary<int, KeyPaint> Keys;
     // The preset a live effect gives way to while keys are pressed (SwitchedEffect), null for none, and how many seconds after the
     // last key it comes back.
     public string TypingPreset;
@@ -38,11 +36,11 @@ class Lighting
     // text of a lighting and of older presets stays the same.
     public string ToText(int brightness)
     {
-        bool more = Background != 0 || TypingPreset != null || Group != 0;
+        bool more = Background != 0 || TypingPreset != null || Keys != null;
         return string.Join(",", Effect, Color.ToString("X6"), Period, Direction, Dim, Idle, Sleep, brightness)
             + (Intensity != 100 || Solid || more ? "," + Intensity : "") + (Solid ? ",1" : more ? ",0" : "")
             + (more ? "," + Background.ToString("X6") + "," + (TypingPreset != null ? TypingSeconds : DefaultTypingSeconds)
-                + "," + PresetToText(TypingPreset) : "") + (Group != 0 ? "," + Group : "");
+                + "," + PresetToText(TypingPreset) : "") + (Keys != null ? "," + KeyPaint.ToText(Keys) : "");
     }
 
     // A preset's name in a lighting's text: its UTF-8 bytes in hex between n and ;, as the name may hold the text's separators.
@@ -78,14 +76,15 @@ class Lighting
             Background = parts.Length > 10 ? int.Parse(parts[10], System.Globalization.NumberStyles.HexNumber) : 0,
             TypingSeconds = parts.Length > 11 ? Math.Max(1, int.Parse(parts[11])) : DefaultTypingSeconds,
             TypingPreset = parts.Length > 12 ? PresetFromText(parts[12]) : null,
-            Group = parts.Length > 13 ? Math.Max(0, Math.Min(Highlight.Groups.Length - 1, int.Parse(parts[13]))) : 0,
+            Keys = parts.Length > 13 ? KeyPaint.FromText(parts[13]) : null,
         };
     }
     public bool Same(Lighting other)
     {
         return other != null && Effect == other.Effect && Color == other.Color && Period == other.Period && Direction == other.Direction
             && Dim == other.Dim && Idle == other.Idle && Sleep == other.Sleep && Intensity == other.Intensity && Solid == other.Solid
-            && Background == other.Background && Group == other.Group && TypingPreset == other.TypingPreset
+            && Background == other.Background && (Keys == null ? "" : KeyPaint.ToText(Keys)) == (other.Keys == null ? "" : KeyPaint.ToText(other.Keys))
+            && TypingPreset == other.TypingPreset
             && (TypingPreset == null || TypingSeconds == other.TypingSeconds);
     }
 }

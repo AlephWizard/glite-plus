@@ -23,7 +23,7 @@ open
   1B08 fn0
   8040 fn1
   8071 fn0  FF FF
-  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick View Analog
   = status "" [Report] G-Lite preset=– [New…] […] View=Analog Actuation points=- Actuation point=20 Rapid Trigger=off [Revert (off)]
 check nothing sent
@@ -433,9 +433,9 @@ open
   1B08 fn0
   8040 fn1
   8071 fn0  FF FF
-  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 check them sent on connecting
-  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick View Analog
   = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] View=Analog Actuation points=- Actuation point=35 Rapid Trigger=on Distance=6 [Revert (off)]
 press Rapid Trigger

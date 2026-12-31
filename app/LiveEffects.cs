@@ -33,8 +33,9 @@ static class LiveEffects
         {
             Id = 0xE5, Name = "Aurora", Speed = true, Intensity = true, MinPeriod = 5000, MaxPeriod = 60000, DefaultPeriod = 20000
         },
-        new EffectInfo { Id = 0xE6, Name = "Highlight", Color = true, Background = true, Group = true },
+        new EffectInfo { Id = 0xE6, Name = "Per key", Background = true },
     };
+    public const byte PerKeyId = 0xE6;
     public const int DefaultIntensity = 50;
 
     // Directions use Wave's numbers: 7 up, 2 down, 6 left, 1 right, 3 centre out, 8 centre in (both along the rows, mirrored about the
@@ -57,7 +58,7 @@ static class LiveEffects
             case 0xE3: return new Rain();
             case 0xE4: return new Fire();
             case 0xE5: return new Aurora();
-            case 0xE6: return new Highlight();
+            case 0xE6: return new PerKey();
             default: return null;
         }
     }
@@ -139,8 +140,6 @@ abstract class LiveEffect : IDisposable
     public int Direction = 7;
     // On the keys the effect leaves dark (EffectInfo.Background); 0 for none.
     public int Background;
-    // The keys to light (Highlight.Groups).
-    public int Group;
     protected double Level { get { return Math.Max(0, Math.Min(100, Intensity)) / 100.0; } }
     // Why the effect can't run, for the status line; null while it can.
     public string Problem;
@@ -157,7 +156,6 @@ abstract class LiveEffect : IDisposable
         Solid = lighting.Solid;
         Direction = lighting.Direction;
         Background = lighting.Background;
-        Group = lighting.Group;
     }
 
     // A key press heard by the effect this one runs in (SwitchedEffect), as a USB usage.
@@ -396,35 +394,12 @@ class Aurora : LiveEffect
     }
 }
 
-// A group of keys in the colour, the others in the background. The groups are of places on the keyboard, but the letters, which are
-// where Windows' layout has them: M is right of L on an AZERTY keyboard.
-class Highlight : LiveEffect
+// The background on every key, for the keys' own colours (Lighting.Keys) to stand on.
+class PerKey : LiveEffect
 {
-    // WASD's places: ZQSD on an AZERTY keyboard.
-    public static readonly string[] Groups = { "WASD", "Letters", "Arrows" };
-    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint kind);
-    // A letter's scan code; the self-test gives its own layout.
-    public static Func<char, int> ScanCode = letter => (int)MapVirtualKey(letter, 0);
-    HashSet<int> lit;
-    int litGroup;
-
-    public static int[] Usages(int group)
-    {
-        if (group == 0) return new[] { 0x1A, 0x04, 0x16, 0x07 };
-        if (group == 2) return new[] { 0x4F, 0x50, 0x51, 0x52 };
-        var usages = new List<int>();
-        for (char letter = 'A'; letter <= 'Z'; letter++)
-        {
-            int usage = KeyPresses.Usage(ScanCode(letter), false);
-            usages.Add(usage > 0 ? usage : 0x04 + letter - 'A');
-        }
-        return usages.ToArray();
-    }
-
     public override void Frame(KeyField field, double seconds, double elapsed, int[] colors)
     {
-        if (lit == null || litGroup != Group) { lit = new HashSet<int>(Usages(Group).Select(GameModeKeys.LightingId)); litGroup = Group; }
-        for (int i = 0; i < field.Count; i++) colors[i] = lit.Contains(field.Ids[i]) ? Color : Background;
+        for (int i = 0; i < field.Count; i++) colors[i] = Background;
     }
 }
 
@@ -435,6 +410,8 @@ class SwitchedEffect : LiveEffect
     const double FadeIn = 0.15, FadeOut = 1;
     readonly KeyPresses presses = new KeyPresses();
     readonly LiveEffect resting, typing;
+    // The typing preset's own key colours; the resting one's are drawn over both (KeyboardPage.Animate).
+    readonly KeyPainter typingPainter = new KeyPainter();
     int typingSeconds = Lighting.DefaultTypingSeconds;
     double lastPress = double.NegativeInfinity, share;
     int[] restingColors = new int[0], typingColors = new int[0];
@@ -456,6 +433,7 @@ class SwitchedEffect : LiveEffect
     {
         resting.Set(restingLighting);
         typing.Set(typingLighting);
+        typingPainter.Set(typingLighting.Keys);
         typingSeconds = restingLighting.TypingSeconds;
     }
 
@@ -475,7 +453,11 @@ class SwitchedEffect : LiveEffect
         share = active ? Math.Min(1, share + elapsed / FadeIn) : Math.Max(0, share - elapsed / FadeOut);
         if (restingColors.Length != field.Count) { restingColors = new int[field.Count]; typingColors = new int[field.Count]; }
         if (share < 1) resting.Frame(field, seconds, elapsed, restingColors);
-        if (share > 0) typing.Frame(field, seconds, elapsed, typingColors);
+        if (share > 0)
+        {
+            typing.Frame(field, seconds, elapsed, typingColors);
+            typingPainter.Draw(field, seconds, typingColors);
+        }
         for (int i = 0; i < field.Count; i++)
             colors[i] = share <= 0 ? restingColors[i] : share >= 1 ? typingColors[i] : Blend(restingColors[i], typingColors[i], share);
         if (presses.Listening) Problem = share > 0 && typing.Problem != null ? typing.Problem : resting.Problem;
@@ -486,6 +468,7 @@ class SwitchedEffect : LiveEffect
         presses.Dispose();
         resting.Dispose();
         typing.Dispose();
+        typingPainter.Dispose();
     }
 }
 

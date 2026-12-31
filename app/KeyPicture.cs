@@ -43,6 +43,10 @@ class KeyPicture : MovingPicture
     // In Picking, every key with an id filled with this colour (the Analog view's actuation point); null for none.
     public Color? Tint;
     public event Action<int> IdPicked;
+    // In Picking, a drag picks every key it touches (KeysPicked), and picked keys are outlined, since Fills colours them.
+    public bool MultiPick;
+    // In Picking, the colour of a key by id, for those that have one; null for none.
+    public Dictionary<int, int> Fills;
     int hovered = -1;
 
     public KeyPicture(KeyLayout layout)
@@ -269,6 +273,7 @@ class KeyPicture : MovingPicture
         if (Picking)
         {
             if (e.Button != MouseButtons.Left) return;
+            if (MultiPick) { dragging = true; dragFrom = dragTo = e.Location; return; }
             for (int key = 0; key < keys.Count; key++)
                 if (Hit(key, cap => cap.Contains(e.Location)))
                 {
@@ -295,7 +300,7 @@ class KeyPicture : MovingPicture
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (Picking)
+        if (Picking && !dragging)
         {
             int over = -1;
             for (int key = 0; key < keys.Count; key++)
@@ -315,8 +320,14 @@ class KeyPicture : MovingPicture
         if (!dragging) return;
         dragTo = new Point(Math.Max(0, Math.Min(Width, e.X)), Math.Max(0, Math.Min(Height, e.Y)));
         var hits = Touched();
+        bool dragged = Dragged;
         dragging = false;
         Invalidate();
+        if (Picking && !dragged)
+        {
+            if (hits.Count > 0 && Pickable(hits[0]) && IdPicked != null) IdPicked(ids[hits[0]]);
+            return;
+        }
         if (hits.Count > 0 && KeysPicked != null) KeysPicked(hits);
     }
 
@@ -383,6 +394,7 @@ class KeyPicture : MovingPicture
 
     void PaintPicking(Graphics graphics)
     {
+        var touched = dragging && Dragged ? new HashSet<int>(Touched()) : new HashSet<int>();
         using (var format = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             for (int key = 0; key < keys.Count; key++)
             {
@@ -390,12 +402,17 @@ class KeyPicture : MovingPicture
                 bool fixedOff = keyId >= 0 && FixedIds.Contains(keyId), picked = keyId >= 0 && PickedIds.Contains(keyId),
                     pickable = Pickable(key), gameModeKey = names[key] == GameModeKey,
                     marked = !picked && keyId >= 0 && MarkedIds.Contains(keyId);
-                var fill = picked ? Theme.Accent : marked ? Theme.AccentBackground : pickable || fixedOff || gameModeKey ? Theme.KeyOff
+                var fill = picked && !MultiPick ? Theme.Accent : marked ? Theme.AccentBackground : pickable || fixedOff || gameModeKey ? Theme.KeyOff
                     : Ui.Mix(Theme.PictureBackground, Theme.KeyOff, 0.4);
                 if (Tint != null && keyId >= 0) fill = Tint.Value;
+                int own = 0;
+                bool filled = Fills != null && Fills.TryGetValue(keyId, out own);
+                if (filled) fill = Theme.FromHex(own);
                 if (key == hovered) fill = Ui.Mix(fill, Theme.Text, 0.2);
                 FillKey(graphics, key, fill);
                 if (marked) using (var pen = new Pen(Theme.Accent, DpiScale)) Outline(graphics, key, pen);
+                if (MultiPick && keyId >= 0 && (picked || touched.Contains(key)))
+                    using (var pen = new Pen(Theme.Text, 2 * DpiScale)) Outline(graphics, key, pen);
                 var cap = Cap(keys[key]);
                 if (gameModeKey)
                 {
@@ -407,7 +424,8 @@ class KeyPicture : MovingPicture
                     using (var hatch = new HatchBrush(HatchStyle.WideUpwardDiagonal, Color.FromArgb(120, Theme.Dim), Color.Transparent))
                     using (var path = KeyPath(key, cap))
                         graphics.FillPath(hatch, path);
-                var color = picked ? Theme.OnAccent : marked ? Theme.Accent : pickable || Tint != null ? Theme.Text : Theme.Dim;
+                var color = filled ? (fill.GetBrightness() > 0.45f || fill.G > 150 ? Color.Black : Color.White)
+                    : picked && !MultiPick ? Theme.OnAccent : marked ? Theme.Accent : pickable || Tint != null ? Theme.Text : Theme.Dim;
                 if (shaped.Contains(key) && (!Round(key) || DrawIcon(graphics, key, color))) continue;
                 var label = Language.Shown(Label != null ? Label(keyId, names[key]) : names[key]);
                 if (string.IsNullOrEmpty(label)) continue;
@@ -416,6 +434,7 @@ class KeyPicture : MovingPicture
                     if (graphics.MeasureString(label, font, PointF.Empty, format).Width > cap.Width) font = Ui.Get(points, Ui.Regular);
                 using (var brush = new SolidBrush(color)) graphics.DrawString(label, font, brush, cap, format);
             }
+        if (dragging && Dragged) PaintMarquee(graphics);
     }
 
     // The icons printed on the round keys, drawn in the Game view; false for a key that has none.
@@ -578,7 +597,11 @@ class KeyPicture : MovingPicture
             if (touched.Contains(key) || (marked != null && key < marked.Length && marked[key]))
                 using (var pen = new Pen(Theme.Accent, 2 * DpiScale)) Outline(graphics, key, pen);
         }
-        if (!dragging || !Dragged) return;
+        if (dragging && Dragged) PaintMarquee(graphics);
+    }
+
+    void PaintMarquee(Graphics graphics)
+    {
         using (var brush = new SolidBrush(Color.FromArgb(46, Theme.Accent))) graphics.FillRectangle(brush, Marquee);
         using (var pen = new Pen(Theme.Accent, DpiScale)) graphics.DrawRectangle(pen, Marquee);
     }
