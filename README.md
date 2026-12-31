@@ -1,4 +1,4 @@
-# G-Lite
+# G-Lite+
 
 > [!NOTE]
 > An unofficial copy of [csmarvz/g-lite](https://github.com/csmarvz/g-lite) 0.1.33-beta, with additions: a color and an effect per key, a background for Rain and Echo, a preset to switch to while typing, a preset per M key, and the interface in French. They're listed at the top of the [changelog](CHANGELOG.md), under the same MIT license; the author is welcome to take any of it. The download below is the original, without them.
