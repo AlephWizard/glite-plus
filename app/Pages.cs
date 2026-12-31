@@ -116,7 +116,7 @@ abstract class DevicePage : Control, IPage
     {
         headerBackupsButton = Ui.Add(this,
             new FlatButton { Style = ButtonStyle.Ghost, Icon = "history", Text = "Backups", AccessibleName = "Backups of the " + noun },
-            118, 10, 104, 28);
+            118, 10, Language.French ? 118 : 104, 28);
         PlaceHeaderButtons();
         return headerBackupsButton;
     }

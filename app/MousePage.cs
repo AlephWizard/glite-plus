@@ -1762,7 +1762,7 @@ class MousePage : DevicePage
         RunOnDevice(hidpp => free = mouse.FreeMacroSpace(hidpp, deviceState, mouse.ReadProfile(hidpp, deviceState)).Count, () =>
         {
             if (free >= 0 && macrosView.Visible)
-                SubtitleNote("memory", (free * (deviceState.SectorSize - 2)).ToString("N0", CultureInfo.InvariantCulture) + " bytes free");
+                SubtitleNote("memory", (free * (deviceState.SectorSize - 2)).ToString("N0", Language.Culture) + " bytes free");
         }, message => { });
     }
 
