@@ -30,7 +30,14 @@ class KeyboardPage : DevicePage
     readonly Label intensityValue;
     readonly RowText effectText, colorRow, solidRow, directionRow, speedRow, intensityRow, pauseRow, batteryRow, partRow;
     readonly Slider intensity;
-    readonly Toggle livePause, liveBattery, solidToggle;
+    readonly Toggle livePause, liveBattery, solidToggle, backgroundToggle;
+    readonly RowText backgroundRow, backgroundColorRow, typingRow, typingSecondsRow;
+    readonly ColorRow backgroundColors;
+    readonly Dropdown typingBox, typingSecondsBox;
+    static readonly int[] TypingSeconds = { 3, 5, 10, 30, 60 };
+    static readonly string[] TypingSecondsText = { "3 s", "5 s", "10 s", "30 s", "1 min" };
+    // The live effect the typing preset holds, read at each refresh; null without one.
+    Lighting typing;
     readonly SegmentedPicker liveDirections;
     const byte ScreenEffect = 0xFE;
     string Remembered { get { return "lighting." + found.SettingsKey; } }
@@ -293,7 +300,7 @@ class KeyboardPage : DevicePage
         // Lighting: Per zone and Part on a keyboard with a light bar; Solid color and the two pause switches (Audio's, and every live
         // effect's and Screen's) on one with live effects.
         const int rowHeight = Ui.RowHeight;
-        int lightRows = 5 + (Parts ? 2 : 0) + (kind.Intensity || canScreen ? 1 : 0) + (canScreen ? 3 : 0);
+        int lightRows = 5 + (Parts ? 2 : 0) + (kind.Intensity || canScreen ? 1 : 0) + (canScreen ? 7 : 0);
         int sectionTop = 0;
         lightHeight = lightRows * rowHeight + (canScreen ? ScreenHeight : 0);
         var light = lightBox = Rows.Section(sheet, "Lighting", ref sectionTop, new RoundedBox(), lightHeight, out lightHead);
@@ -330,6 +337,8 @@ class KeyboardPage : DevicePage
                 if (liveInfo != null && !LiveEffects.Is(before)) current.Intensity = LiveEffects.DefaultIntensity;
                 if (liveInfo != null) liveSettings = true;
                 if (liveInfo == null || !liveInfo.OffersSolid) current.Solid = false;
+                if (liveInfo == null || !liveInfo.Background) current.Background = 0;
+                if (liveInfo == null) current.TypingPreset = null;
                 if (liveInfo != null && liveInfo.Direction && before != id) current.Direction = LiveEffects.DefaultDirection(id);
                 if (!was) ScreenOn();
                 else if (before != id) SoftwareSwitched();
@@ -348,6 +357,8 @@ class KeyboardPage : DevicePage
                 target.Period = effect.DefaultPeriod;
             if (fromLive || !(kind.Intensity && effect.Intensity)) target.Intensity = 100;
             target.Solid = false;
+            target.Background = 0;
+            target.TypingPreset = null;
             if (fromLive && Array.IndexOf(directionValues, target.Direction) < 0) target.Direction = 1;
             Changed(true);
         };
@@ -433,6 +444,21 @@ class KeyboardPage : DevicePage
             solidToggle = Rows.Toggle(light, y, "Solid color");
             solidToggle.Changed += () => { Target().Solid = solidToggle.Checked; Changed(true); };
             y += rowHeight;
+            backgroundRow = Rows.Row(light, y, "Background", "Rain and Echo: light the other keys too");
+            backgroundToggle = Rows.Toggle(light, y, "Background");
+            backgroundToggle.Changed += () =>
+            {
+                // A third of the effect's colour, which stands out over it; grey for one too dark to.
+                int third = ScreenCapture.Blend(0, current.Color, 0.35);
+                current.Background = !backgroundToggle.Checked ? 0 : third != 0 ? third : 0x303030;
+                Changed(true);
+            };
+            y += rowHeight;
+            backgroundColorRow = Rows.Row(light, y, "Background color", "");
+            backgroundColors = new ColorRow(light, Rows.Width - Rows.Inset - ColorRow.Widest, y + (rowHeight - ColorRow.Size) / 2, true,
+                "background");
+            backgroundColors.Picked += color => { current.Background = color; Changed(true); };
+            y += rowHeight;
         }
 
         directionRow = Rows.Row(light, y, "Direction", "");
@@ -472,6 +498,15 @@ class KeyboardPage : DevicePage
         }
         if (canScreen)
         {
+            typingRow = Rows.Row(light, y, "While typing, switch to", "Another preset with a stream effect");
+            typingBox = Rows.Dropdown(light, y, "While typing, switch to");
+            typingBox.Picked += i => { current.TypingPreset = i > 0 ? typingBox.Items[i] : null; Changed(true); };
+            y += rowHeight;
+            typingSecondsRow = Rows.Row(light, y, "Switch back after", "Without a key press");
+            typingSecondsBox = Rows.Dropdown(light, y, "Switch back after");
+            typingSecondsBox.Items.AddRange(TypingSecondsText);
+            typingSecondsBox.Picked += i => { current.TypingSeconds = TypingSeconds[i]; Changed(true); };
+            y += rowHeight;
             pauseRow = Rows.Row(light, y, "Pause stream effect when screen off or locked", "");
             livePause = Rows.Toggle(light, y, "Pause when screen off or locked");
             livePause.Changed += () => { setup.PauseWhenLocked = livePause.Checked; ScreenChanged(); };
@@ -948,21 +983,20 @@ class KeyboardPage : DevicePage
     // with the claim again, as the Screen effect does).
     void Animate(bool readBattery)
     {
-        if (animation == null || animationId != current.Effect)
+        var switched = animation as SwitchedEffect;
+        if (animation == null || animationId != current.Effect || (switched != null) != (typing != null)
+            || (switched != null && switched.TypingId != typing.Effect))
         {
             StopAnimation();
-            animation = LiveEffects.Make(current.Effect);
+            animation = switched = typing != null ? new SwitchedEffect(current.Effect, typing.Effect) : null;
+            if (animation == null) animation = LiveEffects.Make(current.Effect);
             animationId = current.Effect;
             animationClock = Stopwatch.StartNew();
             lastFrame = 0;
             if (animation == null) return;
         }
         if (keyField == null) keyField = KeyField.From(picture);
-        animation.Color = current.Color;
-        animation.Period = current.Period;
-        animation.Intensity = current.Intensity;
-        animation.Solid = current.Solid;
-        animation.Direction = current.Direction;
+        if (switched != null) switched.Set(current, typing); else animation.Set(current);
         double seconds = animationClock.Elapsed.TotalSeconds, elapsed = Math.Min(0.25, seconds - lastFrame);
         lastFrame = seconds;
         var frameColors = new int[keyField.Count];
@@ -1298,6 +1332,30 @@ class KeyboardPage : DevicePage
         return dropdown;
     }
 
+    // The live effect of the preset to switch to while typing; null when there's none, or it's gone or holds another kind of effect.
+    Lighting TypingLighting(string name)
+    {
+        if (name == null || !canScreen || !LiveEffects.Is(current.Effect)) return null;
+        try
+        {
+            int ignored;
+            string gameText;
+            var text = GameModeKeys.Split(PresetText(name), out gameText).Split('~', '|', '#')[0];
+            var lighting = Lighting.FromText(text, out ignored);
+            return LiveEffects.Is(lighting.Effect) ? lighting : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    protected override string PresetRenamed(string text, string oldName, string newName) { return Lighting.RenamePreset(text, oldName, newName); }
+
+    protected override void PresetRenamed(string oldName, string newName)
+    {
+        if (current.TypingPreset == oldName) current.TypingPreset = newName;
+        if (Screening) Settings.Set(Active, ActiveText);
+        RefreshControls();
+    }
+
     bool Known() { return live ? !unknownStored : !(unknownStored && !dirty); }
 
     static int Nearest(int[] values, int value)
@@ -1390,6 +1448,32 @@ class KeyboardPage : DevicePage
             solidToggle.Enabled = solid;
             solidRow.Enable(solid);
             solidToggle.Checked = view.Solid;
+            bool background = liveEffect && effect != null && effect.Background;
+            backgroundToggle.Enabled = background;
+            backgroundRow.Enable(background);
+            backgroundToggle.Checked = background && current.Background != 0;
+            backgroundColorRow.Enable(background && current.Background != 0);
+            backgroundColors.RefreshControls(current.Background != 0 ? current.Background : ColorRow.Swatches[0],
+                background && current.Background != 0);
+            typing = TypingLighting(current.TypingPreset);
+            var choices = liveEffect ? PresetNames().Where(name => name != PickedPreset && TypingLighting(name) != null).ToList() : new List<string>();
+            // One that's gone or no longer fits still shows, as the setting stays.
+            if (current.TypingPreset != null && !choices.Contains(current.TypingPreset)) choices.Add(current.TypingPreset);
+            typingBox.Items.Clear();
+            typingBox.Items.Add("Off");
+            typingBox.Items.AddRange(choices);
+            typingBox.Index = liveEffect ? current.TypingPreset == null ? 0 : typingBox.Items.IndexOf(current.TypingPreset, 1) : -1;
+            typingBox.Enabled = liveEffect;
+            typingBox.Invalidate();
+            typingRow.Enable(liveEffect);
+            typingRow.Hint.Text = liveEffect && current.TypingPreset != null && typing == null ? "This preset has no stream effect anymore"
+                : liveEffect && choices.Count == 0 ? "Save another preset with a stream effect first"
+                : "Another preset with a stream effect";
+            bool switches = liveEffect && typing != null;
+            typingSecondsBox.Index = switches ? Nearest(TypingSeconds, current.TypingSeconds) : -1;
+            typingSecondsBox.Enabled = switches;
+            typingSecondsBox.Invalidate();
+            typingSecondsRow.Enable(switches);
             livePause.Enabled = screening;
             pauseRow.Enable(screening);
             livePause.Checked = setup.PauseWhenLocked;

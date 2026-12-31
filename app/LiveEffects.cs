@@ -17,12 +17,12 @@ static class LiveEffects
         },
         new EffectInfo
         {
-            Id = 0xE1, Name = "Echo", Color = true, Speed = true, Intensity = true, MinPeriod = 200, MaxPeriod = 3000, DefaultPeriod = 1000
+            Id = 0xE1, Name = "Echo", Color = true, Background = true, Speed = true, Intensity = true, MinPeriod = 200, MaxPeriod = 3000, DefaultPeriod = 1000
         },
         new EffectInfo { Id = 0xE2, Name = "Audio", Color = true, Direction = true, Intensity = true, OffersSolid = true },
         new EffectInfo
         {
-            Id = 0xE3, Name = "Rain", Color = true, Speed = true, Direction = true, Intensity = true, MinPeriod = 300, MaxPeriod = 3000,
+            Id = 0xE3, Name = "Rain", Color = true, Background = true, Speed = true, Direction = true, Intensity = true, MinPeriod = 300, MaxPeriod = 3000,
             DefaultPeriod = 1200
         },
         new EffectInfo
@@ -135,6 +135,8 @@ abstract class LiveEffect : IDisposable
     public int Color = 0xFFFFFF, Period = 2000, Intensity = LiveEffects.DefaultIntensity;
     public bool Solid;
     public int Direction = 7;
+    // On the keys the effect leaves dark (EffectInfo.Background); 0 for none.
+    public int Background;
     protected double Level { get { return Math.Max(0, Math.Min(100, Intensity)) / 100.0; } }
     // Why the effect can't run, for the status line; null while it can.
     public string Problem;
@@ -143,7 +145,23 @@ abstract class LiveEffect : IDisposable
     // colors[i] is the colour of field.Ids[i]. seconds counts from the effect's start; elapsed is the time since the last frame.
     public abstract void Frame(KeyField field, double seconds, double elapsed, int[] colors);
 
+    public virtual void Set(Lighting lighting)
+    {
+        Color = lighting.Color;
+        Period = lighting.Period;
+        Intensity = lighting.Intensity;
+        Solid = lighting.Solid;
+        Direction = lighting.Direction;
+        Background = lighting.Background;
+    }
+
+    // A key press heard by the effect this one runs in (SwitchedEffect), as a USB usage.
+    public virtual void Pressed(int usage) { }
+
     public virtual void Dispose() { }
+
+    // The effect's colour at a level over the background.
+    protected int Over(double level) { return Background == 0 ? Scale(Color, level) : Blend(Background, Color, level); }
 
     protected static int Scale(int color, double factor)
     {
@@ -187,15 +205,26 @@ class Starlight : LiveEffect
 // around it, from none to 4 keys away.
 class Echo : LiveEffect
 {
-    readonly KeyPresses presses = new KeyPresses();
+    // Null in a SwitchedEffect, whose own hook hears the keys and passes them on.
+    readonly KeyPresses presses;
+    readonly List<int> passedOn = new List<int>();
     // Key index in the field to the time it was pressed.
     readonly Dictionary<int, double> pressedAt = new Dictionary<int, double>();
 
-    public Echo() { if (!presses.Listening) Problem = "Echo can't see key presses on this PC."; }
+    public Echo(bool listens = true)
+    {
+        if (!listens) return;
+        presses = new KeyPresses();
+        if (!presses.Listening) Problem = "Echo can't see key presses on this PC.";
+    }
+
+    public override void Pressed(int usage) { passedOn.Add(usage); }
 
     public override void Frame(KeyField field, double seconds, double elapsed, int[] colors)
     {
-        foreach (int usage in presses.Take())
+        var usages = presses != null ? presses.Take() : passedOn.ToList();
+        passedOn.Clear();
+        foreach (int usage in usages)
         {
             int index = Array.IndexOf(field.Ids, GameModeKeys.LightingId(usage));
             // Scan code 2B is \ on ANSI keyboards and # on ISO ones, which have no \ there.
@@ -213,11 +242,11 @@ class Echo : LiveEffect
                 double near = distance < 0.01 ? 1 : reach <= 0 ? 0 : Math.Max(0, 1 - distance / (reach + 0.6));
                 level = Math.Max(level, near * (1 - (seconds - pressed.Value) / fade));
             }
-            colors[i] = Scale(Color, level);
+            colors[i] = Over(level);
         }
     }
 
-    public override void Dispose() { presses.Dispose(); }
+    public override void Dispose() { if (presses != null) presses.Dispose(); }
 }
 
 // Bars grow with the sound playing on the PC, up from the bottom row by default (or down, or across the rows): low notes first. They
@@ -299,7 +328,7 @@ class Rain : LiveEffect
                 if (behind >= -0.1 && behind < 0) level = Math.Max(level, 1 + behind / 0.1);
                 else if (behind >= 0 && behind < 0.45) level = Math.Max(level, 1 - behind / 0.45);
             }
-            colors[i] = Scale(Color, level * level);
+            colors[i] = Over(level * level);
         }
     }
 }
@@ -359,6 +388,67 @@ class Aurora : LiveEffect
             double value = 0.3 + 0.7 * (0.5 + 0.5 * Math.Sin(x * 4.2 - turn * 3 + y * 1.5));
             colors[i] = Hsv(hue, 1, value);
         }
+    }
+}
+
+// Two live effects in turn: one at rest, the other from the first key pressed until some seconds after the last one. They fade into each
+// other, quickly to the typing one.
+class SwitchedEffect : LiveEffect
+{
+    const double FadeIn = 0.15, FadeOut = 1;
+    readonly KeyPresses presses = new KeyPresses();
+    readonly LiveEffect resting, typing;
+    int typingSeconds = Lighting.DefaultTypingSeconds;
+    double lastPress = double.NegativeInfinity, share;
+    int[] restingColors = new int[0], typingColors = new int[0];
+    public readonly byte RestingId, TypingId;
+
+    public SwitchedEffect(byte restingId, byte typingId)
+    {
+        RestingId = restingId;
+        TypingId = typingId;
+        resting = MakeDeaf(restingId);
+        typing = MakeDeaf(typingId);
+        if (!presses.Listening) Problem = "G-Lite can't see key presses on this PC, so the typing preset won't show.";
+    }
+
+    // One keyboard hook for both.
+    static LiveEffect MakeDeaf(byte id) { return id == 0xE1 ? new Echo(false) : LiveEffects.Make(id); }
+
+    public void Set(Lighting restingLighting, Lighting typingLighting)
+    {
+        resting.Set(restingLighting);
+        typing.Set(typingLighting);
+        typingSeconds = restingLighting.TypingSeconds;
+    }
+
+    public override void Pressed(int usage) { passedOn.Add(usage); }
+    readonly List<int> passedOn = new List<int>();
+
+    public override void Frame(KeyField field, double seconds, double elapsed, int[] colors)
+    {
+        foreach (int usage in presses.Take().Concat(passedOn))
+        {
+            lastPress = seconds;
+            resting.Pressed(usage);
+            typing.Pressed(usage);
+        }
+        passedOn.Clear();
+        bool active = seconds - lastPress < typingSeconds;
+        share = active ? Math.Min(1, share + elapsed / FadeIn) : Math.Max(0, share - elapsed / FadeOut);
+        if (restingColors.Length != field.Count) { restingColors = new int[field.Count]; typingColors = new int[field.Count]; }
+        if (share < 1) resting.Frame(field, seconds, elapsed, restingColors);
+        if (share > 0) typing.Frame(field, seconds, elapsed, typingColors);
+        for (int i = 0; i < field.Count; i++)
+            colors[i] = share <= 0 ? restingColors[i] : share >= 1 ? typingColors[i] : Blend(restingColors[i], typingColors[i], share);
+        if (presses.Listening) Problem = share > 0 && typing.Problem != null ? typing.Problem : resting.Problem;
+    }
+
+    public override void Dispose()
+    {
+        presses.Dispose();
+        resting.Dispose();
+        typing.Dispose();
     }
 }
 

@@ -564,6 +564,52 @@ static class Traces
     // Its Game mode keys: sent at once (0x4522 fn 3, then fn 1), kept in presets, cleared by –, and sent again by a new page, as after
     // the keyboard is plugged in again. Off its onboard profiles (G HUB), Save is off and the status line red, until it runs them again.
     // Its Wave also goes up (direction 7).
+    // The desk at rest and at work: a preset that switches to another while typing, with a background, renamed and deleted. Echo only,
+    // whose frame at rest is always the same (Rain's drops are random).
+    static string Typing()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|typing", Name = "G515 LIGHTSPEED TKL", Kind = "keyboard", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40B4,
+            Features = Keyboard
+        };
+        KeyboardPage page = null;
+        using (var script = Begin(() => page = (KeyboardPage)DeviceTable.For(found).Make(found, new FakeHidpp())))
+        {
+            Action frame = () => page.GetType().GetMethod("Tick", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(page, null);
+            script.Pick("Effect", "Echo");
+            script.Press("Color FF2020");
+            script.Press("Background");
+            script.Press("Background 30D050");
+            script.Do("a frame at rest", frame);
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Active");
+            script.Press("Save");
+            script.Pick("G-Lite preset", "–");
+            script.Pick("Effect", "Rain");
+            script.Press("Background");
+            script.Pick("While typing, switch to", "Active");
+            script.Pick("Switch back after", "10 s");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Resting");
+            script.Press("Save");
+            script.Pick("G-Lite preset", "Active");
+            script.Menu("More preset actions", "Rename…");
+            script.Type("Work, typing");
+            script.Press("Save");
+            script.Pick("G-Lite preset", "Resting");
+            script.Pick("Effect", "Echo");
+            script.Do("a frame at rest, with a typing preset", frame);
+            script.Press("Revert changes");
+            script.Pick("G-Lite preset", "Work, typing");
+            script.Menu("More preset actions", "Delete");
+            script.Pick("G-Lite preset", "Resting");
+            script.Pick("Effect", "Wave");
+            script.Do("quit", () => page.Exiting());
+            return script.Text;
+        }
+    }
+
     static string G815()
     {
         var found = new FoundDevice
@@ -4319,6 +4365,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("unknownlight", UnknownLight);
         yield return new KeyValuePair<string, Func<string>>("g915", G915);
         yield return new KeyValuePair<string, Func<string>>("g815", G815);
+        yield return new KeyValuePair<string, Func<string>>("typing", Typing);
         yield return new KeyValuePair<string, Func<string>>("g815macro", G815Macro);
         yield return new KeyValuePair<string, Func<string>>("g915macro", G915Macro);
         yield return new KeyValuePair<string, Func<string>>("g915game", G915Game);

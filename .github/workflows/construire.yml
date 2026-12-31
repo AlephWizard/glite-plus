@@ -1,0 +1,30 @@
+# Our copy: the self-test and GLite.exe, unsigned, at each push. Nothing is published.
+name: construire
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: app\build.cmd
+        shell: cmd
+      - run: |
+          set GLITE_SHOTS=%CD%\shots
+          app\test.cmd --only typing
+        shell: cmd
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GLite
+          path: |
+            app/build/GLite.exe
+            shots/*.png

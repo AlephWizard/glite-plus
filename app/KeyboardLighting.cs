@@ -10,6 +10,8 @@ class EffectInfo
     public bool Color, Speed, Direction, Intensity;
     // Offers Solid: the colour as it is, instead of turning with height (Audio).
     public bool OffersSolid;
+    // Leaves keys dark, so it offers a background colour (Rain, Echo).
+    public bool Background;
     public int MinPeriod, MaxPeriod, DefaultPeriod;
 }
 
@@ -19,13 +21,44 @@ class Lighting
     public int Color = 0xFFFFFF, Period = 5000, Direction = 1, Dim = 50, Idle = 60, Sleep = 300, Intensity = 100;
     // A live effect's colour kept as it is (Audio's Solid).
     public bool Solid;
+    // A live effect's colour on the keys it leaves dark; 0 for none.
+    public int Background;
+    // The preset a live effect gives way to while keys are pressed (SwitchedEffect), null for none, and how many seconds after the
+    // last key it comes back.
+    public string TypingPreset;
+    public int TypingSeconds = DefaultTypingSeconds;
+    public const int DefaultTypingSeconds = 5;
     public Lighting Clone() { return (Lighting)MemberwiseClone(); }
 
-    // The intensity only when it isn't 100, and Solid only when on, so the text of a lighting and of older presets stays the same.
+    // The intensity only when it isn't 100, Solid only when on, and the background and the typing preset only when there's one, so the
+    // text of a lighting and of older presets stays the same.
     public string ToText(int brightness)
     {
+        bool more = Background != 0 || TypingPreset != null;
         return string.Join(",", Effect, Color.ToString("X6"), Period, Direction, Dim, Idle, Sleep, brightness)
-            + (Intensity != 100 || Solid ? "," + Intensity : "") + (Solid ? ",1" : "");
+            + (Intensity != 100 || Solid || more ? "," + Intensity : "") + (Solid ? ",1" : more ? ",0" : "")
+            + (more ? "," + Background.ToString("X6") + "," + (TypingPreset != null ? TypingSeconds : DefaultTypingSeconds)
+                + "," + PresetToText(TypingPreset) : "");
+    }
+
+    // A preset's name in a lighting's text: its UTF-8 bytes in hex between n and ;, as the name may hold the text's separators.
+    static string PresetToText(string name)
+    {
+        return name == null ? "" : "n" + BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(name)).Replace("-", "") + ";";
+    }
+
+    static string PresetFromText(string text)
+    {
+        if (text.Length < 4 || text[0] != 'n' || text[text.Length - 1] != ';') return null;
+        var bytes = new byte[(text.Length - 2) / 2];
+        for (int i = 0; i < bytes.Length; i++) bytes[i] = Convert.ToByte(text.Substring(1 + 2 * i, 2), 16);
+        return System.Text.Encoding.UTF8.GetString(bytes);
+    }
+
+    // A preset's text once the preset it switches to has another name.
+    public static string RenamePreset(string text, string oldName, string newName)
+    {
+        return text.Replace("," + PresetToText(oldName), "," + PresetToText(newName));
     }
 
     public static Lighting FromText(string text, out int brightness)
@@ -38,12 +71,17 @@ class Lighting
             Period = int.Parse(parts[2]), Direction = int.Parse(parts[3]), Dim = int.Parse(parts[4]),
             Idle = int.Parse(parts[5]), Sleep = int.Parse(parts[6]), Intensity = parts.Length > 8 ? int.Parse(parts[8]) : 100,
             Solid = parts.Length > 9 && parts[9] == "1",
+            Background = parts.Length > 10 ? int.Parse(parts[10], System.Globalization.NumberStyles.HexNumber) : 0,
+            TypingSeconds = parts.Length > 11 ? Math.Max(1, int.Parse(parts[11])) : DefaultTypingSeconds,
+            TypingPreset = parts.Length > 12 ? PresetFromText(parts[12]) : null,
         };
     }
     public bool Same(Lighting other)
     {
         return other != null && Effect == other.Effect && Color == other.Color && Period == other.Period && Direction == other.Direction
-            && Dim == other.Dim && Idle == other.Idle && Sleep == other.Sleep && Intensity == other.Intensity && Solid == other.Solid;
+            && Dim == other.Dim && Idle == other.Idle && Sleep == other.Sleep && Intensity == other.Intensity && Solid == other.Solid
+            && Background == other.Background && TypingPreset == other.TypingPreset
+            && (TypingPreset == null || TypingSeconds == other.TypingSeconds);
     }
 }
 

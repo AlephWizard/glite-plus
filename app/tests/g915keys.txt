@@ -49,7 +49,7 @@ open
   8100 fn5  00 04
   8040 fn1
   8071 fn0  FF FF
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Direction=- (off) Brightness=80 Speed=53 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=53 Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick View Bindings
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Key bindings=- G-Shift layer=off Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 pick F1 Disabled
@@ -152,4 +152,4 @@ open
   8100 fn5  00 01 00 EF
   8040 fn1
   8071 fn0  FF FF
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Cycle Solid color=off (off) Direction=- (off) Brightness=80 Speed=53 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Cycle Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=53 Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min

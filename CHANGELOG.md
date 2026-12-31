@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (this copy)
+
+### Added
+
+- Rain and Echo: a background colour for the keys they leave dark.
+- Keyboards with stream effects: While typing, switch to another preset, and back some seconds after the last key press.
+
 ## [0.1.33-beta] - 2026-12-30
 
 ### Changed

@@ -426,6 +426,13 @@ abstract class DevicePage : Control, IPage
 
     protected virtual void RevertBesidesPreset() { }
 
+    // The device's presets, for a setting that names one. A preset renamed is renamed in the text of the others, and in the settings shown.
+    protected List<string> PresetNames() { return presets.Names().ToList(); }
+    protected string PresetText(string name) { return presets.Text(name); }
+    protected string PickedPreset { get { return loaded; } }
+    protected virtual string PresetRenamed(string text, string oldName, string newName) { return text; }
+    protected virtual void PresetRenamed(string oldName, string newName) { }
+
     protected virtual bool Keepable { get { return true; } }
 
     protected void Edited() { touched = true; ShowSets(); }
@@ -952,7 +959,15 @@ abstract class DevicePage : Control, IPage
         {
             var old = renaming;
             presets.Rename(old, name);
+            foreach (var other in presets.Names().ToList())
+            {
+                string text = presets.Text(other), renamed = PresetRenamed(text, old, name);
+                if (renamed != text) presets.Store(other, renamed);
+            }
+            foreach (var draft in drafts.Values)
+                for (int i = 0; i < draft.Length; i++) draft[i] = PresetRenamed(draft[i], old, name);
             if (loaded == old) loaded = name;
+            Learn(() => PresetRenamed(old, name));
             EndName();
             LoadSets(name);
             Briefly("Renamed the preset to " + name);

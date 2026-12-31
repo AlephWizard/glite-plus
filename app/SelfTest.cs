@@ -822,6 +822,64 @@ static class SelfTest
     }
 
     [STAThread]
+    // A live effect's background and its typing preset: their text, a renamed preset, and the switch at a key press and back.
+    static void CheckTypingPreset()
+    {
+        int level;
+        var plain = new Lighting { Effect = 0xE3, Color = 0x00FF40, Period = 1200, Direction = 2, Intensity = 50 };
+        Check(plain.ToText(100) == "227,00FF40,1200,2,50,60,300,100,50", "a live effect's text without a background is as before");
+        Check(Lighting.FromText("227,00FF40,1200,2,50,60,300,100,50", out level).Same(plain), "and an older preset still reads the same");
+        var rain = plain.Clone();
+        rain.Background = 0x003010;
+        rain.TypingPreset = "Bureau, actif #1|é!~;";
+        rain.TypingSeconds = 10;
+        string text = rain.ToText(100);
+        Check(text.IndexOfAny("|#!~=".ToCharArray()) < 0 && Lighting.FromText(text, out level).Same(rain) && level == 100,
+            "a background and a typing preset of any name go through a preset's text");
+        var renamed = Lighting.FromText(Lighting.RenamePreset(text, rain.TypingPreset, "Actif"), out level);
+        Check(renamed.TypingPreset == "Actif" && renamed.Background == 0x003010 && Lighting.RenamePreset(text, "Bureau", "Actif") == text,
+            "a renamed preset is renamed where it's named, and only there");
+        Check(!plain.Same(rain), "a background and a typing preset are a change");
+
+        // Two keys far apart: A (usage 04) and P (usage 13).
+        var field = new KeyField { Ids = new[] { GameModeKeys.LightingId(0x04), GameModeKeys.LightingId(0x13) }, X = new[] { 0f, 1f }, Y = new[] { 0f, 0f } };
+        var colors = new int[2];
+        var echo = new Lighting { Effect = 0xE1, Color = 0xFF0000, Period = 1000, Intensity = 0, Background = 0x004010 };
+        rain.TypingSeconds = 3;
+        // No drops: a direction and an intensity can't stop them, so the resting effect is an echo that hears nothing, in another colour.
+        var resting = new Lighting { Effect = 0xE1, Color = 0x0000FF, Period = 200, Intensity = 0, Background = 0x00A040, TypingSeconds = 3 };
+        using (var switched = new SwitchedEffect(0xE1, 0xE1))
+        {
+            switched.Set(resting, echo);
+            switched.Frame(field, 0, 0.04, colors);
+            Check(colors[0] == 0x00A040 && colors[1] == 0x00A040, "at rest, the background is on every key");
+            switched.Pressed(0x04);
+            switched.Frame(field, 1, 0.2, colors);
+            Check(colors[0] == 0xFF0000 && colors[1] == 0x004010, "the first key pressed lights at once, over the typing preset's background");
+            switched.Frame(field, 1.5, 0.04, colors);
+            Check(colors[0] == ScreenCapture.Blend(0x004010, 0xFF0000, 0.5) && colors[1] == 0x004010, "it fades to the background");
+            switched.Frame(field, 3.9, 0.04, colors);
+            Check(colors[0] == 0x004010, "the typing preset stays until its seconds are over");
+            switched.Frame(field, 4.1, 0.25, colors);
+            Check(colors[1] != 0x004010 && colors[1] != 0x00A040, "then it fades to the resting one");
+            for (int i = 0; i < 4; i++) switched.Frame(field, 4.4 + i * 0.25, 0.25, colors);
+            Check(colors[0] == 0x00A040 && colors[1] == 0x00A040, "which is back a second later");
+        }
+        var drops = LiveEffects.Make(0xE3);
+        drops.Set(rain);
+        var many = new KeyField { Ids = Enumerable.Range(1, 60).ToArray(), X = Enumerable.Range(0, 60).Select(i => i % 20 / 19f).ToArray(),
+            Y = Enumerable.Range(0, 60).Select(i => i / 20 / 2f).ToArray() };
+        var rainColors = new int[60];
+        bool dark = false, dropped = false;
+        for (int i = 0; i < 200; i++)
+        {
+            drops.Frame(many, i * 0.04, 0.04, rainColors);
+            dark |= rainColors.Any(color => (color >> 8 & 0xFF) < 0x30);
+            dropped |= rainColors.Any(color => (color >> 8 & 0xFF) > 0x80);
+        }
+        Check(!dark && dropped, "rain falls over its background, which no key goes under");
+    }
+
     static int Main(string[] args)
     {
         Latency.Ms = 0;
@@ -863,6 +921,7 @@ static class SelfTest
             if (effect.Speed) Check(back.Period == lighting.Period, effect.Name + " period");
             if (effect.Direction) Check(back.Direction == 6, effect.Name + " direction");
         }
+        CheckTypingPreset();
         var fake = new FakeHidpp();
         Check(G515Profile.Decode(G515Profile.Snapshot(fake).FactoryProfile).Effect == G515Profile.PulsarPoint, "fake starts on factory profile");
         var blue = new Lighting { Effect = 0x0A, Color = 0x3080FF, Period = 3000, Dim = 25, Idle = 30, Sleep = 600 };

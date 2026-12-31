@@ -1,0 +1,150 @@
+open
+  4540 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  01
+  8101 fn8  01 01 00 63
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fnC  00 30
+  8101 fnC  00 40
+  8101 fnC  00 50
+  8101 fnC  00 60
+  8101 fn8  01 00 00 10
+  8101 fnC
+  8101 fn8  00 08 00 63
+  8101 fn8  00 00 00 10
+  8040 fn1
+  8071 fn0  FF FF
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Pulsar Point Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
+pick Effect Echo
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Echo <Color FFFFFF> Solid color=off (off) Background=off Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Color FF2020
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=off Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Background
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Your background> Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Background 30D050
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+a frame at rest
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8101 fn6  05
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8081 fn6  30 D0 50 26 37 38 39 3A 3B 3C 3D 3E 3F 40 41 42
+  8081 fn6  30 D0 50 43 44 45 32 1B 1C 1D 1E 1F 20 21 22 23
+  8081 fn6  30 D0 50 24 2A 2B 27 46 47 48 28 11 17 05 12 14
+  8081 fn6  30 D0 50 19
+  8081 fn7
+  1004 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Live only." [Report] [Backups] [Save] [Cancel] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+type Active
+  = status "Live only." [Report] [Backups] [Save] [Cancel] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Save
+  = status "Saved the preset Active" [Report] [Backups] G-Lite preset=Active [Update (off)] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick G-Lite preset –
+  8071 fn5  01
+  8101 fn6  03
+  8040 fn2  00 64
+  8101 fn6  05
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn5  01
+  8101 fn6  03
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Pulsar Point Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=71 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
+pick Effect Rain
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=off Live direction=Down Brightness=100 Speed=67 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Background
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick While typing, switch to Active
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Active Switch back after=5 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick Switch back after 10 s
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Active Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Live only." [Report] [Backups] [Save] [Cancel] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Active Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+type Resting
+  = status "Live only." [Report] [Backups] [Save] [Cancel] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Active Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Save
+  = status "Saved the preset Resting" [Report] [Backups] G-Lite preset=Resting [Update (off)] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Active Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick G-Lite preset Active
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=Active [Update (off)] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+menu More preset actions > Rename…
+  menu: Save as new preset… | Rename… | Delete
+  = status "Live only." [Report] [Backups] [Save] [Cancel] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+type Work, typing
+  = status "Live only." [Report] [Backups] [Save] [Cancel] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Save
+  = status "Renamed the preset to Work, typing" [Report] [Backups] G-Lite preset=Work, typing [Update (off)] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick G-Lite preset Resting
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=Resting [Update (off)] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Work, typing Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick Effect Echo
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=Resting • [Update] […] Effect=Echo <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=- (off) Brightness=100 Speed=64 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Work, typing Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+a frame at rest, with a typing preset
+  8101 fn6  05
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8081 fn6  59 59 59 26 37 38 39 3A 3B 3C 3D 3E 3F 40 41 42
+  8081 fn6  59 59 59 43 44 45 32 1B 1C 1D 1E 1F 20 21 22 23
+  8081 fn6  59 59 59 24 2A 2B 27 46 47 48 28 11 17 05 12 14
+  8081 fn6  59 59 59 19
+  8081 fn7
+  = status "Live only." [Report] [Backups] G-Lite preset=Resting • [Update] […] Effect=Echo <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=- (off) Brightness=100 Speed=64 [Revert] [Save to keyboard (off)] Intensity=50 While typing, switch to=Work, typing Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+press Revert changes
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=Resting [Update (off)] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Work, typing Switch back after=10 s Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick G-Lite preset Work, typing
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=Work, typing [Update (off)] […] Effect=Echo <Color FF2020> Solid color=off (off) Background=on <Background 30D050> Live direction=- (off) Brightness=100 Speed=71 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+menu More preset actions > Delete
+  menu: Save as new preset… | Rename… | Delete
+  8071 fn5  01
+  8101 fn6  03
+  8040 fn2  00 64
+  8101 fn6  05
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn5  01
+  8101 fn6  03
+  = status "Deleted the preset Work, typing" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Pulsar Point Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=71 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
+pick G-Lite preset Resting
+  8040 fn1
+  = status "Live only." [Report] [Backups] G-Lite preset=Resting [Update (off)] […] Effect=Rain <Color FFFFFF> Solid color=off (off) Background=on <Your background> Live direction=Down Brightness=100 Speed=67 [Revert (off)] [Save to keyboard (off)] Intensity=50 While typing, switch to=Work, typing Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+pick Effect Wave
+  8040 fn1
+  8101 fn6  05
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 02 01
+  = status "Not saved to the keyboard" [Report] [Backups] G-Lite preset=Resting • [Update] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Down Brightness=100 Speed=79 [Revert] [Save to keyboard] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
+quit
+  8040 fn2  00 64
+  8071 fn5  01
+  8101 fn6  03
+  = status "Not saved to the keyboard" [Report] [Backups] G-Lite preset=Resting • [Update] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Down Brightness=100 Speed=79 [Revert] [Save to keyboard] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
