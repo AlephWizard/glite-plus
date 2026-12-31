@@ -33,7 +33,8 @@ class KeyboardPage : DevicePage
     readonly Toggle livePause, liveBattery, solidToggle, backgroundToggle;
     readonly RowText backgroundRow, backgroundColorRow, typingRow, typingSecondsRow;
     readonly ColorRow backgroundColors;
-    readonly Dropdown typingBox, typingSecondsBox;
+    readonly RowText slotRow;
+    readonly Dropdown typingBox, typingSecondsBox, slotBox;
     static readonly int[] TypingSeconds = { 3, 5, 10, 30, 60 };
     static readonly string[] TypingSecondsText = { "3 s", "5 s", "10 s", "30 s", "1 min" };
     // The live effect the typing preset holds, read at each refresh; null without one.
@@ -60,6 +61,7 @@ class KeyboardPage : DevicePage
     // The Effect dropdown's ids, in order: the keyboards' own effects, then the Screen effect and the live ones on keyboards with 0x8081.
     readonly List<byte> effectIds;
     LiveEffect animation;
+    KeyPainter painter;
     byte animationId;
     KeyField keyField;
     Stopwatch animationClock;
@@ -300,7 +302,7 @@ class KeyboardPage : DevicePage
         // Lighting: Per zone and Part on a keyboard with a light bar; Solid color and the two pause switches (Audio's, and every live
         // effect's and Screen's) on one with live effects.
         const int rowHeight = Ui.RowHeight;
-        int lightRows = 5 + (Parts ? 2 : 0) + (kind.Intensity || canScreen ? 1 : 0) + (canScreen ? 7 : 0);
+        int lightRows = 5 + (Parts ? 2 : 0) + (kind.Intensity || canScreen ? 1 : 0) + (canScreen ? 7 + (slotPicker != null ? 1 : 0) : 0);
         int sectionTop = 0;
         lightHeight = lightRows * rowHeight + (canScreen ? ScreenHeight : 0);
         var light = lightBox = Rows.Section(sheet, "Lighting", ref sectionTop, new RoundedBox(), lightHeight, out lightHead);
@@ -320,48 +322,7 @@ class KeyboardPage : DevicePage
         effects = Rows.Dropdown(light, y, "Effect");
         effects.Items.AddRange(names);
         effects.Badge = i => effectIds[i] == ScreenEffect || LiveEffects.Is(effectIds[i]) ? "Stream" : null;
-        effects.Picked += i =>
-        {
-            byte id = effectIds[i];
-            if (id == ScreenEffect || LiveEffects.Is(id))
-            {
-                part = 0;
-                bar = null;
-                bool was = Screening;
-                byte before = current.Effect;
-                var liveInfo = LiveEffects.Info(id);
-                current.Effect = id;
-                if (liveInfo != null && liveInfo.Speed && (current.Period < liveInfo.MinPeriod || current.Period > liveInfo.MaxPeriod))
-                    current.Period = liveInfo.DefaultPeriod;
-                // The keyboard's intensity (100) means the most of a live effect's density or height; each starts in the middle.
-                if (liveInfo != null && !LiveEffects.Is(before)) current.Intensity = LiveEffects.DefaultIntensity;
-                if (liveInfo != null) liveSettings = true;
-                if (liveInfo == null || !liveInfo.OffersSolid) current.Solid = false;
-                if (liveInfo == null || !liveInfo.Background) current.Background = 0;
-                if (liveInfo == null) current.TypingPreset = null;
-                if (liveInfo != null && liveInfo.Direction && before != id) current.Direction = LiveEffects.DefaultDirection(id);
-                if (!was) ScreenOn();
-                else if (before != id) SoftwareSwitched();
-                Changed(true);
-                return;
-            }
-            // A live effect's period and intensity mean something else (Aurora's 20 s turn, Rain's density), so after one, even through
-            // the Screen effect, the keyboard's effect starts at its own defaults. A keyboard without the slider always sends 100.
-            bool fromLive = liveSettings;
-            liveSettings = false;
-            if (Screening) ScreenOff();
-            var effect = G515Profile.EffectById(id);
-            var target = Target();
-            target.Effect = effect.Id;
-            if (effect.Speed && (fromLive || target.Period < effect.MinPeriod || target.Period > effect.MaxPeriod))
-                target.Period = effect.DefaultPeriod;
-            if (fromLive || !(kind.Intensity && effect.Intensity)) target.Intensity = 100;
-            target.Solid = false;
-            target.Background = 0;
-            target.TypingPreset = null;
-            if (fromLive && Array.IndexOf(directionValues, target.Direction) < 0) target.Direction = 1;
-            Changed(true);
-        };
+        effects.Picked += PickEffect;
         y += rowHeight;
         // The Screen effect's rows follow Effect, shown only while it runs (PlaceSections). A keyboard without the effect gets them in a
         // box that isn't shown, as the code that uses them doesn't check.
@@ -514,6 +475,13 @@ class KeyboardPage : DevicePage
             batteryRow = Rows.Row(light, y, "Pause stream effect on low battery", "");
             liveBattery = Rows.Toggle(light, y, "Pause on low battery");
             liveBattery.Changed += () => { setup.PauseOnBattery = liveBattery.Checked; ScreenChanged(); };
+            if (slotPicker != null)
+            {
+                y += rowHeight;
+                slotRow = Rows.Row(light, y, "Preset for this M key", "Picked when M1, M2 or M3 is pressed");
+                slotBox = Rows.Dropdown(light, y, "Preset for this M key");
+                slotBox.Picked += i => Settings.Set(SlotPreset(running), i > 0 ? slotBox.Items[i] : "");
+            }
         }
         if (canScreen)
             foreach (Control control in light.Controls)
@@ -643,7 +611,9 @@ class KeyboardPage : DevicePage
         }
         if (keysShown)
         {
-            keyBindings = new KeyBindingsSection(this, sheet, kind.Keys, BodyTop, PictureHeight, kind.GKeys != null ? "G keys" : "Key binding");
+            keyBindings = new KeyBindingsSection(this, sheet, kind.Keys, BodyTop, PictureHeight, kind.GKeys != null ? "G keys" : "Key binding",
+                canScreen && kind.GKeys != null);
+            if (keyBindings.Colors != null) keyBindings.Colors.Painted += PaintKeys;
             // The hint (saved on Save, or the keys to press while one is recorded) at the bottom left, above the footer.
             var keysHint = Value(sheet, 20, 0, Rows.Width);
             keysHint.TextAlign = ContentAlignment.TopLeft;
@@ -698,6 +668,68 @@ class KeyboardPage : DevicePage
         if (active == "1") { current.Effect = ScreenEffect; ScreenOn(); }
         else if (kept != null && LiveEffects.Is(kept.Effect)) { current = kept; liveSettings = true; ScreenOn(); }
         RefreshControls();
+    }
+
+    void PickEffect(int i)
+    {
+        byte id = effectIds[i];
+        if (id == ScreenEffect || LiveEffects.Is(id))
+        {
+            part = 0;
+            bar = null;
+            bool was = Screening;
+            byte before = current.Effect;
+            var liveInfo = LiveEffects.Info(id);
+            current.Effect = id;
+            if (liveInfo != null && liveInfo.Speed && (current.Period < liveInfo.MinPeriod || current.Period > liveInfo.MaxPeriod))
+                current.Period = liveInfo.DefaultPeriod;
+            // The keyboard's intensity (100) means the most of a live effect's density or height; each starts in the middle.
+            if (liveInfo != null && !LiveEffects.Is(before)) current.Intensity = LiveEffects.DefaultIntensity;
+            if (liveInfo != null) liveSettings = true;
+            if (liveInfo == null || !liveInfo.OffersSolid) current.Solid = false;
+            if (liveInfo == null || !liveInfo.Background) current.Background = 0;
+            if (liveInfo == null) current.TypingPreset = null;
+            if (liveInfo == null) current.Keys = null;
+            if (liveInfo != null && liveInfo.Direction && before != id) current.Direction = LiveEffects.DefaultDirection(id);
+            if (!was) ScreenOn();
+            else if (before != id) SoftwareSwitched();
+            Changed(true);
+            return;
+        }
+        // A live effect's period and intensity mean something else (Aurora's 20 s turn, Rain's density), so after one, even through
+        // the Screen effect, the keyboard's effect starts at its own defaults. A keyboard without the slider always sends 100.
+        bool fromLive = liveSettings;
+        liveSettings = false;
+        if (Screening) ScreenOff();
+        var effect = G515Profile.EffectById(id);
+        var target = Target();
+        target.Effect = effect.Id;
+        if (effect.Speed && (fromLive || target.Period < effect.MinPeriod || target.Period > effect.MaxPeriod))
+            target.Period = effect.DefaultPeriod;
+        if (fromLive || !(kind.Intensity && effect.Intensity)) target.Intensity = 100;
+        target.Solid = false;
+        target.Background = 0;
+        target.TypingPreset = null;
+        target.Keys = null;
+        if (fromLive && Array.IndexOf(directionValues, target.Direction) < 0) target.Direction = 1;
+        Changed(true);
+    }
+
+    // The keys' own colours need a live effect under them: any other gives way to Per key, a still colour staying on the other keys.
+    void PaintKeys(List<int> ids, KeyPaint paint)
+    {
+        if (Sampling || broken) return;
+        if (!Screening)
+        {
+            if (paint == null) return;
+            int still = Known() && bar == null && current.Effect == 0x01 ? current.Color : 0;
+            PickEffect(effectIds.IndexOf(LiveEffects.PerKeyId));
+            current.Background = still;
+        }
+        var keys = current.Keys == null ? new Dictionary<int, KeyPaint>() : new Dictionary<int, KeyPaint>(current.Keys);
+        foreach (int id in ids) if (paint == null) keys.Remove(id); else keys[id] = paint;
+        current.Keys = keys.Count == 0 ? null : keys;
+        Changed(true);
     }
 
     Lighting Target() { return part == 2 && bar != null ? bar : current; }
@@ -802,6 +834,8 @@ class KeyboardPage : DevicePage
     {
         if (animation != null) animation.Dispose();
         animation = null;
+        if (painter != null) painter.Dispose();
+        painter = null;
         animationProblem = null;
         sentColors = null;
     }
@@ -996,12 +1030,16 @@ class KeyboardPage : DevicePage
             if (animation == null) return;
         }
         if (keyField == null) keyField = KeyField.From(picture);
+        if (painter == null) painter = new KeyPainter();
+        painter.Set(current.Keys);
         if (switched != null) switched.Set(current, typing); else animation.Set(current);
         double seconds = animationClock.Elapsed.TotalSeconds, elapsed = Math.Min(0.25, seconds - lastFrame);
         lastFrame = seconds;
         var frameColors = new int[keyField.Count];
         animation.Frame(keyField, seconds, elapsed, frameColors);
-        if (animation.Problem != animationProblem) { animationProblem = animation.Problem; statusDirty = true; }
+        painter.Draw(keyField, seconds, frameColors);
+        var problem = animation.Problem ?? painter.Problem;
+        if (problem != animationProblem) { animationProblem = problem; statusDirty = true; }
         ShowAnimation(frameColors);
         // Lost and Failed, on the device's thread, drop the map to force a full frame; this frame keeps the one it took.
         var lastSent = sentColors;
@@ -1349,8 +1387,14 @@ class KeyboardPage : DevicePage
 
     protected override string PresetRenamed(string text, string oldName, string newName) { return Lighting.RenamePreset(text, oldName, newName); }
 
+    protected override void PresetsChanged() { RefreshControls(); }
+
+    // The preset an M key picks, by its profile's number: slot.<device>.<number>.
+    string SlotPreset(int sector) { return "slot." + found.SettingsKey + "." + sector; }
+
     protected override void PresetRenamed(string oldName, string newName)
     {
+        for (int sector = 1; sector <= 3; sector++) if (Settings.Get(SlotPreset(sector)) == oldName) Settings.Set(SlotPreset(sector), newName);
         if (current.TypingPreset == oldName) current.TypingPreset = newName;
         if (Screening) Settings.Set(Active, ActiveText);
         RefreshControls();
@@ -1469,6 +1513,18 @@ class KeyboardPage : DevicePage
             typingRow.Hint.Text = liveEffect && current.TypingPreset != null && typing == null ? "This preset has no stream effect anymore"
                 : liveEffect && choices.Count == 0 ? "Save another preset with a stream effect first"
                 : "Another preset with a stream effect";
+            if (slotBox != null)
+            {
+                bool slotKnown = running != 0 && slots.Count > 1;
+                slotRow.Title.Text = slotKnown ? "Preset for M" + running : "Preset for this M key";
+                slotBox.Items.Clear();
+                slotBox.Items.Add("Off");
+                slotBox.Items.AddRange(PresetNames());
+                slotBox.Index = slotKnown ? Math.Max(0, slotBox.Items.IndexOf(Settings.Get(SlotPreset(running)), 1)) : -1;
+                slotBox.Enabled = slotKnown;
+                slotBox.Invalidate();
+                slotRow.Enable(slotKnown);
+            }
             bool switches = liveEffect && typing != null;
             typingSecondsBox.Index = switches ? Nearest(TypingSeconds, current.TypingSeconds) : -1;
             typingSecondsBox.Enabled = switches;
@@ -1619,6 +1675,7 @@ class KeyboardPage : DevicePage
             bool screening = Screening;
             if (keyActions == null || pickedSlot >= keyActions.Length) pickedSlot = -1;
             keyBindings.Enabled = keyActions != null;
+            if (keyBindings.Colors != null) keyBindings.Colors.Show(current.Keys, !Sampling && !broken);
             // The G keys are all bound to something (G1 types F1 as it came): only a KeyFiles keyboard's bound keys are outlined.
             keyBindings.Show(keyActions == null || !kind.KeyFiles ? new int[0]
                 : Enumerable.Range(0, keyActions.Length).Where(Bound), pickedSlot);
@@ -1655,6 +1712,7 @@ class KeyboardPage : DevicePage
     public override void Hidden()
     {
         if (game != null) game.EndWait();
+        if (keyBindings != null && keyBindings.Colors != null) keyBindings.Colors.EndCatch();
         if (macrosView != null) macrosView.Close();
         placingBody = null;
         if (buttonRows != null) buttonRows.ShiftOff();
@@ -2223,6 +2281,8 @@ class KeyboardPage : DevicePage
     {
         if (sector == running && !again) return;
         if (picked) LogUserAction("Switch to M" + sector);
+        // First, while the lighting is still the preset's: its unsaved changes are kept as a draft.
+        DropPreset();
         running = sector;
         // A live effect or the Screen effect stops too: the keyboard shows the new profile's lighting (decided 2026-11-21).
         if (Screening)
@@ -2231,7 +2291,6 @@ class KeyboardPage : DevicePage
             current = stored != null ? stored.Clone() : new Lighting();
             liveSettings = false;
         }
-        DropPreset();
         Settings.Remove(Remembered);
         bar = null;
         part = 0;
@@ -2247,6 +2306,8 @@ class KeyboardPage : DevicePage
             claimed = false;
             if (picked) KeyboardCalls.RunSector(hidpp, sector);
         });
+        string preset = Settings.Get(SlotPreset(sector));
+        if (PresetNames().Contains(preset)) PickAfterLoad(preset);
         Load();
     }
 

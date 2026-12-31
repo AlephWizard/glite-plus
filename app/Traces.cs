@@ -610,6 +610,83 @@ static class Traces
         }
     }
 
+    // A preset for each M key, on a G815 with stream effects.
+    static string MKeys()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g815", Name = "G815 RGB MECHANICAL GAMING KEYBOARD", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x4522, 0x4540, 0x8040, 0x8071, 0x8081, 0x8100 }
+        };
+        KeyboardPage page = null;
+        using (var script = Begin(() => page = (KeyboardPage)DeviceTable.For(found).Make(found, new FakeG915())))
+        {
+            script.Pick("View", "Bindings");
+            script.Pick("Quick selection", "Arrows");
+            script.Press("Key color FF2020");
+            script.Pick("View", "Settings");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Moves");
+            script.Press("Save");
+            script.Pick("Effect", "Rain");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Drops");
+            script.Press("Save");
+            script.Pick("Preset for this M key", "Drops");
+            script.Pick("Onboard profile", "M2");
+            script.Pick("Preset for this M key", "Moves");
+            script.Pick("Onboard profile", "M1");
+            script.Pick("Onboard profile", "M2");
+            script.Menu("More preset actions", "Rename…");
+            script.Type("Arrows");
+            script.Press("Save");
+            script.Pick("Onboard profile", "M3");
+            script.Pick("Onboard profile", "M2");
+            script.Do("quit", () => page.Exiting());
+            return script.Text;
+        }
+    }
+
+    // Keys given their own colours in the Bindings view, over Per key, then over Rain.
+    static string KeyColors()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g815", Name = "G815 RGB MECHANICAL GAMING KEYBOARD", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x4522, 0x4540, 0x8040, 0x8071, 0x8081, 0x8100 }
+        };
+        KeyboardPage page = null;
+        using (var script = Begin(() => page = (KeyboardPage)DeviceTable.For(found).Make(found, new FakeG915())))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color 30D050");
+            script.Pick("View", "Bindings");
+            script.Pick("Quick selection", "WASD");
+            script.Press("Key color FF2020");
+            script.Press("Deselect the keys");
+            script.Click("G1");
+            script.Click("Esc");
+            script.Pick("Effect of these keys", "Breathe");
+            script.Press("Key color 3080FF");
+            script.Click("Esc");
+            script.Press("Remove these keys' color");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Own");
+            script.Press("Save");
+            script.Pick("View", "Settings");
+            script.Pick("Effect", "Rain");
+            script.Pick("Onboard profile", "M2");
+            script.Pick("G-Lite preset", "Own");
+            script.Press("Revert");
+            script.Pick("View", "Bindings");
+            script.Pick("Quick selection", "Arrows");
+            script.Pick("Effect of these keys", "Echo");
+            script.Press("Key color FFD000");
+            script.Do("quit", () => page.Exiting());
+            return script.Text;
+        }
+    }
+
     static string G815()
     {
         var found = new FoundDevice
@@ -4366,6 +4443,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g915", G915);
         yield return new KeyValuePair<string, Func<string>>("g815", G815);
         yield return new KeyValuePair<string, Func<string>>("typing", Typing);
+        yield return new KeyValuePair<string, Func<string>>("mkeys", MKeys);
+        yield return new KeyValuePair<string, Func<string>>("keycolors", KeyColors);
         yield return new KeyValuePair<string, Func<string>>("g815macro", G815Macro);
         yield return new KeyValuePair<string, Func<string>>("g915macro", G915Macro);
         yield return new KeyValuePair<string, Func<string>>("g915game", G915Game);

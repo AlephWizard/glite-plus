@@ -90,8 +90,11 @@ sealed class KeyBindingsSection
     public Func<int, int> SlotOf = id => -1;
     public Func<int, int> IdOf = slot => -1;
     public event Action<int> Picked;
+    // The keys' own colours, above the box, on a keyboard with live effects and G keys; null without.
+    public readonly KeyColorsSection Colors;
 
-    public KeyBindingsSection(DevicePage page, Control sheet, KeyLayout keyLayout, int pictureTop, int pictureHeight, string title)
+    public KeyBindingsSection(DevicePage page, Control sheet, KeyLayout keyLayout, int pictureTop, int pictureHeight, string title,
+        bool colors)
     {
         picture = Ui.Add(page, new KeyPicture(keyLayout) { Picking = true, AccessibleName = "Key bindings" }, 20, pictureTop, Rows.Width,
             pictureHeight);
@@ -99,6 +102,7 @@ sealed class KeyBindingsSection
         picture.CanPick = id => Enabled && SlotOf(id) >= 0;
         picture.IdPicked += id => { int slot = SlotOf(id); if (slot >= 0 && Picked != null) Picked(slot); };
         int top = 0;
+        if (colors) Colors = new KeyColorsSection(page, sheet, picture, ref top);
         Box = Rows.Section(sheet, title, ref top, new RoundedBox(), Ui.RowHeight, out Heading);
         Height = top;
     }
@@ -107,7 +111,14 @@ sealed class KeyBindingsSection
 
     public bool Enabled { get; set; }
 
-    public bool Shown { set { Heading.Visible = Box.Visible = picture.Visible = value; } }
+    public bool Shown
+    {
+        set
+        {
+            Heading.Visible = Box.Visible = picture.Visible = value;
+            if (Colors != null) Colors.Shown = value;
+        }
+    }
 
     public void SetLayout(KeyLayout keyLayout) { picture.SetModel(keyLayout); }
 
@@ -117,6 +128,7 @@ sealed class KeyBindingsSection
     public void Show(IEnumerable<int> markedSlots, int pickedSlot)
     {
         picture.MarkedIds = new HashSet<int>(markedSlots.Select(slot => IdOf(slot)).Where(id => id >= 0));
+        if (Colors != null) return;
         int pickedId = pickedSlot >= 0 ? IdOf(pickedSlot) : -1;
         picture.PickedIds = pickedId >= 0 ? new HashSet<int> { pickedId } : new HashSet<int>();
         picture.Invalidate();

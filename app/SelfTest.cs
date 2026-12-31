@@ -882,6 +882,39 @@ static class SelfTest
             for (int i = 0; i < 4; i++) switched.Frame(field, 4.4 + i * 0.25, 0.25, colors);
             Check(colors[0] == 0x00A040 && colors[1] == 0x00A040, "which is back a second later");
         }
+        // AZERTY: A and Q, W and Z change places, M is right of L.
+        var codes = new Dictionary<char, int> { { 'A', 0x10 }, { 'Q', 0x1E }, { 'Z', 0x11 }, { 'W', 0x2C }, { 'M', 0x27 } };
+        var scanCode = KeyGroups.ScanCode;
+        KeyGroups.ScanCode = letter => codes.ContainsKey(letter) ? codes[letter] : 0;
+        var letters = KeyGroups.Usages(1);
+        KeyGroups.ScanCode = scanCode;
+        Check(letters.Distinct().Count() == 26 && letters.Contains(0x33) && !letters.Contains(0x10), "the letters are where the layout has them");
+        var painted = new Lighting { Effect = 0xE6, Background = 0x003010, Keys = new Dictionary<int, KeyPaint>
+        {
+            { 0x01, new KeyPaint { Color = 0xFF0000 } }, { 0xB4, new KeyPaint { Color = 0x0000FF, Effect = KeyPaint.Echo } }
+        } };
+        Check(painted.ToText(80).EndsWith(",k0FF0000.1/30000FF.B4") && Lighting.FromText(painted.ToText(80), out level).Same(painted)
+            && !painted.Same(new Lighting { Effect = 0xE6, Background = 0x003010 }), "the keys' own colours go through a preset's text");
+        var pair = new KeyField { Ids = new[] { 0x01, 0x02 }, X = new[] { 0f, 1f }, Y = new[] { 0f, 0f } };
+        var pairColors = new int[2];
+        using (var painter = new KeyPainter())
+        {
+            var under = LiveEffects.Make(0xE6);
+            under.Set(painted);
+            painter.Set(painted.Keys);
+            under.Frame(pair, 0, 0.04, pairColors);
+            painter.Draw(pair, 0, pairColors);
+            Check(pairColors[0] == 0xFF0000 && pairColors[1] == 0x003010, "a key has its own colour, the others the background");
+            painter.Set(new Dictionary<int, KeyPaint> { { 0x01, new KeyPaint { Color = 0xFF0000, Effect = KeyPaint.Echo } },
+                { 0x02, new KeyPaint { Color = 0x00FF00, Effect = KeyPaint.Breathe } } });
+            under.Frame(pair, 1.5, 0.04, pairColors);
+            painter.Draw(pair, 1.5, pairColors);
+            Check(pairColors[0] == 0x003010 && pairColors[1] == 0, "one that lights when pressed waits, one that breathes goes dark");
+            painter.Pressed(0x04);
+            under.Frame(pair, 2, 0.04, pairColors);
+            painter.Draw(pair, 2, pairColors);
+            Check(pairColors[0] == 0xFF0000, "pressed, it lights");
+        }
         var drops = LiveEffects.Make(0xE3);
         drops.Set(rain);
         var many = new KeyField { Ids = Enumerable.Range(1, 60).ToArray(), X = Enumerable.Range(0, 60).Select(i => i % 20 / 19f).ToArray(),

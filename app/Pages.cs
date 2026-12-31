@@ -432,6 +432,8 @@ abstract class DevicePage : Control, IPage
     protected string PickedPreset { get { return loaded; } }
     protected virtual string PresetRenamed(string text, string oldName, string newName) { return text; }
     protected virtual void PresetRenamed(string oldName, string newName) { }
+    // One was saved, renamed or deleted.
+    protected virtual void PresetsChanged() { }
 
     protected virtual bool Keepable { get { return true; } }
 
@@ -783,6 +785,7 @@ abstract class DevicePage : Control, IPage
         foreach (var presetName in presets.Names()) profiles.Items.Add(presetName);
         profiles.Index = select == null ? 0 : Math.Max(0, profiles.Items.IndexOf(select));
         ShowSets();
+        if (ready) PresetsChanged();
     }
 
     FlatButton MainButton()
@@ -918,6 +921,14 @@ abstract class DevicePage : Control, IPage
         restoring = false;
         profiles.Index = 0;
         ShowSets();
+    }
+
+    // After DropPreset: the preset to pick once the device's screen has loaded, as at the start.
+    protected void PickAfterLoad(string name)
+    {
+        remembered = name;
+        presets.Picked = name;
+        restoring = true;
     }
 
     void UpdateSet()
