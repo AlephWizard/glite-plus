@@ -85,6 +85,9 @@ static class Language
             return french;
         }
         if (text.EndsWith(".") && exact.TryGetValue(text.Substring(0, text.Length - 1), out french)) return french + ".";
+        // A list, only when each of its things is in the table: "and" is in many sentences too.
+        var things = text.Split(new[] { " and " }, StringSplitOptions.None).Select(Translate).ToArray();
+        if (things.Length > 1 && things.All(thing => thing != null)) return string.Join(" et ", things);
         foreach (var separator in Separators)
         {
             var parts = text.Split(new[] { separator }, StringSplitOptions.None);
@@ -124,7 +127,7 @@ static class Language
         "Cancel", "Annuler",
         "Save", "Enregistrer",
         "Delete", "Supprimer",
-        "Update", "Mettre à jour",
+        "Update", "Actualiser",
         "Reset", "Réinitialiser",
         "Revert", "Annuler",
         "Clear", "Effacer",
@@ -152,7 +155,11 @@ static class Language
         "{0} min", "{0} min",
         "{0} s", "{0} s",
         "{0} h", "{0} h",
-        "{0} and {1}", "{0} et {1}",
+        "DPI", "DPI",
+        "DPI button", "Bouton DPI",
+        "DPI, underneath", "DPI, dessous",
+        "1 byte", "1 octet",
+        "{0} bytes", "{0} octets",
         // Names of keys and buttons.
         "Enter", "Entrée",
         "Esc", "Échap",
@@ -176,8 +183,8 @@ static class Language
         "Left", "Gauche",
         "Down", "Bas",
         "Up", "Haut",
-        "In", "Au centre",
-        "Out", "Du centre",
+        "In", "Entrant",
+        "Out", "Sortant",
         "Keypad Enter", "Entrée (pavé num.)",
         "Keypad {0}", "{0} (pavé num.)",
         "Key {0}", "Touche {0}",
@@ -191,7 +198,7 @@ static class Language
         "Right Ctrl", "Ctrl droite",
         "Right Shift", "Maj droite",
         "Right Windows", "Windows droite",
-        "Light", "Lumière",
+        "Light", "Clair",
         "Game mode", "Mode jeu",
         "Wheel", "Molette",
         "Prev", "Préc.",
@@ -293,15 +300,14 @@ static class Language
         "Light bar", "Barre lumineuse",
         "Logo", "Logo",
         "Color", "Couleur",
-        "Color {0}", "Couleur {0}",
         "Pick a color", "Choisir une couleur",
         "Audio: one color at every height", "Audio : une seule couleur à toute hauteur",
         "Background", "Fond",
         "Background color", "Couleur du fond",
         "Rain and Echo: light the other keys too", "Pluie et Écho : éclaire aussi les autres touches",
         "Direction", "Direction",
-        "Center in", "Au centre",
-        "Center out", "Du centre",
+        "Center in", "Entrant",
+        "Center out", "Sortant",
         "Brightness", "Luminosité",
         "Speed", "Vitesse",
         "Intensity", "Intensité",
@@ -611,6 +617,7 @@ static class Language
         "Assign DPI Shift", "Définir comme DPI temporaire",
         "DPI Shift: {0}", "DPI temporaire : {0}",
         "Report rate", "Taux de rapport",
+        "{0} Hz report rate", "Taux de rapport : {0} Hz",
         "Report rate (Hz)", "Taux de rapport (Hz)",
         "Must be saved to take effect", "À enregistrer pour prendre effet",
         "Angle snapping", "Correction d'angle",
@@ -628,7 +635,7 @@ static class Language
         "1 is the most sensitive", "1 est le plus sensible",
         "Click haptics", "Retour haptique",
         "DPI lights", "Voyants DPI",
-        "After a change", "Après un changement",
+        "After a change", "Au changement",
         "From the profile", "Selon le profil",
         "Mouse's default", "Par défaut (souris)",
         "Factory", "Usine",
@@ -698,7 +705,7 @@ static class Language
         "Turning on {0} failed ({1}) and the profile list couldn't be put back; log.txt has it as it was.",
             "L'activation de {0} a échoué ({1}) et la liste des profils n'a pas pu être remise ; log.txt la contient telle qu'elle était.",
         // Every device's screen.
-        "G-Lite preset", "Préréglage G-Lite",
+        "G-Lite preset", "Préréglage",
         "Report", "Rapport",
         "Backups", "Sauvegardes",
         "New…", "Nouveau…",
@@ -708,7 +715,7 @@ static class Language
         "Type a name for the preset first", "Écris d'abord un nom pour le préréglage",
         "A preset name can't contain =", "Un nom de préréglage ne peut pas contenir =",
         "There's already a preset called {0}. Pick it and press Update to change it.",
-            "Il y a déjà un préréglage nommé {0}. Choisis-le et appuie sur Mettre à jour pour le changer.",
+            "Il y a déjà un préréglage nommé {0}. Choisis-le et appuie sur Actualiser pour le changer.",
         "Saved the preset {0}", "Préréglage {0} enregistré",
         "Updated the preset {0}", "Préréglage {0} mis à jour",
         "Renamed the preset to {0}", "Préréglage renommé en {0}",
@@ -820,7 +827,7 @@ static class Language
         "G-Lite is still running in the tray.", "G-Lite tourne toujours dans la zone de notification.",
         "Tray", "Zone de notification",
         "Tray icon", "Icône de notification",
-        "Add battery icon", "Ajouter une icône de batterie",
+        "Add battery icon", "Ajouter",
         "Battery icons", "Icônes de batterie",
         "Battery icon style", "Style de l'icône de batterie",
         "Keep G-Lite's logo while using battery icons", "Garder le logo G-Lite avec les icônes de batterie",

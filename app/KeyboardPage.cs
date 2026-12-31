@@ -2023,7 +2023,7 @@ class KeyboardPage : DevicePage
         }, () =>
         {
             if (free >= 0 && macrosView.Visible)
-                SubtitleNote("memory", (free * (size - 2)).ToString("N0", CultureInfo.InvariantCulture) + " bytes free");
+                SubtitleNote("memory", (free * (size - 2)).ToString("N0", Language.Culture) + " bytes free");
         }, message => { });
     }
 
