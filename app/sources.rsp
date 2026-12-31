@@ -83,5 +83,6 @@ TrayBattery.cs
 Screen.cs
 LiveEffects.cs
 KeyColors.cs
+TypingLayout.cs
 French.cs
 Services.cs

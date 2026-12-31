@@ -643,7 +643,7 @@ class KeyboardPage : DevicePage
             {
                 keyBindings.SlotOf = id => KeySlot(GameModeKeys.Code(id));
                 keyBindings.IdOf = slot => { int usage = SlotUsage(slot); return usage != 0 ? GameModeKeys.LightingIdOf(usage) : -1; };
-                keyBindings.Label = (id, name) => GameModeKeys.Typed(GameModeKeys.Code(id)) ?? name;
+                keyBindings.Label = (id, name) => TypingLayout.Typed(GameModeKeys.Code(id)) ?? name;
             }
         }
         // Macros go with the key rows: a KeyFiles keyboard without 0x1B05 has neither.

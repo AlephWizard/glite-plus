@@ -663,6 +663,10 @@ static class Traces
             script.Pick("View", "Bindings");
             script.Pick("Quick selection", "WASD");
             script.Press("Key color FF2020");
+            script.Pick("Keyboard layout", "AZERTY");
+            script.Pick("Quick selection", "Letters");
+            script.Pick("Quick selection", "ZQSD");
+            script.Pick("Keyboard layout", "Automatic");
             script.Press("Deselect the keys");
             script.Click("G1");
             script.Click("Esc");

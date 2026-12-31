@@ -152,6 +152,8 @@ static class Bindings
 
     public static string KeyName(int usage)
     {
+        var typed = TypingLayout.Typed(usage);
+        if (typed != null) return typed;
         if (usage >= 0x04 && usage <= 0x1D) return ((char)('A' + usage - 0x04)).ToString();
         if (usage >= 0x1E && usage <= 0x26) return ((char)('1' + usage - 0x1E)).ToString();
         if (usage >= 0x3A && usage <= 0x45) return "F" + (usage - 0x39);
@@ -197,6 +199,12 @@ static class Bindings
         // A6: a G300's, G600's or G9x's own entry with no HID++ 2.0 binding, kept as read.
         if (binding[0] == 0xA6) return "Other action";
         return BitConverter.ToString(binding).Replace("-", " ");
+    }
+
+    // The other way: the virtual key of a usage, None for one Usage doesn't map.
+    public static Keys KeyOf(int usage)
+    {
+        return usage == 0 ? Keys.None : (Keys)Enumerable.Range(1, 255).FirstOrDefault(virtualKey => Usage((Keys)virtualKey) == usage);
     }
 
     // The HID usage of a key Windows reports, for a keystroke binding; 0 for one G-Lite doesn't map.
@@ -726,13 +734,11 @@ static class BindingInput
         return new Input { Type = KeyboardType, Data = new InputData { Keyboard = keyboard } };
     }
 
-    // The virtual key of a binding's HID usage, the way Bindings.Usage maps them back; 0 for none.
+    // The virtual key of a binding's HID usage: the one Windows' layout has at that place, as if the key itself was pressed.
     static ushort VirtualKey(int usage)
     {
-        if (usage == 0) return 0;
-        for (int virtualKey = 1; virtualKey < 256; virtualKey++)
-            if (Bindings.Usage((Keys)virtualKey) == usage) return (ushort)virtualKey;
-        return 0;
+        uint key = TypingLayout.VirtualKey(usage);
+        return (ushort)(key != 0 ? key : (uint)Bindings.KeyOf(usage));
     }
 }
 

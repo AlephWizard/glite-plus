@@ -7,6 +7,8 @@
 - Rain and Echo: a background colour for the keys they leave dark.
 - Keyboards with stream effects: While typing, switch to another preset, and back some seconds after the last key press.
 - G815 and G915: a color and an effect (Static, Breathe, Cycle, or Echo: lit when pressed) for any keys, picked in the Bindings view by clicks, a drag, Quick selection (WASD, letters, arrows, all) or by pressing them. They show over the stream effect running, or over Per key, a new one that lights the other keys in one color. Kept in presets, not in the keyboard's memory.
+- G815 and G915: Keyboard layout, in the Bindings view's Key colors, names the keys as Windows' layout, AZERTY or QWERTY. Keystrokes and macro steps are named as they're typed too, instead of as on a US keyboard.
+- Keys pressed for Select by pressing keys, the Game view, a Keystroke or a macro are known by their place on the keyboard: on AZERTY, A no longer gives Q, nor M a comma.
 - Pressing an M key no longer loses the unsaved changes of the preset picked.
 - Keyboards with M keys and stream effects: a preset for each of M1, M2 and M3, picked when it's pressed.
 - The interface in French, as Windows is or as picked in Settings, Language. The screens of the G815, the G502 HERO and what every device shares; headsets, wheels, lights and MX devices stay partly in English, the logs and reports wholly.

@@ -257,6 +257,7 @@ class MainWindow : Form
         Ui.Style(topLine, () => topLine.BackColor = Theme.Border);
         topLine.BringToFront();
         Theme.Changed += Restyle;
+        TypingLayout.Changed += Restyle;
         ShowThemeHint();
         ShowUpdate(null);
         built = true;

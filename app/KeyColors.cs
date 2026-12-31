@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 // A key's own colour over the live effect: always, breathing, turning through every hue, or only once it's pressed.
@@ -109,27 +108,25 @@ class KeyPainter : IDisposable
     }
 }
 
-// The keys Quick selection picks: places on the keyboard, but the letters, which are where Windows' layout has them (M is right of L
-// on an AZERTY keyboard).
+// The keys Quick selection picks: places on the keyboard, but the letters, which are where the layout has them (M is right of L on an
+// AZERTY keyboard).
 static class KeyGroups
 {
-    // WASD's places: ZQSD on an AZERTY keyboard.
-    public static readonly string[] Names = { "WASD", "Letters", "Arrows", "All" };
-    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint kind);
-    // A letter's scan code; the self-test gives its own layout.
-    public static Func<char, int> ScanCode = letter => (int)MapVirtualKey(letter, 0);
+    static readonly int[] Moves = { 0x1A, 0x04, 0x16, 0x07 };
+
+    // The first by what its keys type: WASD, or ZQSD on an AZERTY keyboard.
+    public static string[] Names
+    {
+        get { return new[] { string.Join("", Moves.Select(Bindings.KeyName)), "Letters", "Arrows", "All" }; }
+    }
 
     // As USB usages; null for all.
     public static int[] Usages(int group)
     {
-        if (group == 0) return new[] { 0x1A, 0x04, 0x16, 0x07 };
+        if (group == 0) return Moves;
         if (group == 2) return new[] { 0x4F, 0x50, 0x51, 0x52 };
         if (group == 3) return null;
-        return Enumerable.Range(0, 26).Select(letter =>
-        {
-            int usage = KeyPresses.Usage(ScanCode((char)('A' + letter)), false);
-            return usage > 0 ? usage : 0x04 + letter;
-        }).ToArray();
+        return Enumerable.Range(0, 26).Select(letter => TypingLayout.UsageOf((char)('A' + letter))).ToArray();
     }
 }
 
@@ -143,7 +140,7 @@ sealed class KeyColorsSection
     readonly RoundedBox box;
     readonly RowText selectedRow, colorRow, effectRow, removeRow;
     readonly FlatButton clear, remove, removeAll;
-    readonly SegmentedPicker groups;
+    readonly SegmentedPicker groups, layouts;
     readonly Toggle pressing;
     readonly ColorRow colors;
     readonly Dropdown effects;
@@ -162,8 +159,12 @@ sealed class KeyColorsSection
         this.page = page;
         this.picture = picture;
         const int rowHeight = Ui.RowHeight;
-        box = Rows.Section(sheet, "Key colors", ref top, new RoundedBox(), 6 * rowHeight, out heading);
+        box = Rows.Section(sheet, "Key colors", ref top, new RoundedBox(), 7 * rowHeight, out heading);
         int y = 0;
+        Rows.Row(box, y, "Keyboard layout", "Names the keys; Automatic is Windows' layout");
+        layouts = Rows.Picker(box, y, "Keyboard layout", TypingLayout.Names, 288);
+        layouts.Picked += index => { TypingLayout.Choice = index; Refresh(); };
+        y += rowHeight;
         selectedRow = Rows.Row(box, y, "Selected keys", "");
         clear = Rows.Button(box, y, "Deselect", "Deselect the keys");
         clear.Click += (s, e) => Select(new int[0]);
@@ -197,7 +198,7 @@ sealed class KeyColorsSection
         remove.Click += (s, e) => { if (Painted != null) Painted(selected.ToList(), null); };
         picture.MultiPick = true;
         picture.CanPick = id => true;
-        picture.Label = (id, name) => GameModeKeys.Typed(GameModeKeys.Code(id)) ?? name;
+        picture.Label = (id, name) => TypingLayout.Typed(GameModeKeys.Code(id)) ?? name;
         picture.IdPicked += id => { if (!selected.Remove(id)) selected.Add(id); Refresh(); };
         picture.KeysPicked += picked =>
         {
@@ -263,6 +264,8 @@ sealed class KeyColorsSection
             : selected.Count == 0 ? "Click keys above, or drag across them"
             : selected.Count == 1 ? "1 key" : selected.Count + " keys";
         clear.Enabled = selected.Count > 0;
+        layouts.Index = TypingLayout.Choice;
+        groups.Items = KeyGroups.Names;
         groups.Index = -1;
         groups.Invalidate();
         bool colored = any && paint.Effect != KeyPaint.Cycle;
@@ -305,6 +308,8 @@ sealed class KeyColorsSection
     {
         if (!pressing.Checked) return;
         int id = GameModeKeys.LightingIdOf(GameModeKeys.Pressed(key, extended));
+        // Scan code 2B is another key on ISO keyboards, as in Echo.
+        if (id == GameModeKeys.LightingId(0x31) && !Ids().Contains(id)) id = GameModeKeys.LightingId(0x32);
         if (!Ids().Contains(id)) return;
         if (!selected.Remove(id)) selected.Add(id);
         Refresh();

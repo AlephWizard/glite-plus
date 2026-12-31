@@ -300,7 +300,7 @@ static class Language
         "Click keys above, or drag across them", "Clique sur des touches ci-dessus, ou fais glisser",
         "1 key", "1 touche",
         "{0} keys", "{0} touches",
-        "WASD", "ZQSD",
+        "WASD", "WASD",
         "Letters", "Lettres",
         "Arrows", "Flèches",
         "Preset for this M key", "Préréglage de cette touche M",
@@ -927,6 +927,9 @@ static class Language
             "le téléchargement ne correspond pas à sa somme de contrôle, rien n'a été changé",
         "the update needs administrator rights, and they weren't given",
             "la mise à jour demande les droits d'administrateur, qui n'ont pas été donnés",
+        "Keyboard layout", "Disposition du clavier",
+        "Names the keys; Automatic is Windows' layout", "Pour nommer les touches ; Automatique suit Windows",
+        "Automatic", "Automatique",
     };
 }
 
