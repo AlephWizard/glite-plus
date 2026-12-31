@@ -6,6 +6,8 @@
 
 - Rain and Echo: a background colour for the keys they leave dark.
 - Keyboards with stream effects: While typing, switch to another preset, and back some seconds after the last key press.
+- Highlight, a stream effect: WASD, the letters or the arrows in one colour, the other keys in the background.
+- Keyboards with M keys and stream effects: a preset for each of M1, M2 and M3, picked when it's pressed.
 - The interface in French, as Windows is or as picked in Settings, Language. The screens of the G815, the G502 HERO and what every device shares; headsets, wheels, lights and MX devices stay partly in English, the logs and reports wholly.
 
 ## [0.1.33-beta] - 2026-12-30

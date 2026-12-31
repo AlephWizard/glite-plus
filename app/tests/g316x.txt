@@ -21,7 +21,7 @@ open
   8101 fnC
   8040 fn1
   8071 fn0  FF FF
-  = status "" [Report] G-Lite preset=– [New…] […] Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "" [Report] G-Lite preset=– [New…] […] Lighting per zone=off (off) Part=- (off) Effect=- Solid color=off (off) Background=off (off) Direction=- (off) [Revert (off)] Brightness=80 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Effect Wave
   8040 fn1
   8101 fn6  05
@@ -29,7 +29,7 @@ pick Effect Wave
   8071 fn8  01 01
   8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
   8071 fn1  01 04 00 FF 00 00 00 00 13 88 64 01 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=off Part=- (off) Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=off Part=- (off) Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 press Lighting per zone
   8040 fn1
   8101 fn6  05
@@ -37,9 +37,9 @@ press Lighting per zone
   8071 fn8  01 01
   8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
   8071 fn1  01 04 00 FF 00 00 00 00 13 88 64 01 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Keys Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Keys Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Part Light bar
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Light bar Effect=Wave (no Ripple) Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Light bar Effect=Wave (no Ripple) Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Effect Static
   8040 fn1
   8101 fn6  05
@@ -47,7 +47,7 @@ pick Effect Static
   8071 fn8  01 01
   8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
   8071 fn1  01 01 FF FF FF 02 00 00 00 00 00 00 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Light bar Effect=Static (no Ripple) <Color FFFFFF> Solid color=off (off) Background=off (off) Direction=- (off) [Revert] Brightness=80 Speed=79 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Light bar Effect=Static (no Ripple) <Color FFFFFF> Solid color=off (off) Background=off (off) Direction=- (off) [Revert] Brightness=80 Speed=79 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 press Color FF2020
   8040 fn1
   8101 fn6  05
@@ -55,7 +55,7 @@ press Color FF2020
   8071 fn8  01 01
   8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
   8071 fn1  01 01 FF 20 20 02 00 00 00 00 00 00 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Light bar Effect=Static (no Ripple) <Color FF2020> Solid color=off (off) Background=off (off) Direction=- (off) [Revert] Brightness=80 Speed=79 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=on Part=Light bar Effect=Static (no Ripple) <Color FF2020> Solid color=off (off) Background=off (off) Direction=- (off) [Revert] Brightness=80 Speed=79 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 press Lighting per zone
   8040 fn1
   8101 fn6  05
@@ -63,6 +63,6 @@ press Lighting per zone
   8071 fn8  01 01
   8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
   8071 fn1  01 04 00 FF 00 00 00 00 13 88 64 01 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=off Part=- (off) Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=off Part=- (off) Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 quit
-  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=off Part=- (off) Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] Lighting per zone=off Part=- (off) Effect=Wave Solid color=off (off) Background=off (off) Direction=Right [Revert] Brightness=80 Speed=79 Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)

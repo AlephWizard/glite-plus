@@ -882,6 +882,20 @@ static class SelfTest
             for (int i = 0; i < 4; i++) switched.Frame(field, 4.4 + i * 0.25, 0.25, colors);
             Check(colors[0] == 0x00A040 && colors[1] == 0x00A040, "which is back a second later");
         }
+        // AZERTY: A and Q, W and Z change places, M is right of L.
+        var codes = new Dictionary<char, int> { { 'A', 0x10 }, { 'Q', 0x1E }, { 'Z', 0x11 }, { 'W', 0x2C }, { 'M', 0x27 } };
+        var scanCode = Highlight.ScanCode;
+        Highlight.ScanCode = letter => codes.ContainsKey(letter) ? codes[letter] : 0;
+        var letters = Highlight.Usages(1);
+        Highlight.ScanCode = scanCode;
+        Check(letters.Distinct().Count() == 26 && letters.Contains(0x33) && !letters.Contains(0x10), "the letters are where the layout has them");
+        var chosen = new Lighting { Effect = 0xE6, Color = 0xFF0000, Background = 0x003010, Group = 2 };
+        Check(Lighting.FromText(chosen.ToText(80), out level).Same(chosen) && !chosen.Same(plain), "a group of keys goes through a preset's text");
+        chosen.Group = 0;
+        var highlight = LiveEffects.Make(0xE6);
+        highlight.Set(chosen);
+        highlight.Frame(field, 0, 0.04, colors);
+        Check(colors[0] == 0xFF0000 && colors[1] == 0x003010, "the group's keys take the colour, the others the background");
         var drops = LiveEffects.Make(0xE3);
         drops.Set(rain);
         var many = new KeyField { Ids = Enumerable.Range(1, 60).ToArray(), X = Enumerable.Range(0, 60).Select(i => i % 20 / 19f).ToArray(),

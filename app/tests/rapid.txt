@@ -48,21 +48,21 @@ open
   8101 fnC  00 60
   8040 fn1
   8071 fn0  FF FF
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Your color> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Your color> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Effect Static
   8040 fn1
   8071 fn5  01 03 04
   8071 fn8  01 01
   8071 fn1  00 01 0B C7 FD 02 00 00 00 00 00 00 01
   8071 fn1  01 01 0B C7 FD 02 00 00 00 00 00 00 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Your color> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Your color> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 press Color 30D050
   8040 fn1
   8071 fn5  01 03 04
   8071 fn8  01 01
   8071 fn1  00 01 30 D0 50 02 00 00 00 00 00 00 01
   8071 fn1  01 01 30 D0 50 02 00 00 00 00 00 00 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 press Save to P1
   8101 fn6
   8101 fn8  00 00 00 10
@@ -123,16 +123,16 @@ press Save to P1
   8101 fn6  0B
   8101 fn9  81 01 01 00 01 00 6D DD 6A A8 32
   8101 fn6
-  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 check P1 and the directory
-  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Effect Breathe
   8040 fn1
   8071 fn5  01 03 04
   8071 fn8  01 01
   8071 fn1  00 02 30 D0 50 13 88 00 64 00 00 00 01
   8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Onboard profile P2
   8071 fn5  01
   8101 fn6  0B
@@ -172,9 +172,9 @@ pick Onboard profile P2
   8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
   8040 fn1
   8071 fn0  FF FF
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P2 [Revert] [Save to P2] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P2 [Revert] [Save to P2] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 check P2 runs
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P2 [Revert] [Save to P2] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P2 [Revert] [Save to P2] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 FN+F2 pressed on the keyboard
   8101 fn6
   8071 fn0
@@ -211,9 +211,9 @@ FN+F2 pressed on the keyboard
   8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
   8040 fn1
   8071 fn0  FF FF
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 FN+F4 pressed while the window was in the tray
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 the window comes to the front
   8101 fn6
   8040 fn1
@@ -251,7 +251,7 @@ the window comes to the front
   8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
   8040 fn1
   8071 fn0  FF FF
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P3 [Revert] [Save to P3] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P3 [Revert] [Save to P3] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Onboard profile P1
   8071 fn5  01
   8101 fn6  0B
@@ -291,26 +291,26 @@ pick Onboard profile P1
   8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
   8040 fn1
   8071 fn0  FF FF
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Background=off (off) Direction=- (off) Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Effect Wave
   8040 fn1
   8071 fn5  01 03 04
   8071 fn8  01 01
   8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
   8071 fn1  01 04 00 FF 00 00 00 00 13 88 64 01 01
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 FN+F3 pressed, its event lost
-  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 press Save to P1
   8101 fn6
-  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 check nothing was written
-  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
+  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Background=off (off) Direction=Right Brightness=80 Speed=79 Onboard profile=P1 [Revert] [Save to P1] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=off (off)
 pick Effect Aurora
   8040 fn1
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Aurora Solid color=off (off) Background=off (off) Live direction=- (off) Brightness=80 Speed=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off)
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Aurora Solid color=off (off) Background=off (off) Live direction=- (off) Brightness=80 Speed=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Intensity=50 Keys to light=- (off) While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off)
 Windows shuts down while G-Lite draws the effect
   8071 fn5  01
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Aurora Solid color=off (off) Background=off (off) Live direction=- (off) Brightness=80 Speed=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off)
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Aurora Solid color=off (off) Background=off (off) Live direction=- (off) Brightness=80 Speed=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Intensity=50 Keys to light=- (off) While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off)
 quit
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Aurora Solid color=off (off) Background=off (off) Live direction=- (off) Brightness=80 Speed=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Intensity=50 While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off)
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Aurora Solid color=off (off) Background=off (off) Live direction=- (off) Brightness=80 Speed=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Intensity=50 Keys to light=- (off) While typing, switch to=Off Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=off (off)

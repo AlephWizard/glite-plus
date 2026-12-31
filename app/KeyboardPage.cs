@@ -33,7 +33,8 @@ class KeyboardPage : DevicePage
     readonly Toggle livePause, liveBattery, solidToggle, backgroundToggle;
     readonly RowText backgroundRow, backgroundColorRow, typingRow, typingSecondsRow;
     readonly ColorRow backgroundColors;
-    readonly Dropdown typingBox, typingSecondsBox;
+    readonly RowText groupRow, slotRow;
+    readonly Dropdown typingBox, typingSecondsBox, groupBox, slotBox;
     static readonly int[] TypingSeconds = { 3, 5, 10, 30, 60 };
     static readonly string[] TypingSecondsText = { "3 s", "5 s", "10 s", "30 s", "1 min" };
     // The live effect the typing preset holds, read at each refresh; null without one.
@@ -300,7 +301,7 @@ class KeyboardPage : DevicePage
         // Lighting: Per zone and Part on a keyboard with a light bar; Solid color and the two pause switches (Audio's, and every live
         // effect's and Screen's) on one with live effects.
         const int rowHeight = Ui.RowHeight;
-        int lightRows = 5 + (Parts ? 2 : 0) + (kind.Intensity || canScreen ? 1 : 0) + (canScreen ? 7 : 0);
+        int lightRows = 5 + (Parts ? 2 : 0) + (kind.Intensity || canScreen ? 1 : 0) + (canScreen ? 8 + (slotPicker != null ? 1 : 0) : 0);
         int sectionTop = 0;
         lightHeight = lightRows * rowHeight + (canScreen ? ScreenHeight : 0);
         var light = lightBox = Rows.Section(sheet, "Lighting", ref sectionTop, new RoundedBox(), lightHeight, out lightHead);
@@ -339,6 +340,7 @@ class KeyboardPage : DevicePage
                 if (liveInfo == null || !liveInfo.OffersSolid) current.Solid = false;
                 if (liveInfo == null || !liveInfo.Background) current.Background = 0;
                 if (liveInfo == null) current.TypingPreset = null;
+                if (liveInfo == null || !liveInfo.Group) current.Group = 0;
                 if (liveInfo != null && liveInfo.Direction && before != id) current.Direction = LiveEffects.DefaultDirection(id);
                 if (!was) ScreenOn();
                 else if (before != id) SoftwareSwitched();
@@ -359,6 +361,7 @@ class KeyboardPage : DevicePage
             target.Solid = false;
             target.Background = 0;
             target.TypingPreset = null;
+            target.Group = 0;
             if (fromLive && Array.IndexOf(directionValues, target.Direction) < 0) target.Direction = 1;
             Changed(true);
         };
@@ -498,6 +501,11 @@ class KeyboardPage : DevicePage
         }
         if (canScreen)
         {
+            groupRow = Rows.Row(light, y, "Keys to light", "Highlight: the others take the background");
+            groupBox = Rows.Dropdown(light, y, "Keys to light");
+            groupBox.Items.AddRange(Highlight.Groups);
+            groupBox.Picked += i => { current.Group = i; Changed(true); };
+            y += rowHeight;
             typingRow = Rows.Row(light, y, "While typing, switch to", "Another preset with a stream effect");
             typingBox = Rows.Dropdown(light, y, "While typing, switch to");
             typingBox.Picked += i => { current.TypingPreset = i > 0 ? typingBox.Items[i] : null; Changed(true); };
@@ -514,6 +522,13 @@ class KeyboardPage : DevicePage
             batteryRow = Rows.Row(light, y, "Pause stream effect on low battery", "");
             liveBattery = Rows.Toggle(light, y, "Pause on low battery");
             liveBattery.Changed += () => { setup.PauseOnBattery = liveBattery.Checked; ScreenChanged(); };
+            if (slotPicker != null)
+            {
+                y += rowHeight;
+                slotRow = Rows.Row(light, y, "Preset for this M key", "Picked when M1, M2 or M3 is pressed");
+                slotBox = Rows.Dropdown(light, y, "Preset for this M key");
+                slotBox.Picked += i => Settings.Set(SlotPreset(running), i > 0 ? slotBox.Items[i] : "");
+            }
         }
         if (canScreen)
             foreach (Control control in light.Controls)
@@ -1349,8 +1364,14 @@ class KeyboardPage : DevicePage
 
     protected override string PresetRenamed(string text, string oldName, string newName) { return Lighting.RenamePreset(text, oldName, newName); }
 
+    protected override void PresetsChanged() { RefreshControls(); }
+
+    // The preset an M key picks, by its profile's number: slot.<device>.<number>.
+    string SlotPreset(int sector) { return "slot." + found.SettingsKey + "." + sector; }
+
     protected override void PresetRenamed(string oldName, string newName)
     {
+        for (int sector = 1; sector <= 3; sector++) if (Settings.Get(SlotPreset(sector)) == oldName) Settings.Set(SlotPreset(sector), newName);
         if (current.TypingPreset == oldName) current.TypingPreset = newName;
         if (Screening) Settings.Set(Active, ActiveText);
         RefreshControls();
@@ -1469,6 +1490,23 @@ class KeyboardPage : DevicePage
             typingRow.Hint.Text = liveEffect && current.TypingPreset != null && typing == null ? "This preset has no stream effect anymore"
                 : liveEffect && choices.Count == 0 ? "Save another preset with a stream effect first"
                 : "Another preset with a stream effect";
+            bool grouped = liveEffect && effect != null && effect.Group;
+            groupBox.Index = grouped ? current.Group : -1;
+            groupBox.Enabled = grouped;
+            groupBox.Invalidate();
+            groupRow.Enable(grouped);
+            if (slotBox != null)
+            {
+                bool slotKnown = running != 0 && slots.Count > 1;
+                slotRow.Title.Text = slotKnown ? "Preset for M" + running : "Preset for this M key";
+                slotBox.Items.Clear();
+                slotBox.Items.Add("Off");
+                slotBox.Items.AddRange(PresetNames());
+                slotBox.Index = slotKnown ? Math.Max(0, slotBox.Items.IndexOf(Settings.Get(SlotPreset(running)), 1)) : -1;
+                slotBox.Enabled = slotKnown;
+                slotBox.Invalidate();
+                slotRow.Enable(slotKnown);
+            }
             bool switches = liveEffect && typing != null;
             typingSecondsBox.Index = switches ? Nearest(TypingSeconds, current.TypingSeconds) : -1;
             typingSecondsBox.Enabled = switches;
@@ -2247,6 +2285,8 @@ class KeyboardPage : DevicePage
             claimed = false;
             if (picked) KeyboardCalls.RunSector(hidpp, sector);
         });
+        string preset = Settings.Get(SlotPreset(sector));
+        if (PresetNames().Contains(preset)) PickAfterLoad(preset);
         Load();
     }
 

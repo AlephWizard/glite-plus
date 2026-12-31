@@ -23,10 +23,10 @@ open
   8101 fn8  00 00 00 10
   8040 fn1
   8071 fn0  FF FF
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Pulsar Point Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Pulsar Point Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) [Revert (off)] [Save to keyboard (off)] Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on (off) Pause on low battery=on (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick Effect Screen
   8040 fn1
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
 a frame, first
   8081 fn0
   8081 fn0  00 01
@@ -44,9 +44,9 @@ a frame, first
   8081 fn6  FF 92 26 6C 4D 4E 4C
   8081 fn7
   1004 fn1
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
 a frame, moved too little
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
 a frame, moved
   8081 fn6  8C 78 9B 26 37 38 39 32 1B 1C 1D 1E 28 11 17 05
   8081 fn6  8C 78 9B 36 01 13 04 69 61 1A 18 68 6B 6A
@@ -57,7 +57,7 @@ a frame, moved
   8081 fn6  8C 66 88 42 43 44 45 27 46 47 48 25 49 4A 4B 4F
   8081 fn6  8C 66 88 6C 4D 4E 4C
   8081 fn7
-  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
+  = status "Live only." [Report] [Backups] G-Lite preset=– [New…] […] Effect=Screen [Add] [Reset] Monitor=<monitor> Color boost=33 Update rate=9 [Revert] [Save to keyboard (off)] Smooth changes=on Solid color=off (off) Background=off (off) Direction=- (off) Brightness=100 Speed=0 (off) Intensity=100 (off) Keys to light=- (off) While typing, switch to=- (off) Switch back after=- (off) Pause when screen off or locked=on Pause on low battery=on Dim after=1 min Dim to=50% Turn off after=5 min
 G560
 open
   8070 fn0
