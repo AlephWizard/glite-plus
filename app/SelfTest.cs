@@ -832,6 +832,8 @@ static class SelfTest
             Check(Language.Shown("Settings") == "Réglages", "a text of the table shows in French");
             Check(Language.Shown("Saved to M1") == "Enregistré dans M1", "a text with a name in it shows in French");
             Check(Language.Shown("Scroll up, Left click") == "Défiler vers le haut, Clic gauche", "a list of texts shows in French, each one");
+            Check(Language.Shown("Lighting, buttons and report rate") == "Éclairage, boutons et taux de rapport", "a list ending in and shows in French");
+            Check(Language.Shown("The light and G-Lite") == "The light and G-Lite", "a sentence with and in it stays whole");
             Check(Language.Shown("Zyx 12") == "Zyx 12", "a text the table doesn't have stays as it is");
             using (var label = new Label { Text = "Settings" }) Check(label.Text == "Settings", "a label's text stays English for the code");
         }
