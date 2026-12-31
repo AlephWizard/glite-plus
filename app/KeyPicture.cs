@@ -409,7 +409,7 @@ class KeyPicture : MovingPicture
                         graphics.FillPath(hatch, path);
                 var color = picked ? Theme.OnAccent : marked ? Theme.Accent : pickable || Tint != null ? Theme.Text : Theme.Dim;
                 if (shaped.Contains(key) && (!Round(key) || DrawIcon(graphics, key, color))) continue;
-                var label = Label != null ? Label(keyId, names[key]) : names[key];
+                var label = Language.Shown(Label != null ? Label(keyId, names[key]) : names[key]);
                 if (string.IsNullOrEmpty(label)) continue;
                 var font = Ui.Get(Round(key) ? 5.5f : 6.5f, Ui.Regular);
                 foreach (var points in new[] { 5.5f, 4.5f })

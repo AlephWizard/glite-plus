@@ -823,6 +823,21 @@ static class SelfTest
 
     [STAThread]
     // A live effect's background and its typing preset: their text, a renamed preset, and the switch at a key press and back.
+    static void CheckFrench()
+    {
+        Check(Language.Shown("Settings") == "Settings", "the interface is in English until French is on");
+        Language.French = true;
+        try
+        {
+            Check(Language.Shown("Settings") == "Réglages", "a text of the table shows in French");
+            Check(Language.Shown("Saved to M1") == "Enregistré dans M1", "a text with a name in it shows in French");
+            Check(Language.Shown("Scroll up, Left click") == "Défiler vers le haut, Clic gauche", "a list of texts shows in French, each one");
+            Check(Language.Shown("Zyx 12") == "Zyx 12", "a text the table doesn't have stays as it is");
+            using (var label = new Label { Text = "Settings" }) Check(label.Text == "Settings", "a label's text stays English for the code");
+        }
+        finally { Language.French = false; }
+    }
+
     static void CheckTypingPreset()
     {
         int level;
@@ -922,6 +937,7 @@ static class SelfTest
             if (effect.Direction) Check(back.Direction == 6, effect.Name + " direction");
         }
         CheckTypingPreset();
+        CheckFrench();
         var fake = new FakeHidpp();
         Check(G515Profile.Decode(G515Profile.Snapshot(fake).FactoryProfile).Effect == G515Profile.PulsarPoint, "fake starts on factory profile");
         var blue = new Lighting { Effect = 0x0A, Color = 0x3080FF, Period = 3000, Dim = 25, Idle = 30, Sleep = 600 };

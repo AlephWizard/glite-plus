@@ -239,7 +239,7 @@ class Script : IDisposable
         if (menu == null) throw new InvalidOperationException(button + " didn't open a menu");
         var items = menu.Items.OfType<ToolStripMenuItem>().ToList();
         Add("  menu: " + NormalizeForTrace(string.Join(" | ", items.Select(i => i.Text + (i.Enabled ? "" : " (off)")))));
-        var picked = items.FirstOrDefault(i => item == null ? i.Enabled : i.Text == item);
+        var picked = items.FirstOrDefault(i => item == null ? i.Enabled : i.Text == Language.Shown(item));
         if (picked == null) throw new InvalidOperationException(button + " has no " + (item ?? "backup"));
         if (!picked.Enabled) throw new InvalidOperationException(item + " is off");
         picked.PerformClick();
@@ -4480,6 +4480,9 @@ static class Traces
         Script.Timing = Environment.GetEnvironmentVariable("GLITE_TIMING") == "1";
         Script.ShotFolder = Environment.GetEnvironmentVariable("GLITE_SHOTS");
         if (Script.ShotFolder != null) Directory.CreateDirectory(Script.ShotFolder);
+        // GLITE_FRENCH=1, with GLITE_SHOTS: the pictures in French, and the texts drawn that French.cs doesn't have.
+        Language.French = Environment.GetEnvironmentVariable("GLITE_FRENCH") == "1";
+        if (Language.French) Language.Missing = text => Console.WriteLine("not in French: " + text.Replace("\n", "\\n"));
         var failures = new List<string>();
         Directory.CreateDirectory(folder);
         // Not this PC's Logi Options+: the trace that wants it stopped says so.

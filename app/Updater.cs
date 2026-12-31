@@ -85,7 +85,7 @@ static class Updater
                     Version = head.Groups[1].Value,
                     Date = DateTime.TryParseExact(head.Groups[2].Value, "yyyy-MM-dd",
                             CultureInfo.InvariantCulture, DateTimeStyles.None, out day)
-                        ? day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)
+                        ? day.ToString("d MMMM yyyy", Language.Culture)
                         : ""
                 };
                 list.Add(current);

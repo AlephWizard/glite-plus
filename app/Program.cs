@@ -176,7 +176,7 @@ class MainWindow : Form
 
         const int rowHeight = Ui.RowHeight;
         int sectionTop = 12;
-        var look = Rows.Section(settings.Sheet, "Appearance", ref sectionTop, new RoundedBox(), 3 * rowHeight);
+        var look = Rows.Section(settings.Sheet, "Appearance", ref sectionTop, new RoundedBox(), 4 * rowHeight);
         Rows.Row(look, 0, "Theme", "");
         themePicker = Ui.Add(look, new SegmentedPicker { Items = new[] { "System", "Dark", "Light" }, AccessibleName = "Theme" },
             Rows.Width - Rows.Inset - 240, (rowHeight - 32) / 2, 240, 32);
@@ -194,6 +194,12 @@ class MainWindow : Form
             DevicePage.PicturesShown = picturesToggle.Checked;
             foreach (var page in pages.Values.OfType<DevicePage>()) page.PicturesChanged();
         };
+
+        // The screens are built in one language: the other one shows from the next start.
+        var languageHint = Rows.Row(look, 3 * rowHeight, "Language", "").Hint;
+        var languagePicker = Rows.Picker(look, 3 * rowHeight, "Language", new[] { "System", "English", "Français" });
+        languagePicker.Index = Array.IndexOf(Language.Choices, Language.Choice);
+        languagePicker.Picked += i => { Language.Choice = Language.Choices[i]; languageHint.Text = "Quit G-Lite and open it again to apply it"; };
 
         var updatesBox = Rows.Section(settings.Sheet, "Updates", ref sectionTop, new RoundedBox(), 3 * rowHeight);
         Rows.Row(updatesBox, 0, "Check for updates automatically", "");
@@ -1040,7 +1046,7 @@ class MainWindow : Form
     {
         HidePanel();
         if (TrayIcons == null || Settings.Get("tray-tip-shown") == "1") return;
-        TrayIcons.InTray.ShowBalloonTip(3000, "G-Lite", "G-Lite is still running in the tray.", ToolTipIcon.None);
+        TrayIcons.InTray.ShowBalloonTip(3000, "G-Lite", Language.Shown("G-Lite is still running in the tray."), ToolTipIcon.None);
         Settings.Set("tray-tip-shown", "1");
     }
 
@@ -1106,6 +1112,7 @@ class MainWindow : Form
                 Log.File = own("log.txt");
             }
             Settings.Init();
+            Language.Start();
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Add("", "error", "G-Lite stopped: " + e.ExceptionObject);
             Application.ThreadException += (s, e) =>
             {
@@ -1165,9 +1172,9 @@ class MainWindow : Form
                     menu.Items.Add(row);
                 }
                 if (panel.Listed.Count > 0) menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("Scan devices", null, (s, e) => panel.Rescan());
-                menu.Items.Add("Settings", null, (s, e) => panel.OpenSettings());
-                menu.Items.Add("Quit G-Lite", null, (s, e) => { icons.Hide(); panel.Quit(); });
+                menu.Items.Add(Language.Shown("Scan devices"), null, (s, e) => panel.Rescan());
+                menu.Items.Add(Language.Shown("Settings"), null, (s, e) => panel.OpenSettings());
+                menu.Items.Add(Language.Shown("Quit G-Lite"), null, (s, e) => { icons.Hide(); panel.Quit(); });
                 float scale = WindowHelpers.At(Cursor.Position);
                 menu.Padding = new Padding((int)(4 * scale), (int)(6 * scale), (int)(4 * scale), (int)(6 * scale));
                 menu.Items.Insert(0, new ToolStripLabel { AutoSize = false, Height = (int)(5 * scale), Enabled = false });

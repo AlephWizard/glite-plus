@@ -6,6 +6,7 @@
 
 - Rain and Echo: a background colour for the keys they leave dark.
 - Keyboards with stream effects: While typing, switch to another preset, and back some seconds after the last key press.
+- The interface in French, as Windows is or as picked in Settings, Language. The screens of the G815, the G502 HERO and what every device shares; headsets, wheels, lights and MX devices stay partly in English, the logs and reports wholly.
 
 ## [0.1.33-beta] - 2026-12-30
 

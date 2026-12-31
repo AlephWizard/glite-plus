@@ -845,8 +845,8 @@ class TextField : DrawnControl
         set
         {
             placeholder = value;
-            if (Box.IsHandleCreated) SendMessage(Box.Handle, 0x1501, IntPtr.Zero, value);
-            else Box.HandleCreated += (s, e) => SendMessage(Box.Handle, 0x1501, IntPtr.Zero, placeholder);
+            if (Box.IsHandleCreated) SendMessage(Box.Handle, 0x1501, IntPtr.Zero, Language.Shown(value));
+            else Box.HandleCreated += (s, e) => SendMessage(Box.Handle, 0x1501, IntPtr.Zero, Language.Shown(placeholder));
         }
     }
 

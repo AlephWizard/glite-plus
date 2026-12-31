@@ -16,7 +16,7 @@ class TextLabel : Label
         using (var brush = new SolidBrush(ForeColor))
         {
             if (AutoEllipsis) { format.Trimming = StringTrimming.EllipsisCharacter; format.FormatFlags |= StringFormatFlags.LineLimit; }
-            e.Graphics.DrawString(Text, Font, brush, ClientRectangle, format);
+            e.Graphics.DrawString(Language.Shown(Text), Font, brush, ClientRectangle, format);
         }
     }
 }

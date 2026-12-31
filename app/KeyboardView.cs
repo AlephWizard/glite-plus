@@ -268,7 +268,7 @@ class KeyboardView : Form
                 using (var keyBrush = new SolidBrush(fill)) graphics.FillPath(keyBrush, path);
                 using (var pen = new Pen(Color.FromArgb(55, 55, 58))) graphics.DrawPath(pen, path);
                 using (var lit = new SolidBrush(color))
-                    graphics.DrawString(key.Item2, font, lit, box,
+                    graphics.DrawString(Language.Shown(key.Item2), font, lit, box,
                         new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center });
                 using (var under = new SolidBrush(Color.FromArgb(90, color)))
                     graphics.FillRectangle(under, box.X + 6, box.Bottom - 4, box.Width - 12, 2);
@@ -287,7 +287,7 @@ class KeyboardView : Form
         using (var font = WindowHelpers.PixelFont(9, 1))
         using (var brush = new SolidBrush(Color.FromArgb(150, 150, 150)))
         {
-            graphics.DrawString(what + "      brightness " + bright + "%", font, brush, Pad, boardHeight - 26);
+            graphics.DrawString(Language.Shown(what + "      brightness " + bright + "%"), font, brush, Pad, boardHeight - 26);
             if (game is Mines && !game.Over)
             {
                 float legendX = boardWidth - Pad;

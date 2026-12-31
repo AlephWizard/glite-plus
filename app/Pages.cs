@@ -352,7 +352,7 @@ abstract class DevicePage : Control, IPage
 
     public static string When(Backups.Entry entry)
     {
-        return entry.When.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture);
+        return entry.When.ToLocalTime().ToString("d MMM HH:mm", Language.Culture);
     }
 
     protected void BackupMenu(FlatButton anchor, string device, string factory, Action restoreFactory,

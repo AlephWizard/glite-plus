@@ -15,7 +15,7 @@ static class Rows
     // (AccessibleName) and drawn small and dim (8.25 pt semibold, Theme.Dim).
     public static string Heading(string title)
     {
-        return string.Join(" ", title.ToUpperInvariant().Select(character => character.ToString()));
+        return string.Join(" ", Language.Shown(title).ToUpperInvariant().Select(character => character.ToString()));
     }
 
     // A titled section below the one before; top moves past it.
