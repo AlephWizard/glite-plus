@@ -23,7 +23,7 @@ static class GameModeKeys
         // Only the keys named as G or media keys: the G512 X 75's light bar has ids in the G keys' range.
         var ownKeys = new HashSet<int>(keyIds.Where((id, key) => OwnCode(id) && OwnKeyNames.IsMatch(keyNames[key] ?? "")));
         picture.CanPick = id => (!OwnCode(id) || ownKeys.Contains(id)) && CanPick(Code(id), controlBitmap);
-        picture.Label = (id, name) => Typed(Usage(id)) ?? name;
+        picture.Label = (id, name) => TypingLayout.Typed(Usage(id)) ?? name;
         return picture;
     }
 
@@ -60,7 +60,7 @@ static class GameModeKeys
             case 0xE6: return "Right Alt";
             case 0xE7: return "Right Windows";
         }
-        string typed = Typed(code);
+        string typed = TypingLayout.Typed(code);
         if (!string.IsNullOrEmpty(typed) && typed.Trim() != "") return typed.ToUpper();
         return Bindings.KeyName(code);
     }
@@ -275,39 +275,6 @@ static class GameModeKeys
         keys = tail;
         return preset.Substring(0, bang);
     }
-
-    // What the key types with the Windows keyboard layout in use, for the keys whose legend depends on it (letters, digits and
-    // punctuation); null for the others, which keep the picture's name. Scan codes are the PC set 1 codes of those usages.
-    static readonly Dictionary<int, uint> ScanCodes = new Dictionary<int, uint>
-    {
-        { 0x04, 0x1E }, { 0x05, 0x30 }, { 0x06, 0x2E }, { 0x07, 0x20 }, { 0x08, 0x12 }, { 0x09, 0x21 }, { 0x0A, 0x22 }, { 0x0B, 0x23 },
-        { 0x0C, 0x17 }, { 0x0D, 0x24 }, { 0x0E, 0x25 }, { 0x0F, 0x26 }, { 0x10, 0x32 }, { 0x11, 0x31 }, { 0x12, 0x18 }, { 0x13, 0x19 },
-        { 0x14, 0x10 }, { 0x15, 0x13 }, { 0x16, 0x1F }, { 0x17, 0x14 }, { 0x18, 0x16 }, { 0x19, 0x2F }, { 0x1A, 0x11 }, { 0x1B, 0x2D },
-        { 0x1C, 0x15 }, { 0x1D, 0x2C }, { 0x1E, 0x02 }, { 0x1F, 0x03 }, { 0x20, 0x04 }, { 0x21, 0x05 }, { 0x22, 0x06 }, { 0x23, 0x07 },
-        { 0x24, 0x08 }, { 0x25, 0x09 }, { 0x26, 0x0A }, { 0x27, 0x0B }, { 0x2D, 0x0C }, { 0x2E, 0x0D }, { 0x2F, 0x1A }, { 0x30, 0x1B },
-        { 0x31, 0x2B }, { 0x32, 0x2B }, { 0x33, 0x27 }, { 0x34, 0x28 }, { 0x35, 0x29 }, { 0x36, 0x33 }, { 0x37, 0x34 }, { 0x38, 0x35 },
-        { 0x64, 0x56 }
-    };
-
-    [DllImport("user32.dll")]
-    static extern uint MapVirtualKeyEx(uint code, uint mapType, IntPtr layout);
-
-    [DllImport("user32.dll")]
-    static extern IntPtr GetKeyboardLayout(uint thread);
-
-    public static string Typed(int usage)
-    {
-        uint scanCode;
-        if (!ScanCodes.TryGetValue(usage, out scanCode)) return null;
-        try
-        {
-            var layout = GetKeyboardLayout(0);
-            uint virtualKey = MapVirtualKeyEx(scanCode, 1, layout);
-            uint typed = MapVirtualKeyEx(virtualKey, 2, layout) & 0xFFFF;
-            return virtualKey == 0 || typed == 0 ? null : char.ToUpperInvariant((char)typed).ToString();
-        }
-        catch (Exception) { return null; }
-    }
 }
 
 // While the Game view waits for a key: a low-level keyboard hook takes every key before Windows acts on it, so the Windows key, Menu
@@ -320,6 +287,9 @@ sealed class KeyCatcher : IDisposable
 
     [StructLayout(LayoutKind.Sequential)]
     struct KeyInfo { public int VirtualKey, ScanCode, Flags, Time; public IntPtr Extra; }
+
+    // The key by its place: Bindings.Usage names virtual keys as a US keyboard has them, and AZERTY's A is where Q is.
+    static Keys Place(KeyInfo info) { return TypingLayout.Place((Keys)info.VirtualKey, info.ScanCode, (info.Flags & 1) != 0); }
 
     [DllImport("user32.dll")]
     static extern IntPtr SetWindowsHookEx(int hookId, HookProc callback, IntPtr module, int thread);
@@ -381,11 +351,11 @@ sealed class KeyCatcher : IDisposable
         {
             bool repeat = !held.Add(info.VirtualKey);
             bool altGrControl = info.VirtualKey == 0xA2 && info.ScanCode == 0x21D;
-            if (!repeat && !altGrControl && !finishing) pressed((Keys)info.VirtualKey, (info.Flags & 1) != 0);
+            if (!repeat && !altGrControl && !finishing) pressed(Place(info), (info.Flags & 1) != 0);
         }
         else
         {
-            if (held.Remove(info.VirtualKey) && released != null && !finishing) released((Keys)info.VirtualKey);
+            if (held.Remove(info.VirtualKey) && released != null && !finishing) released(Place(info));
             if (finishing && held.Count == 0) Dispose();
         }
         return (IntPtr)1;
@@ -636,6 +606,8 @@ sealed class GameModeSection
     {
         if (!recording) return;
         int usage = GameModeKeys.Pressed(key, extended);
+        // The key left of Enter is usage 31 on a US keyboard and 32 on an ISO one, with one scan code.
+        if (usage == 0x31 && !GameModeKeys.OnLayout(layout, usage)) usage = 0x32;
         // A key of another keyboard, or one this layout lacks, has no place in its list.
         if (usage == 0 || !GameModeKeys.CanPick(usage, controlBitmap) || !GameModeKeys.OnLayout(layout, usage)) return;
         Record(false);

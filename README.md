@@ -1,5 +1,8 @@
 # G-Lite
 
+> [!NOTE]
+> An unofficial copy of [csmarvz/g-lite](https://github.com/csmarvz/g-lite) 0.1.33-beta, with additions: a color and an effect per key, a background for Rain and Echo, a preset to switch to while typing, a preset per M key, and the interface in French. They're listed at the top of the [changelog](CHANGELOG.md), under the same MIT license; the author is welcome to take any of it. The download below is the original, without them.
+
 A small Windows app that controls the lighting, DPI, bindings and other settings of Logitech G keyboards, mice, headsets and lights, without G HUB. One file, nothing to install, and next to no CPU when idle. It can also stop G HUB, Logitech Gaming Software and Logi Options+, so they don't undo your settings, and start them again.
 
 [![Download beta version](https://img.shields.io/badge/Download-beta%20version-2ea44f?style=for-the-badge)](https://github.com/csmarvz/g-lite/releases/latest)

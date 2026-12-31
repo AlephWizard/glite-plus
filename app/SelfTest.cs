@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using Keys = System.Windows.Forms.Keys;
 
 static class SelfTest
 {
@@ -883,12 +884,23 @@ static class SelfTest
             Check(colors[0] == 0x00A040 && colors[1] == 0x00A040, "which is back a second later");
         }
         // AZERTY: A and Q, W and Z change places, M is right of L.
-        var codes = new Dictionary<char, int> { { 'A', 0x10 }, { 'Q', 0x1E }, { 'Z', 0x11 }, { 'W', 0x2C }, { 'M', 0x27 } };
-        var scanCode = KeyGroups.ScanCode;
-        KeyGroups.ScanCode = letter => codes.ContainsKey(letter) ? codes[letter] : 0;
+        int layoutWas = TypingLayout.Choice;
+        TypingLayout.Choice = 1;
         var letters = KeyGroups.Usages(1);
-        KeyGroups.ScanCode = scanCode;
-        Check(letters.Distinct().Count() == 26 && letters.Contains(0x33) && !letters.Contains(0x10), "the letters are where the layout has them");
+        Check(letters.Distinct().Count() == 26 && letters.Contains(0x33) && !letters.Contains(0x10) && KeyGroups.Names[0] == "ZQSD",
+            "the letters are where the layout has them");
+        Check(string.Join(" ", new[] { 0x04, 0x1D, 0x1E, 0x27, 0x2D, 0x31, 0x33, 0x35, 0x38, 0x64 }.Select(TypingLayout.Typed))
+            == "Q W & \u00C0 ) * M \u00B2 ! <" && TypingLayout.Typed(0x28) == null, "AZERTY names each key by what it types");
+        Check(Bindings.Describe(Bindings.Key(1, 0x14)) == "Ctrl + A", "a keystroke is named as the layout types it");
+        TypingLayout.Choice = 2;
+        Check(string.Join(" ", new[] { 0x04, 0x1D, 0x1E, 0x27, 0x2D, 0x31, 0x33, 0x35, 0x38, 0x64 }.Select(TypingLayout.Typed))
+            == "A Z 1 0 - \\ ; ` / \\" && KeyGroups.Names[0] == "WASD", "QWERTY too");
+        TypingLayout.Choice = layoutWas;
+        // AZERTY's A, where Q is on a US keyboard, its M, its ! (a virtual key of its own), the key left of W; the others as they are.
+        Check(TypingLayout.Place(Keys.A, 0x10, false) == Keys.Q && TypingLayout.Place(Keys.M, 0x27, false) == Keys.OemSemicolon
+            && TypingLayout.Place(Keys.Oem8, 0x35, false) == Keys.OemQuestion && TypingLayout.Place(Keys.Oem102, 0x56, false) == Keys.OemBackslash
+            && TypingLayout.Place(Keys.Divide, 0x35, true) == Keys.Divide && TypingLayout.Place(Keys.Up, 0x48, true) == Keys.Up
+            && TypingLayout.Place(Keys.A, 0, false) == Keys.A, "a key pressed is known by its place, whatever it types");
         var painted = new Lighting { Effect = 0xE6, Background = 0x003010, Keys = new Dictionary<int, KeyPaint>
         {
             { 0x01, new KeyPaint { Color = 0xFF0000 } }, { 0xB4, new KeyPaint { Color = 0x0000FF, Effect = KeyPaint.Echo } }
